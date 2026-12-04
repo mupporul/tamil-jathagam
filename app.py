@@ -41,7 +41,7 @@ from transit.transit_report import generate_transit_comparison_pdf, generate_tra
 from transit.transit_saturn import TransitPlanetState, compute_transit_saturn
 
 
-def _render_verification_banners(st, chart: ChartResult, lang: str) -> None:
+def _render_verification_banners(st, chart: ChartResult, lang: str, show_details: bool = False) -> None:
     if chart.verification_status == VerificationStatus.VERIFIED:
         st.success(
             f"✅ {chart.system_label_ta}: Verified astronomical computation"
@@ -50,13 +50,24 @@ def _render_verification_banners(st, chart: ChartResult, lang: str) -> None:
         )
         return
 
-    for flg in chart.flags:
-        msg = flg.message_ta if lang == "ta" else flg.message_en
-        src = f"\n\nRequired source: `{flg.required_source}`" if flg.required_source else ""
-        if flg.severity == "error":
-            st.error(f"**{flg.code}** — {msg}{src}")
-        else:
-            st.warning(f"**{flg.code}** — {msg}{src}")
+    if chart.verification_status == VerificationStatus.MISSING_DEPENDENCY:
+        st.error(
+            f"⚠️ {chart.system_label_ta}: Calculation engine dependency missing."
+            if lang == "en"
+            else f"⚠️ {chart.system_label_ta}: கணக்கீட்டுத் தொகுப்பு இல்லை."
+        )
+    else:
+        st.warning(
+            f"ℹ️ {chart.system_label_ta}: Sūrya Siddhānta base active (edition Bīja calibration pending)"
+            if lang == "en"
+            else f"ℹ️ {chart.system_label_ta}: சூரிய சித்தாந்த அடிப்படைக் கணிப்பு (பதிப்பு பீஜ சரிபார்ப்பு நிலுவையில்)"
+        )
+
+    if show_details and chart.flags:
+        with st.expander("📜 கணக்கீட்டு மூலக் குறிப்புகள் / Astronomical Source Notes", expanded=False):
+            for flg in chart.flags:
+                msg = flg.message_ta if lang == "ta" else flg.message_en
+                st.write(f"- {msg}")
 
 
 def _render_planet_table(st, chart: ChartResult) -> None:
@@ -84,7 +95,7 @@ def _render_planet_table(st, chart: ChartResult) -> None:
 
 def _render_single_chart_page(st, chart: ChartResult, lang: str) -> None:
     st.subheader(chart.system_label_ta if lang == "ta" else chart.system_label_en)
-    _render_verification_banners(st, chart, lang)
+    _render_verification_banners(st, chart, lang, show_details=True)
 
     with st.expander(
         "கணக்கீட்டு விதிகள் / Astronomical Conventions & Settings",
@@ -555,7 +566,13 @@ def main() -> None:
                     dst_hours=float(dst_hrs),
                 )
                 use_true = node_mode == "True Node"
-                thiru_res, vakya_res = _compute_both(new_birth, ayanamsa, use_true)
+                spinner_msg = (
+                    "திருக்கணிதம் & வாக்கியம் இரண்டும் கணக்கிடப்படுகின்றன..."
+                    if lang == "ta"
+                    else "Calculating Thirukanitha & Vakya Jathagams independently..."
+                )
+                with st.spinner(spinner_msg):
+                    thiru_res, vakya_res = _compute_both(new_birth, ayanamsa, use_true)
 
                 st.session_state["birth"] = new_birth
                 st.session_state["ayanamsa"] = ayanamsa
@@ -691,31 +708,32 @@ def main() -> None:
     elif selected_idx == 6 and thiru_chart and vakya_chart:
         st.header("7. PDF & JSON பதிவிறக்கம் / Download Reports")
         try:
-            col1, col2, col3 = st.columns(3)
-            with col1:
-                pdf_t = generate_single_jathagam_pdf(active_birth, thiru_chart)
-                st.download_button(
-                    "📄 திருக்கணித ஜாதகம் (PDF)",
-                    data=pdf_t,
-                    file_name=f"{active_birth.name}_thirukanitha.pdf",
-                    mime="application/pdf",
-                )
-            with col2:
-                pdf_v = generate_single_jathagam_pdf(active_birth, vakya_chart)
-                st.download_button(
-                    "📄 வாக்கிய ஜாதகம் (PDF)",
-                    data=pdf_v,
-                    file_name=f"{active_birth.name}_vakya.pdf",
-                    mime="application/pdf",
-                )
-            with col3:
-                pdf_cmp = generate_comparison_pdf(active_birth, thiru_chart, vakya_chart)
-                st.download_button(
-                    "📄 ஒப்பீட்டு அறிக்கை (Comparison PDF)",
-                    data=pdf_cmp,
-                    file_name=f"{active_birth.name}_comparison.pdf",
-                    mime="application/pdf",
-                )
+            with st.spinner("PDF அறிக்கைகள் உருவாக்கப்படுகின்றன... / Generating Unicode Tamil PDFs..."):
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    pdf_t = generate_single_jathagam_pdf(active_birth, thiru_chart)
+                    st.download_button(
+                        "📄 திருக்கணித ஜாதகம் (PDF)",
+                        data=pdf_t,
+                        file_name=f"{active_birth.name}_thirukanitha.pdf",
+                        mime="application/pdf",
+                    )
+                with col2:
+                    pdf_v = generate_single_jathagam_pdf(active_birth, vakya_chart)
+                    st.download_button(
+                        "📄 வாக்கிய ஜாதகம் (PDF)",
+                        data=pdf_v,
+                        file_name=f"{active_birth.name}_vakya.pdf",
+                        mime="application/pdf",
+                    )
+                with col3:
+                    pdf_cmp = generate_comparison_pdf(active_birth, thiru_chart, vakya_chart)
+                    st.download_button(
+                        "📄 ஒப்பீட்டு அறிக்கை (Comparison PDF)",
+                        data=pdf_cmp,
+                        file_name=f"{active_birth.name}_comparison.pdf",
+                        mime="application/pdf",
+                    )
         except ImportError as exc:
             st.error(f"ReportLab is required for PDF generation (`pip install reportlab`). Details: {exc}")
 
@@ -819,29 +837,30 @@ def main() -> None:
         ayanamsa_sel = st.session_state.get("ayanamsa", "Lahiri / Chitrapaksha")
         true_node_sel = st.session_state.get("true_node", True)
 
-        thiru_sat = compute_transit_saturn(
-            active_birth, thiru_chart, t_date_iso, t_time_str.strip() or "06:00:00",
-            ayanamsa_label=ayanamsa_sel, use_true_node=true_node_sel, compute_timeline=True,
-        )
-        thiru_jup = compute_transit_jupiter(
-            active_birth, thiru_chart, t_date_iso, t_time_str.strip() or "06:00:00",
-            ayanamsa_label=ayanamsa_sel, use_true_node=true_node_sel, compute_timeline=True,
-        )
-        thiru_analysis = analyze_transits_against_natal(
-            thiru_chart, thiru_sat, thiru_jup, convention=selected_conv
-        )
+        with st.spinner("கோச்சார சனி & குரு பார்வைகள் கணக்கிடப்படுகின்றன... / Computing Transit Positions & Rasi Timelines..."):
+            thiru_sat = compute_transit_saturn(
+                active_birth, thiru_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+                ayanamsa_label=ayanamsa_sel, use_true_node=true_node_sel, compute_timeline=True,
+            )
+            thiru_jup = compute_transit_jupiter(
+                active_birth, thiru_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+                ayanamsa_label=ayanamsa_sel, use_true_node=true_node_sel, compute_timeline=True,
+            )
+            thiru_analysis = analyze_transits_against_natal(
+                thiru_chart, thiru_sat, thiru_jup, convention=selected_conv
+            )
 
-        vakya_sat = compute_transit_saturn(
-            active_birth, vakya_chart, t_date_iso, t_time_str.strip() or "06:00:00",
-            compute_timeline=True,
-        )
-        vakya_jup = compute_transit_jupiter(
-            active_birth, vakya_chart, t_date_iso, t_time_str.strip() or "06:00:00",
-            compute_timeline=True,
-        )
-        vakya_analysis = analyze_transits_against_natal(
-            vakya_chart, vakya_sat, vakya_jup, convention=selected_conv
-        )
+            vakya_sat = compute_transit_saturn(
+                active_birth, vakya_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+                compute_timeline=True,
+            )
+            vakya_jup = compute_transit_jupiter(
+                active_birth, vakya_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+                compute_timeline=True,
+            )
+            vakya_analysis = analyze_transits_against_natal(
+                vakya_chart, vakya_sat, vakya_jup, convention=selected_conv
+            )
 
         # 3. Interactive Chart Toggle Buttons
         st.markdown("### கோச்சார பார்வை கட்டம் / Interactive Transit Aspect Chart")
@@ -1009,41 +1028,42 @@ def main() -> None:
         sel_analysis = thiru_analysis if pdf_engine_choice == "thiru" else vakya_analysis
 
         try:
-            p1, p2, p3, p4 = st.columns(4)
-            with p1:
-                st.download_button(
-                    "📄 கோ சனி பார்வை அறிக்கை",
-                    data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="saturn"),
-                    file_name=f"{active_birth.name}_{pdf_engine_choice}_saturn_transit.pdf",
-                    mime="application/pdf",
-                    use_container_width=True,
-                )
-            with p2:
-                st.download_button(
-                    "📄 கோ குரு பார்வை அறிக்கை",
-                    data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="jupiter"),
-                    file_name=f"{active_birth.name}_{pdf_engine_choice}_jupiter_transit.pdf",
-                    mime="application/pdf",
-                    use_container_width=True,
-                )
-            with p3:
-                st.download_button(
-                    "📄 சனி + குரு ஒருங்கிணைந்த அறிக்கை",
-                    data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="combined"),
-                    file_name=f"{active_birth.name}_{pdf_engine_choice}_combined_transit.pdf",
-                    mime="application/pdf",
-                    use_container_width=True,
-                )
-            with p4:
-                st.download_button(
-                    "📄 திருக்கணிதம் vs வாக்கியம் ஒப்பீட்டு அறிக்கை",
-                    data=generate_transit_comparison_pdf(
-                        active_birth, thiru_chart, vakya_chart, thiru_analysis, vakya_analysis
-                    ),
-                    file_name=f"{active_birth.name}_transit_comparison.pdf",
-                    mime="application/pdf",
-                    use_container_width=True,
-                )
+            with st.spinner("கோச்சார PDF அறிக்கைகள் உருவாக்கப்படுகின்றன... / Generating Transit PDFs..."):
+                p1, p2, p3, p4 = st.columns(4)
+                with p1:
+                    st.download_button(
+                        "📄 கோ சனி பார்வை அறிக்கை",
+                        data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="saturn"),
+                        file_name=f"{active_birth.name}_{pdf_engine_choice}_saturn_transit.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+                with p2:
+                    st.download_button(
+                        "📄 கோ குரு பார்வை அறிக்கை",
+                        data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="jupiter"),
+                        file_name=f"{active_birth.name}_{pdf_engine_choice}_jupiter_transit.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+                with p3:
+                    st.download_button(
+                        "📄 சனி + குரு ஒருங்கிணைந்த அறிக்கை",
+                        data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="combined"),
+                        file_name=f"{active_birth.name}_{pdf_engine_choice}_combined_transit.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+                with p4:
+                    st.download_button(
+                        "📄 திருக்கணிதம் vs வாக்கியம் ஒப்பீட்டு அறிக்கை",
+                        data=generate_transit_comparison_pdf(
+                            active_birth, thiru_chart, vakya_chart, thiru_analysis, vakya_analysis
+                        ),
+                        file_name=f"{active_birth.name}_transit_comparison.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
         except ImportError as exc:
             st.error(f"ReportLab is required for PDF generation (`pip install reportlab`). Details: {exc}")
 
