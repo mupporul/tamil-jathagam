@@ -1,0 +1,6 @@
+streamlit>=1.36.0
+pyswisseph>=2.10.3.2
+reportlab>=4.1.0
+pytz>=2024.1
+timezonefinder>=6.5.0
+pytest>=8.0.0
