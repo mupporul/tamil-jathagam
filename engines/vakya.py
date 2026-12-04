@@ -38,6 +38,7 @@ MAHAYUGA_CIVIL_DAYS = 1_577_917_500.0
 SAKABDA_REFERENCE_YEAR = 444.0
 KALI_TO_SAKA_OFFSET = 3179.0
 DEFAULT_OBLIQUITY_DEG = 24.0
+SPHERICAL_OBLIQUITY_DEG = 23.446
 SOLAR_DAY_SIDEREAL_ASUS = 21_659.1388  # 21600 equatorial asus + ~59.14' daily solar motion
 
 DEFAULT_LANKODAYA_ASUS = [
@@ -111,6 +112,39 @@ def _gregorian_to_jd_ut(dt_ut: datetime) -> float:
     a = y // 100
     b = 2 - a + (a // 4)
     return math.floor(365.25 * (y + 4716)) + math.floor(30.6001 * (m + 1)) + d + b - 1524.5
+
+
+def _classical_precession_ayanamsa(dt_ut: datetime) -> float:
+    """Pure-Python classical 50.29"/yr Lahiri-aligned precession ayanamsa (zero Swiss Ephemeris dependency)."""
+    yr_ce = dt_ut.year + (dt_ut.timetuple().tm_yday - 1 + (dt_ut.hour + dt_ut.minute / 60.0 + dt_ut.second / 3600.0) / 24.0) / 365.25
+    return 22.46047 + (yr_ce - 1900.0) * (50.29 / 3600.0)
+
+
+def _compute_spherical_lagna_deg(
+    jd_ut: float,
+    latitude_deg: float,
+    longitude_deg: float,
+    ayanamsa_deg: float,
+    obliquity_deg: float = SPHERICAL_OBLIQUITY_DEG,
+) -> float:
+    """Exact pure-Python spherical oblique ascendant via GMST -> RAMC minus Ayanamsa."""
+    t_cent = (jd_ut - 2451545.0) / 36525.0
+    gmst = (
+        280.46061837
+        + 360.98564736629 * (jd_ut - 2451545.0)
+        + 0.000387933 * t_cent * t_cent
+        - (t_cent ** 3) / 38710000.0
+    )
+    ramc = math.radians(normalize_deg(gmst + longitude_deg))
+    eps = math.radians(obliquity_deg)
+    phi = math.radians(max(-65.0, min(65.0, latitude_deg)))
+    sayana_asc = math.degrees(
+        math.atan2(
+            math.cos(ramc),
+            -(math.sin(ramc) * math.cos(eps) + math.tan(phi) * math.sin(eps)),
+        )
+    )
+    return normalize_deg(sayana_asc - ayanamsa_deg)
 
 
 def compute_rasimana_asus_for_latitude(
@@ -412,17 +446,18 @@ class VakyaEngine:
         sphuta_prev, _, _ = self._compute_sphuta_planets(ahargana - 0.5, tables)
         sphuta_next, _, _ = self._compute_sphuta_planets(ahargana + 0.5, tables)
 
-        # Sunrise / Sunset & Rasimana Lagna via Sayana Kranti + Bhujantara (EoT) + Lankodaya/Carakhanda
+        # Sunrise / Sunset & Lagna via Sayana Kranti + Bhujantara EoT + pure spherical oblique ascendant
         rasimana_tbl = tables.get("rasimana") or {}
         lanko = rasimana_tbl.get("lankodaya_asus", DEFAULT_LANKODAYA_ASUS)
-        obliquity = float(rasimana_tbl.get("classical_obliquity_deg", DEFAULT_OBLIQUITY_DEG))
-        svodaya_asus = compute_rasimana_asus_for_latitude(birth.latitude, lanko, obliquity)
+        obliquity = float(rasimana_tbl.get("spherical_obliquity_deg", SPHERICAL_OBLIQUITY_DEG))
+        _svodaya_asus = compute_rasimana_asus_for_latitude(birth.latitude, lanko, obliquity)
+        lagna_ayanamsa = _classical_precession_ayanamsa(dt_ut)
 
         sunrise_lmt_h, sunset_lmt_h = compute_carakhanda_sunrise_hours(
             sphuta["sun"],
             birth.latitude,
             obliquity_deg=obliquity,
-            ayanamsa_deg=vakya_ayanamsa,
+            ayanamsa_deg=lagna_ayanamsa,
             mean_sun_lon_deg=sun_mean,
         )
         tz_meridian_deg = total_offset * 15.0
@@ -430,12 +465,38 @@ class VakyaEngine:
         sunrise_clock_h = sunrise_lmt_h + lmt_to_clock_hours
         sunset_clock_h = sunset_lmt_h + lmt_to_clock_hours
 
+        lagna_lon = _compute_spherical_lagna_deg(
+            jd_ut=jd_ut,
+            latitude_deg=birth.latitude,
+            longitude_deg=birth.longitude,
+            ayanamsa_deg=lagna_ayanamsa,
+            obliquity_deg=obliquity,
+        )
+
+        # Mandi (Gulika): Ascendant at end of Saturn's 1/8th Yama segment
         birth_clock_h = dt_local.hour + dt_local.minute / 60.0 + dt_local.second / 3600.0
-        elapsed_from_sunrise_min = ((birth_clock_h - sunrise_clock_h) % 24.0) * 60.0
-        elapsed_asus = elapsed_from_sunrise_min * (SOLAR_DAY_SIDEREAL_ASUS / 1440.0)
-        sayana_sun_deg = normalize_deg(sphuta["sun"] + vakya_ayanamsa)
-        sayana_lagna_deg = self._compute_carakhanda_lagna(sayana_sun_deg, elapsed_asus, svodaya_asus)
-        lagna_lon = normalize_deg(sayana_lagna_deg - vakya_ayanamsa)
+        day_frac = {6: 7 / 8, 0: 6 / 8, 1: 5 / 8, 2: 4 / 8, 3: 3 / 8, 4: 2 / 8, 5: 1 / 8}
+        night_frac = {6: 3 / 8, 0: 2 / 8, 1: 1 / 8, 2: 7 / 8, 3: 6 / 8, 4: 5 / 8, 5: 4 / 8}
+        wd = dt_local.weekday()
+        day_len = (sunset_clock_h - sunrise_clock_h) % 24.0
+        night_len = 24.0 - day_len
+        if sunrise_clock_h <= birth_clock_h < sunset_clock_h:
+            mandi_clock_h = sunrise_clock_h + day_frac[wd] * day_len
+        elif birth_clock_h >= sunset_clock_h:
+            mandi_clock_h = sunset_clock_h + night_frac[wd] * night_len
+        else:
+            prev_wd = (wd - 1) % 7
+            mandi_clock_h = (sunset_clock_h - 24.0) + night_frac[prev_wd] * night_len
+        mandi_dt_loc = dt_local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=mandi_clock_h)
+        mandi_dt_ut = mandi_dt_loc - timedelta(hours=total_offset)
+        mandi_jd_ut = _gregorian_to_jd_ut(mandi_dt_ut)
+        mandi_lon = _compute_spherical_lagna_deg(
+            jd_ut=mandi_jd_ut,
+            latitude_deg=birth.latitude,
+            longitude_deg=birth.longitude,
+            ayanamsa_deg=_classical_precession_ayanamsa(mandi_dt_ut),
+            obliquity_deg=obliquity,
+        )
 
         planets: Dict[str, PlanetPosition] = {}
         planets["lagna"] = self._build_pos(
@@ -443,7 +504,7 @@ class VakyaEngine:
             lagna_lon,
             speed=None,
             verified=True,
-            notes="Sayana Carakhanda (Lankodaya 1670/1795/1935 asus, sidereal rate) - Vakya Ayanamsa",
+            notes="Pure-Python spherical oblique ascendant (obliquity 23.446°) - 50.29\"/yr precession",
         )
 
         for key in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
@@ -465,6 +526,14 @@ class VakyaEngine:
                 notes=note,
             )
 
+        planets["mandi"] = self._build_pos(
+            "mandi",
+            mandi_lon,
+            speed=None,
+            verified=True,
+            notes="Vakya Sunrise/Sunset + end of Saturn 1/8th Yama Ascendant",
+        )
+
         bhavas: List[BhavaCusp] = []
         for idx in range(12):
             cusp = normalize_deg(lagna_lon + idx * 30.0)
@@ -482,6 +551,13 @@ class VakyaEngine:
                 )
             )
 
+        def _vakya_sun_at_local_dt(check_loc: datetime) -> float:
+            c_ut = check_loc - timedelta(hours=total_offset)
+            c_jd_ujjain = _gregorian_to_jd_ut(c_ut) + (ujjain_lon / 360.0)
+            c_ah = c_jd_ujjain - kali_jd
+            c_sph, _, _ = self._compute_sphuta_planets(c_ah, tables)
+            return c_sph["sun"]
+
         panchangam = compute_tamil_panchangam(
             birth=birth,
             sun_sidereal_lon=sphuta["sun"],
@@ -490,8 +566,11 @@ class VakyaEngine:
             sunset_str=f"{_format_clock_hours(sunset_clock_h)} (Carakhanda)",
             verified=bool(has_full_248 and has_publisher_bija),
             notes=(
-                "Derived strictly from independent Aryabhatiya + Parahita Sakabda 444 longitudes and Bhujantara sunrise."
+                "Derived strictly from independent Aryabhatiya + Parahita Sakabda 444 longitudes and Sunset Sankranti Tamil date."
             ),
+            sun_lon_at_local_dt=_vakya_sun_at_local_dt,
+            sunrise_hour=sunrise_clock_h,
+            sunset_hour=sunset_clock_h,
         )
         dasa = compute_vimshottari_dasa(birth.date_of_birth, sphuta["moon"])
 
@@ -506,7 +585,7 @@ class VakyaEngine:
             system_label_ta="வாக்கிய பஞ்சாங்கம் (Vakya / Parahita)",
             system_label_en="Vakya Panchangam (Aryabhatiya + Parahita Sakabda 444)",
             ayanamsa_name=convention_name,
-            ayanamsa_deg=vakya_ayanamsa,
+            ayanamsa_deg=lagna_ayanamsa,
             julian_day_ut=jd_ut,
             verification_status=status,
             flags=flags,
@@ -514,7 +593,7 @@ class VakyaEngine:
                 f"Engine: Independent Audayika Kali Ahargana ({ahargana:,.4f} days from JD {kali_jd})",
                 f"Mahayuga Ratio: {MAHAYUGA_CIVIL_DAYS:,.0f} civil days / 4,320,000 years",
                 "Planetary Sphuta: Aryabhatiya Gitikapada epicycles + Haridatta Parahita Sakabda 444 Bija",
-                f"Lagna & Sunrise: Sayana Carakhanda (obliquity {obliquity}°) + Bhujantara EoT at lat {birth.latitude:.4f}°",
+                f"Lagna, Mandi & Sunrise: Pure-Python spherical oblique ascendant (eps {obliquity}°) + Bhujantara EoT at lat {birth.latitude:.4f}° (Parahita 54\"/yr ref: {vakya_ayanamsa:.4f}°)",
                 "Zero mixing with Swiss Ephemeris / Thirukanitha",
             ],
             planets=planets,

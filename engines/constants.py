@@ -61,8 +61,10 @@ PLANET_META: List[Tuple[str, str, str, str]] = [
     ("ketu", "கேது", "Ketu", "கே"),
 ]
 
+MANDI_META: Tuple[str, str, str, str] = ("mandi", "மாந்தி", "Mandi (Gulika)", "மா")
+
 PLANET_META_MAP: Dict[str, Tuple[str, str, str]] = {
-    k: (ta, en, abbr) for k, ta, en, abbr in PLANET_META
+    k: (ta, en, abbr) for k, ta, en, abbr in [*PLANET_META, MANDI_META]
 }
 
 BHAVA_NAMES: List[Tuple[str, str]] = [

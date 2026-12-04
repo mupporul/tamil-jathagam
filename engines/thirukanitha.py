@@ -149,22 +149,74 @@ class ThirukanithaEngine:
             force_retrograde=True,
         )
 
-        # 4. Sunrise & Sunset at birthplace
+        # 4. Sunrise & Sunset at birthplace (anchored strictly to birth's local midnight)
         sunrise_str = "—"
         sunset_str = "—"
+        sunrise_hour: Optional[float] = None
+        sunset_hour: Optional[float] = None
+        dt_local = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
+        total_offset = birth.utc_offset_hours + birth.dst_hours
+        dt_local_mid_ut = dt_local.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=total_offset)
+        jd_local_mid_ut = swe.julday(
+            dt_local_mid_ut.year,
+            dt_local_mid_ut.month,
+            dt_local_mid_ut.day,
+            dt_local_mid_ut.hour + dt_local_mid_ut.minute / 60.0 + dt_local_mid_ut.second / 3600.0,
+        )
+
+        jd_rise_today: Optional[float] = None
+        jd_set_today: Optional[float] = None
         try:
             geopos = (birth.longitude, birth.latitude, 0.0)
-            jd_midnight_ut = jd_ut - (ut_hours / 24.0)
-            rs_rise = swe.rise_trans(jd_midnight_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos)
-            rs_set = swe.rise_trans(jd_midnight_ut, swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos)
+            rs_rise = swe.rise_trans(jd_local_mid_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos)
+            rs_set = swe.rise_trans(jd_local_mid_ut, swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos)
             if rs_rise[0] >= 0:
-                sunrise_str = _format_ut_to_local(rs_rise[1][0], birth, swe)
+                jd_rise_today = float(rs_rise[1][0])
+                sunrise_str = _format_ut_to_local(jd_rise_today, birth, swe)
+                sunrise_hour = (jd_rise_today - jd_local_mid_ut) * 24.0
             if rs_set[0] >= 0:
-                sunset_str = _format_ut_to_local(rs_set[1][0], birth, swe)
+                jd_set_today = float(rs_set[1][0])
+                sunset_str = _format_ut_to_local(jd_set_today, birth, swe)
+                sunset_hour = (jd_set_today - jd_local_mid_ut) * 24.0
         except Exception:
             pass
 
-        # 5. Panchangam & Vimshottari Dasa
+        # 4b. Mandi (Gulika) = Ascendant at end of Saturn's 1/8th Yama segment (daytime or nighttime)
+        if jd_rise_today is not None and jd_set_today is not None:
+            try:
+                day_frac = {6: 7 / 8, 0: 6 / 8, 1: 5 / 8, 2: 4 / 8, 3: 3 / 8, 4: 2 / 8, 5: 1 / 8}
+                night_frac = {6: 3 / 8, 0: 2 / 8, 1: 1 / 8, 2: 7 / 8, 3: 6 / 8, 4: 5 / 8, 5: 4 / 8}
+                wd = dt_local.weekday()
+                jd_mandi_ut: Optional[float] = None
+                if jd_rise_today <= jd_ut < jd_set_today:
+                    jd_mandi_ut = jd_rise_today + day_frac[wd] * (jd_set_today - jd_rise_today)
+                elif jd_ut >= jd_set_today:
+                    rs_next = swe.rise_trans(jd_set_today, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos)
+                    if rs_next[0] >= 0:
+                        jd_rise_next = float(rs_next[1][0])
+                        jd_mandi_ut = jd_set_today + night_frac[wd] * (jd_rise_next - jd_set_today)
+                else:
+                    prev_wd = (wd - 1) % 7
+                    rs_prev = swe.rise_trans(jd_local_mid_ut - 1.0, swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos)
+                    if rs_prev[0] >= 0:
+                        jd_set_prev = float(rs_prev[1][0])
+                        jd_mandi_ut = jd_set_prev + night_frac[prev_wd] * (jd_rise_today - jd_set_prev)
+
+                if jd_mandi_ut is not None:
+                    _, m_ascmc = swe.houses_ex(jd_mandi_ut, birth.latitude, birth.longitude, b"P", flags_calc)
+                    mandi_lon = normalize_deg(float(m_ascmc[0]))
+                    planets["mandi"] = self._build_planet_pos("mandi", mandi_lon, speed=None)
+            except Exception:
+                pass
+
+        # 5. Panchangam (with exact Sunset Sankranti callback) & Vimshottari Dasa
+        def _swe_sun_at_local_dt(check_loc: datetime) -> float:
+            c_ut = check_loc - timedelta(hours=total_offset)
+            c_uh = c_ut.hour + c_ut.minute / 60.0 + c_ut.second / 3600.0
+            c_jd = swe.julday(c_ut.year, c_ut.month, c_ut.day, c_uh)
+            c_res, _ = swe.calc_ut(c_jd, swe.SUN, flags_calc)
+            return normalize_deg(float(c_res[0]))
+
         sun_lon = planets["sun"].longitude_deg or 0.0
         moon_lon = planets["moon"].longitude_deg or 0.0
         panchangam = compute_tamil_panchangam(
@@ -175,6 +227,9 @@ class ThirukanithaEngine:
             sunset_str=sunset_str,
             verified=True,
             notes="Computed from Swiss Ephemeris sidereal longitudes.",
+            sun_lon_at_local_dt=_swe_sun_at_local_dt,
+            sunrise_hour=sunrise_hour,
+            sunset_hour=sunset_hour,
         )
         dasa = compute_vimshottari_dasa(birth.date_of_birth, moon_lon)
 

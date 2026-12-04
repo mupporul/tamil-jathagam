@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional
 
-from engines.constants import PLANET_META
+from engines.constants import MANDI_META, PLANET_META
 from models.types import ChartResult
 
 
@@ -105,6 +105,34 @@ def compare_charts(thiru: ChartResult, vakya: ChartResult) -> List[ComparisonRow
             has_diff = True
             note = "Verification required"
 
+        rows.append(
+            ComparisonRow(
+                field_key=key,
+                label_ta=p_ta,
+                label_en=f"{p_en} position",
+                thirukanitha_val=t_str,
+                vakya_val=v_str,
+                delta_deg_str=delta_str,
+                has_difference=has_diff,
+                highlight_note=note,
+            )
+        )
+
+    if "mandi" in thiru.planets or "mandi" in vakya.planets:
+        key, p_ta, p_en, _abbr = MANDI_META
+        tp = thiru.planets.get(key)
+        vp = vakya.planets.get(key)
+        t_str = f"{tp.rasi_ta} {tp.deg_dms}" if tp and tp.longitude_deg is not None else (tp.rasi_ta if tp else "—")
+        v_str = f"{vp.rasi_ta} {vp.deg_dms}" if vp and vp.longitude_deg is not None else (vp.rasi_ta if vp else "—")
+        if tp and vp and tp.longitude_deg is not None and vp.longitude_deg is not None:
+            diff_deg = _shortest_angular_diff(tp.longitude_deg, vp.longitude_deg)
+            delta_str = _format_delta(diff_deg)
+            has_diff = abs(diff_deg) > (1.0 / 3600.0)
+            note = "Rasi differs!" if tp.rasi_index != vp.rasi_index else ""
+        else:
+            delta_str = "Unverified / Missing"
+            has_diff = True
+            note = "Verification required"
         rows.append(
             ComparisonRow(
                 field_key=key,

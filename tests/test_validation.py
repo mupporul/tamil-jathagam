@@ -153,15 +153,161 @@ class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
         )
         res = VakyaEngine().calculate(tirunelveli)
         self.assertEqual(res.planets["lagna"].rasi_ta, "மகரம்")
+        self.assertEqual(res.planets["lagna"].nakshatra_ta, "உத்திராடம்")
+        self.assertEqual(res.planets["lagna"].pada, 2)
         self.assertEqual(res.planets["rahu"].rasi_ta, "கடகம்")  # 7th from Makaram Lagna
         self.assertEqual(res.planets["ketu"].rasi_ta, "மகரம்")  # 1st with Lagna
         self.assertEqual(res.planets["moon"].nakshatra_ta, "ரோகிணி")
         self.assertEqual(res.planets["moon"].pada, 1)
         self.assertEqual(res.planets["saturn"].rasi_ta, "சிம்மம்")
         self.assertEqual(res.planets["jupiter"].rasi_ta, "சிம்மம்")
+        self.assertEqual(res.planets["mandi"].rasi_ta, "விருச்சிகம்")
+        self.assertEqual(res.planets["mandi"].nakshatra_ta, "அனுஷம்")
+        self.assertEqual(res.planets["mandi"].pada, 3)
         self.assertIsNotNone(res.panchangam)
+        self.assertEqual(res.panchangam.tamil_year_ta, "ரௌத்ரி")  # type: ignore[union-attr]
+        self.assertEqual(res.panchangam.tamil_month_ta, "ஆடி")  # type: ignore[union-attr]
+        self.assertEqual(res.panchangam.tamil_day_approx, 21)  # type: ignore[union-attr]
         self.assertEqual(res.panchangam.yogam_ta, "துருவம்")  # type: ignore[union-attr]
         self.assertEqual(res.panchangam.karanam_ta, "வணிசை")  # type: ignore[union-attr]
+
+    def test_parahita_1976_and_2006_ics_benchmarks_mandi_and_tamil_dates(self) -> None:
+        tirunelveli_1976 = BirthDetails(
+            name="1976 Benchmark",
+            gender="Male",
+            date_of_birth="1976-08-08",
+            time_of_birth="23:45:00",
+            country="India",
+            state="Tamil Nadu",
+            district="Tirunelveli",
+            birthplace="Tirunelveli",
+            latitude=8.7167,
+            longitude=77.7000,
+            timezone_name="Asia/Kolkata",
+            utc_offset_hours=5.5,
+            dst_hours=0.0,
+        )
+        res76 = VakyaEngine().calculate(tirunelveli_1976)
+        self.assertEqual(res76.planets["lagna"].rasi_ta, "மேஷம்")
+        self.assertEqual(res76.planets["lagna"].nakshatra_ta, "பரணி")
+        self.assertEqual(res76.planets["lagna"].pada, 3)
+        self.assertEqual(res76.planets["mandi"].rasi_ta, "மேஷம்")
+        self.assertEqual(res76.planets["mandi"].nakshatra_ta, "அஸ்வினி")
+        self.assertEqual(res76.planets["mandi"].pada, 3)
+        self.assertIsNotNone(res76.panchangam)
+        self.assertEqual(res76.panchangam.tamil_year_ta, "நள")  # type: ignore[union-attr]
+        self.assertEqual(res76.panchangam.tamil_month_ta, "ஆடி")  # type: ignore[union-attr]
+        self.assertEqual(res76.panchangam.tamil_day_approx, 24)  # type: ignore[union-attr]
+
+        chennai_2006 = BirthDetails(
+            name="2006 Benchmark",
+            gender="Male",
+            date_of_birth="2006-09-18",
+            time_of_birth="07:10:00",
+            country="India",
+            state="Tamil Nadu",
+            district="Chennai",
+            birthplace="Chennai",
+            latitude=13.0667,
+            longitude=80.2667,
+            timezone_name="Asia/Kolkata",
+            utc_offset_hours=5.5,
+            dst_hours=0.0,
+        )
+        res06 = VakyaEngine().calculate(chennai_2006)
+        self.assertEqual(res06.planets["lagna"].rasi_ta, "கன்னி")
+        self.assertEqual(res06.planets["lagna"].nakshatra_ta, "ஹஸ்தம்")
+        self.assertEqual(res06.planets["lagna"].pada, 3)
+        self.assertEqual(res06.planets["mandi"].rasi_ta, "மகரம்")
+        self.assertEqual(res06.planets["mandi"].nakshatra_ta, "உத்திராடம்")
+        self.assertEqual(res06.planets["mandi"].pada, 4)
+        self.assertEqual(res06.planets["moon"].rasi_ta, "கடகம்")
+        self.assertEqual(res06.planets["moon"].nakshatra_ta, "பூசம்")
+        self.assertEqual(res06.planets["moon"].pada, 3)
+        self.assertIsNotNone(res06.panchangam)
+        self.assertEqual(res06.panchangam.tamil_year_ta, "விய")  # type: ignore[union-attr]
+        self.assertEqual(res06.panchangam.tamil_month_ta, "புரட்டாசி")  # type: ignore[union-attr]
+        self.assertEqual(res06.panchangam.tamil_day_approx, 2)  # type: ignore[union-attr]
+        self.assertEqual(res06.panchangam.yogam_ta, "பரிகம்")  # type: ignore[union-attr]
+        self.assertEqual(res06.panchangam.karanam_ta, "பாலவம்")  # type: ignore[union-attr]
+
+    def test_parahita_1954_retrograde_and_presunrise_ics_benchmark(self) -> None:
+        tirukoyilur_1954 = BirthDetails(
+            name="1954 Retrograde Benchmark",
+            gender="Female",
+            date_of_birth="1954-12-07",
+            time_of_birth="01:30:00",
+            country="India",
+            state="Tamil Nadu",
+            district="Viluppuram",
+            birthplace="Tirukoyilur",
+            latitude=11.9500,
+            longitude=79.2000,
+            timezone_name="Asia/Kolkata",
+            utc_offset_hours=5.5,
+            dst_hours=0.0,
+        )
+        res54 = VakyaEngine().calculate(tirukoyilur_1954)
+        self.assertEqual(res54.planets["lagna"].rasi_ta, "கன்னி")
+        self.assertEqual(res54.planets["lagna"].nakshatra_ta, "ஹஸ்தம்")
+        self.assertEqual(res54.planets["lagna"].pada, 1)
+        self.assertEqual(res54.planets["moon"].rasi_ta, "மேஷம்")
+        self.assertEqual(res54.planets["moon"].nakshatra_ta, "அஸ்வினி")
+        self.assertEqual(res54.planets["moon"].pada, 3)
+        self.assertEqual(res54.planets["mandi"].rasi_ta, "கடகம்")
+        self.assertEqual(res54.planets["mandi"].nakshatra_ta, "பூசம்")
+        self.assertEqual(res54.planets["mandi"].pada, 1)
+        # Retrograde planets must match ICS: Jupiter & Venus retrograde; Mars, Mercury, Saturn direct
+        self.assertTrue(res54.planets["jupiter"].retrograde)
+        self.assertTrue(res54.planets["venus"].retrograde)
+        self.assertFalse(res54.planets["mars"].retrograde)
+        self.assertFalse(res54.planets["mercury"].retrograde)
+        self.assertFalse(res54.planets["saturn"].retrograde)
+        self.assertIsNotNone(res54.panchangam)
+        self.assertEqual(res54.panchangam.tamil_year_ta, "ஜய")  # type: ignore[union-attr]
+        self.assertEqual(res54.panchangam.tamil_month_ta, "கார்த்திகை")  # type: ignore[union-attr]
+        self.assertEqual(res54.panchangam.tamil_day_approx, 21)  # type: ignore[union-attr]
+        self.assertEqual(res54.panchangam.thithi_ta, "துவாதசி")  # type: ignore[union-attr]
+        self.assertEqual(res54.panchangam.yogam_ta, "வாரியான்")  # type: ignore[union-attr]
+        self.assertEqual(res54.panchangam.karanam_ta, "பவம்")  # type: ignore[union-attr]
+
+    def test_parahita_2026_mumbai_jupiter_retrograde_benchmark(self) -> None:
+        mumbai_2026 = BirthDetails(
+            name="2026 Mumbai Benchmark",
+            gender="Male",
+            date_of_birth="2026-01-28",
+            time_of_birth="08:45:00",
+            country="India",
+            state="Maharashtra",
+            district="Mumbai",
+            birthplace="Mumbai",
+            latitude=18.9667,
+            longitude=72.8167,
+            timezone_name="Asia/Kolkata",
+            utc_offset_hours=5.5,
+            dst_hours=0.0,
+        )
+        res26 = VakyaEngine().calculate(mumbai_2026)
+        self.assertEqual(res26.planets["lagna"].rasi_ta, "கும்பம்")
+        self.assertEqual(res26.planets["lagna"].nakshatra_ta, "சதயம்")
+        self.assertEqual(res26.planets["lagna"].pada, 1)
+        self.assertEqual(res26.planets["jupiter"].rasi_ta, "மிதுனம்")
+        self.assertEqual(res26.planets["jupiter"].nakshatra_ta, "புனர்பூசம்")
+        self.assertEqual(res26.planets["jupiter"].pada, 2)
+        self.assertTrue(res26.planets["jupiter"].retrograde)
+        self.assertFalse(res26.planets["mars"].retrograde)
+        self.assertFalse(res26.planets["mercury"].retrograde)
+        self.assertFalse(res26.planets["venus"].retrograde)
+        self.assertFalse(res26.planets["saturn"].retrograde)
+        self.assertEqual(res26.planets["mandi"].rasi_ta, "மேஷம்")
+        self.assertEqual(res26.planets["mandi"].nakshatra_ta, "பரணி")
+        self.assertEqual(res26.planets["mandi"].pada, 4)
+        self.assertIsNotNone(res26.panchangam)
+        self.assertEqual(res26.panchangam.tamil_year_ta, "விஸ்வாவசு")  # type: ignore[union-attr]
+        self.assertEqual(res26.panchangam.tamil_month_ta, "தை")  # type: ignore[union-attr]
+        self.assertEqual(res26.panchangam.tamil_day_approx, 14)  # type: ignore[union-attr]
+        self.assertEqual(res26.panchangam.thithi_ta, "தசமி")  # type: ignore[union-attr]
+        self.assertEqual(res26.panchangam.karanam_ta, "கரசை")  # type: ignore[union-attr]
 
     def test_thirukanitha_behavior_with_or_without_swisseph(self) -> None:
         res = ThirukanithaEngine().calculate(_sample_birth())
@@ -169,6 +315,7 @@ class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
             import swisseph  # type: ignore # noqa: F401
             self.assertEqual(res.verification_status, VerificationStatus.VERIFIED)
             self.assertIn("sun", res.planets)
+            self.assertIn("mandi", res.planets)
             self.assertEqual(len(res.bhavas), 12)
         except ImportError:
             self.assertEqual(res.verification_status, VerificationStatus.MISSING_DEPENDENCY)
@@ -246,6 +393,7 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
             "நட்-அதிபதி",
             "உதய நாழிகை",
             "நட்சத்திர எழுத்து",
+            "மாந்",
             "ராசி",
             "நவாம்சம்",
             "திசை இருப்பு",

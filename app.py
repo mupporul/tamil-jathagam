@@ -15,7 +15,7 @@ if str(ROOT_DIR) not in sys.path:
 from charts.patrika_view import render_ics_patrika_html
 from charts.south_indian import render_south_indian_html
 from comparison.diff_engine import compare_charts
-from engines.constants import PLANET_META
+from engines.constants import MANDI_META, PLANET_META
 from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
 from geo.places import (
@@ -73,7 +73,7 @@ def _render_verification_banners(st, chart: ChartResult, lang: str, show_details
 
 def _render_planet_table(st, chart: ChartResult) -> None:
     rows = []
-    for key, _ta, _en, _abbr in PLANET_META:
+    for key, _ta, _en, _abbr in [*PLANET_META, MANDI_META]:
         pos = chart.planets.get(key)
         if not pos:
             continue

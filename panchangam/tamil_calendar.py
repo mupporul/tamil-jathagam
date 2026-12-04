@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime
-from typing import List, Tuple
+from datetime import datetime, timedelta
+from typing import Callable, List, Optional, Tuple
 
 from engines.constants import NAKSHATRAS, nakshatra_from_longitude, normalize_deg
 from models.types import BirthDetails, PanchangamDetails
@@ -88,6 +88,9 @@ def compute_tamil_panchangam(
     sunset_str: str,
     verified: bool = True,
     notes: str = "",
+    sun_lon_at_local_dt: Optional[Callable[[datetime], float]] = None,
+    sunrise_hour: Optional[float] = None,
+    sunset_hour: Optional[float] = None,
 ) -> PanchangamDetails:
     dt_local = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
     w_ta, w_en = WEEKDAYS_TA_EN[dt_local.weekday()]
@@ -95,15 +98,38 @@ def compute_tamil_panchangam(
     sun_norm = normalize_deg(sun_sidereal_lon)
     moon_norm = normalize_deg(moon_sidereal_lon)
     sun_rasi = int(sun_norm // 30.0) % 12
-    deg_in_sun_rasi = sun_norm - sun_rasi * 30.0
-    tamil_day = int(deg_in_sun_rasi) + 1
 
-    m_ta, m_en, ruthu_ta, ruthu_en = TAMIL_MONTHS[sun_rasi]
+    if sun_lon_at_local_dt is not None:
+        birth_hour = dt_local.hour + dt_local.minute / 60.0 + dt_local.second / 3600.0
+        eff_date = (
+            dt_local.date() - timedelta(days=1)
+            if (sunrise_hour is not None and birth_hour < sunrise_hour)
+            else dt_local.date()
+        )
+        ss_offset_h = sunset_hour if sunset_hour is not None else 18.0
+        ss_dt = datetime(eff_date.year, eff_date.month, eff_date.day) + timedelta(hours=ss_offset_h)
+        calendar_rasi = int(normalize_deg(sun_lon_at_local_dt(ss_dt)) // 30.0) % 12
+        day_count = 1
+        for d_back in range(1, 36):
+            prev_d = eff_date - timedelta(days=d_back)
+            prev_ss_dt = datetime(prev_d.year, prev_d.month, prev_d.day) + timedelta(hours=ss_offset_h)
+            if int(normalize_deg(sun_lon_at_local_dt(prev_ss_dt)) // 30.0) % 12 == calendar_rasi:
+                day_count += 1
+            else:
+                break
+        tamil_day = day_count
+    else:
+        eff_date = dt_local.date()
+        calendar_rasi = sun_rasi
+        deg_in_sun_rasi = sun_norm - sun_rasi * 30.0
+        tamil_day = int(deg_in_sun_rasi) + 1
+
+    m_ta, m_en, ruthu_ta, ruthu_en = TAMIL_MONTHS[calendar_rasi]
 
     # Tamil Year (Prabhava 60-year cycle: 1987-88 = Prabhava index 0)
-    solar_year = dt_local.year
-    # Solar year starts in Chithirai (sun_rasi == 0). If month is Jan-Mar (Makaram/Kumbam/Meenam), belongs to previous Tamil year
-    tamil_solar_year = solar_year - 1 if sun_rasi in (9, 10, 11) and dt_local.month <= 4 else solar_year
+    solar_year = eff_date.year
+    # Solar year starts in Chithirai (calendar_rasi == 0). Before Mesha Sankranti (Jan-Apr), belongs to previous Tamil year
+    tamil_solar_year = solar_year - 1 if calendar_rasi in (9, 10, 11) and eff_date.month <= 4 else solar_year
     cycle_idx = (tamil_solar_year - 1987) % 60
     ty_ta, ty_en = PRABHAVA_60_YEARS[cycle_idx]
 

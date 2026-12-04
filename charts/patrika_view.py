@@ -20,6 +20,7 @@ ICS_ABBR_TA: Dict[str, str] = {
     "saturn": "சனி",
     "rahu": "ராகு",
     "ketu": "கேது",
+    "mandi": "மாந்",
 }
 
 # Traditional 27-Nakshatra Tamil naming syllables (Avakahada Chakra)
@@ -284,7 +285,11 @@ def render_ics_patrika_html(
     )
     sunrise_clean = _clean_clock_str(p.sunrise) if p else "—"
     sunset_clean = _clean_clock_str(p.sunset) if p else "—"
-    paksha_thithi = f"{p.paksham_ta}/{p.thithi_ta}" if p else "—"
+    if p:
+        short_pak = "வளர்பிறை" if "வளர்பிறை" in p.paksham_ta else ("தேய்பிறை" if "தேய்பிறை" in p.paksham_ta else p.paksham_ta)
+        paksha_thithi = f"{short_pak}/{p.thithi_ta}"
+    else:
+        paksha_thithi = "—"
     nak_pada = f"{moon.nakshatra_ta} {moon.pada}" if moon and moon.pada else (moon.nakshatra_ta if moon else "—")
 
     left_pairs: List[Tuple[str, str]] = [
@@ -345,7 +350,7 @@ def render_ics_patrika_html(
 
     # Planetary Table Rows
     planet_rows_html: List[str] = []
-    for key in ("lagna", "sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
+    for key in ("lagna", "sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu", "mandi"):
         pos: Optional[PlanetPosition] = chart.planets.get(key)
         if not pos:
             continue
