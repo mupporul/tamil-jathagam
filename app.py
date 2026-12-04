@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import asdict
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -26,6 +27,18 @@ from geo.places import (
 )
 from models.types import BirthDetails, ChartResult, VerificationStatus
 from pdf.jathagam_pdf import generate_comparison_pdf, generate_single_jathagam_pdf
+from transit.graha_drishti import DEFAULT_PARASHARI_CONVENTIONS, EXPLANATION_GRAHA_VS_RASI_DRISHTI
+from transit.transit_analysis import (
+    GocharaInterpretationConfig,
+    TransitAnalysisResult,
+    analyze_transits_against_natal,
+    generate_tamil_interpretation,
+)
+from transit.transit_chart import AspectOverlayMode, ChartViewMode, render_transit_south_indian_html
+from transit.transit_comparison import compare_transit_analyses
+from transit.transit_jupiter import compute_transit_jupiter
+from transit.transit_report import generate_transit_comparison_pdf, generate_transit_pdf
+from transit.transit_saturn import TransitPlanetState, compute_transit_saturn
 
 
 def _render_verification_banners(st, chart: ChartResult, lang: str) -> None:
@@ -192,6 +205,108 @@ def _compute_both(
     return thiru, vakya
 
 
+def _render_transit_planet_card(
+    st,
+    label_ta: str,
+    label_en: str,
+    state: TransitPlanetState,
+    lang: str,
+) -> None:
+    st.markdown(f"#### {label_ta if lang == 'ta' else label_en}")
+    pos = state.position
+    if not pos or pos.rasi_index is None:
+        st.warning("Position unavailable for this engine on the selected date.")
+        return
+
+    motion = "வக்ரம் (R)" if pos.retrograde else "நேர் கதி (D)"
+    c1, c2, c3 = st.columns(3)
+    c1.metric("கோச்சார ராசி / Rasi", f"{pos.rasi_ta} ({pos.rasi_en})")
+    c2.metric("பாகை / Degree", pos.deg_dms)
+    c3.metric("கதி / Motion", motion)
+
+    c4, c5, c6 = st.columns(3)
+    c4.metric("நட்சத்திரம் / பாதம்", f"{pos.nakshatra_ta} ({pos.pada})")
+    c5.metric(
+        "ஜென்ம ராசியிலிருந்து",
+        f"{state.house_from_janma_rasi}-ம் இடம்" if state.house_from_janma_rasi else "—",
+    )
+    c6.metric(
+        "ஜென்ம லக்னத்திலிருந்து",
+        f"{state.house_from_janma_lagna}-ம் பாவம்" if state.house_from_janma_lagna else "—",
+    )
+
+    if state.timeline_available:
+        st.caption(
+            f"📅 ராசி சஞ்சாரம் (Rasi Entry → Exit): `{state.rasi_entry_date or '—'}` → `{state.rasi_exit_date or '—'}`"
+        )
+        if state.retrograde_windows:
+            rw_txt = "; ".join(
+                f"{w.start_date} ({w.start_dms}) → {w.end_date} ({w.end_dms})"
+                for w in state.retrograde_windows
+            )
+            st.caption(f"🔄 வக்ர காலம் (Retrograde Window ±180d): {rw_txt}")
+    elif state.timeline_note:
+        st.info(f"ℹ️ {state.timeline_note}")
+
+
+def _render_transit_impact_tables(st, analysis: TransitAnalysisResult, lang: str) -> None:
+    st.markdown("##### 1. பார்வை பெறும் ஜென்ம பாவங்கள் / Natal Houses Receiving Aspects")
+    house_rows = []
+    for h in analysis.saturn_house_aspects + analysis.jupiter_house_aspects:
+        tags = []
+        if h.hits_janma_lagna:
+            tags.append("லக்னம் (Lagna)")
+        if h.hits_janma_rasi:
+            tags.append("ஜென்ம ராசி (Janma Rasi)")
+        house_rows.append(
+            {
+                "கோச்சார கிரகம் / Planet": f"{h.transit_planet_ta} ({h.transit_planet_en})",
+                "பார்வை / Aspect": f"{h.aspect_number}-ம் பார்வை",
+                "பார்க்கும் ராசி / Target Rasi": f"{h.target_rasi_ta} ({h.target_rasi_en})",
+                "லக்ன பாவம் / Natal House": f"{h.house_from_lagna}. {h.bhava_name_ta}"
+                if h.house_from_lagna
+                else "—",
+                "ராசியிலிருந்து / From Moon": f"{h.house_from_janma_rasi}-ம் இடம்"
+                if h.house_from_janma_rasi
+                else "—",
+                "சிறப்பு இலக்கு / Anchor Hit": ", ".join(tags) if tags else "—",
+            }
+        )
+    if house_rows:
+        st.dataframe(house_rows, use_container_width=True, hide_index=True)
+    else:
+        st.info("No house aspect targets under selected convention.")
+
+    st.markdown("##### 2. பார்வை பெறும் ஜென்ம கிரகங்கள் / Natal Planets Receiving Aspects")
+    planet_rows = [
+        {
+            "கோச்சார கிரகம் / Transit": f"{p.transit_planet_ta} ({p.aspect_number}-ம் பார்வை)",
+            "பார்க்கும் ராசி / Rasi": f"{p.target_rasi_ta} ({p.target_rasi_en})",
+            "ஜென்ம கிரகம் / Natal Planet": f"{p.natal_planet_ta} ({p.natal_planet_en})",
+            "ஜென்ம பாவம் / Natal House": f"{p.natal_house_from_lagna}-ம் பாவம்"
+            if p.natal_house_from_lagna
+            else "—",
+        }
+        for p in (analysis.saturn_planet_aspects + analysis.jupiter_planet_aspects)
+    ]
+    if planet_rows:
+        st.dataframe(planet_rows, use_container_width=True, hide_index=True)
+    else:
+        st.info(
+            "பார்வை பெறும் ஜென்ம கிரகங்கள் எதுவும் இல்லை."
+            if lang == "ta"
+            else "No natal planets occupy the aspected Rasis."
+        )
+
+    joint = [c for c in analysis.combined_impacts if c.saturn_aspects and c.jupiter_aspects]
+    if joint:
+        joint_txt = ", ".join(
+            f"{c.rasi_ta} ({c.house_from_lagna}-ம் பாவம்: சனி {c.saturn_aspects} + குரு {c.jupiter_aspects})"
+            for c in joint
+        )
+        st.success(f"✨ இரு பார்வை (Double Transit / Joint Saturn + Jupiter Aspect): {joint_txt}")
+
+
 def main() -> None:
     import streamlit as st  # type: ignore
 
@@ -227,6 +342,7 @@ def main() -> None:
             ("5. தசா புத்தி", "5. Dasa & Bhukti"),
             ("6. பஞ்சாங்க விவரங்கள்", "6. Panchangam Details"),
             ("7. PDF & JSON பதிவிறக்கம்", "7. Download PDF / JSON"),
+            ("8. கோச்சார சனி & குரு பார்வை", "8. Transit Saturn & Jupiter Aspects"),
         ]
         selected_idx = st.radio(
             "பட்டியல் / Main Menu",
@@ -485,6 +601,315 @@ def main() -> None:
             file_name=f"{active_birth.name}_jathagam.json",
             mime="application/json",
         )
+
+    elif selected_idx == 7 and thiru_chart and vakya_chart:
+        st.header(
+            "8. கோச்சார சனி & கோச்சார குரு பார்வை பகுப்பாய்வு"
+            if lang == "ta"
+            else "8. Transit Saturn & Jupiter Graha Drishti Analysis"
+        )
+
+        if "transit_date_val" not in st.session_state:
+            st.session_state["transit_date_val"] = date.today()
+        if "transit_aspect_mode" not in st.session_state:
+            st.session_state["transit_aspect_mode"] = "both"
+
+        # 1. Transit Date / Time & Convention Controls
+        ctrl1, ctrl2, ctrl3, ctrl4 = st.columns([1.4, 1.0, 1.5, 1.3])
+        with ctrl1:
+            t_date_obj = st.date_input(
+                "கோச்சாரத் தேதி / Transit Date (Past / Today / Future)",
+                value=st.session_state["transit_date_val"],
+                key="transit_date_input",
+            )
+            st.session_state["transit_date_val"] = t_date_obj
+            q1, q2, q3 = st.columns(3)
+            if q1.button("-1 Yr", use_container_width=True):
+                st.session_state["transit_date_val"] = t_date_obj - timedelta(days=365)
+                st.rerun()
+            if q2.button("Today", use_container_width=True):
+                st.session_state["transit_date_val"] = date.today()
+                st.rerun()
+            if q3.button("+1 Yr", use_container_width=True):
+                st.session_state["transit_date_val"] = t_date_obj + timedelta(days=365)
+                st.rerun()
+
+        with ctrl2:
+            t_time_str = st.text_input(
+                "நேரம் / Transit Time (HH:MM:SS)",
+                value="06:00:00",
+            )
+
+        with ctrl3:
+            conv_keys = list(DEFAULT_PARASHARI_CONVENTIONS.keys())
+            conv_key = st.selectbox(
+                "பார்வை விதி / Aspect Convention",
+                options=conv_keys,
+                format_func=lambda k: (
+                    DEFAULT_PARASHARI_CONVENTIONS[k].name_ta
+                    if lang == "ta"
+                    else DEFAULT_PARASHARI_CONVENTIONS[k].name
+                ),
+            )
+            selected_conv = DEFAULT_PARASHARI_CONVENTIONS[conv_key]
+
+        with ctrl4:
+            engine_display = st.selectbox(
+                "கணக்கீட்டுக் காட்சி / Engine View",
+                options=["both", "thiru", "vakya"],
+                format_func=lambda m: {
+                    "both": "இரு முறைகளும் (Side-by-Side)" if lang == "ta" else "Side-by-Side (Both)",
+                    "thiru": "திருக்கணிதம் (Thirukanitha)",
+                    "vakya": "வாக்கியம் (Vakya)",
+                }[m],
+            )
+            chart_view: ChartViewMode = st.selectbox(
+                "கட்டக் காட்சி / Chart Layer",
+                options=["natal_transit", "transit_only", "aspect_only"],
+                format_func=lambda v: {
+                    "natal_transit": "ஜென்ம + கோச்சாரம் (Natal + Transit Overlay)",
+                    "transit_only": "கோச்சாரம் மட்டும் (Transit-Only)",
+                    "aspect_only": "பார்வை இலக்குகள் மட்டும் (Aspect-Only)",
+                }[v],
+            )
+
+        with st.expander("பார்வை கணக்கீட்டு விதிகள் / Parashari Graha Drishti Rules", expanded=False):
+            st.write(f"- {selected_conv.description_ta}")
+            st.write(f"- {EXPLANATION_GRAHA_VS_RASI_DRISHTI}")
+            st.write("- Transit positions are computed strictly independently for Thirukanitha (Swiss Ephemeris) and Vakya (Sūrya Siddhānta) without mixing.")
+
+        # 2. Compute both engines strictly independently
+        t_date_iso = st.session_state["transit_date_val"].isoformat()
+        ayanamsa_sel = st.session_state.get("ayanamsa", "Lahiri / Chitrapaksha")
+        true_node_sel = st.session_state.get("true_node", True)
+
+        thiru_sat = compute_transit_saturn(
+            active_birth, thiru_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+            ayanamsa_label=ayanamsa_sel, use_true_node=true_node_sel, compute_timeline=True,
+        )
+        thiru_jup = compute_transit_jupiter(
+            active_birth, thiru_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+            ayanamsa_label=ayanamsa_sel, use_true_node=true_node_sel, compute_timeline=True,
+        )
+        thiru_analysis = analyze_transits_against_natal(
+            thiru_chart, thiru_sat, thiru_jup, convention=selected_conv
+        )
+
+        vakya_sat = compute_transit_saturn(
+            active_birth, vakya_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+            compute_timeline=True,
+        )
+        vakya_jup = compute_transit_jupiter(
+            active_birth, vakya_chart, t_date_iso, t_time_str.strip() or "06:00:00",
+            compute_timeline=True,
+        )
+        vakya_analysis = analyze_transits_against_natal(
+            vakya_chart, vakya_sat, vakya_jup, convention=selected_conv
+        )
+
+        # 3. Interactive Chart Toggle Buttons
+        st.markdown("### கோச்சார பார்வை கட்டம் / Interactive Transit Aspect Chart")
+        b1, b2, b3, b4 = st.columns(4)
+        cur_mode: AspectOverlayMode = st.session_state["transit_aspect_mode"]
+        if b1.button(
+            "கோ சனி பார்வை",
+            type="primary" if cur_mode == "saturn" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["transit_aspect_mode"] = "saturn"
+            st.rerun()
+        if b2.button(
+            "கோ குரு பார்வை",
+            type="primary" if cur_mode == "jupiter" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["transit_aspect_mode"] = "jupiter"
+            st.rerun()
+        if b3.button(
+            "சனி + குரு பார்வை",
+            type="primary" if cur_mode == "both" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["transit_aspect_mode"] = "both"
+            st.rerun()
+        if b4.button(
+            "அனைத்து பார்வைகளையும் நீக்கு",
+            type="primary" if cur_mode == "none" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["transit_aspect_mode"] = "none"
+            st.rerun()
+
+        cur_mode = st.session_state["transit_aspect_mode"]
+
+        if engine_display == "both":
+            c_left, c_right = st.columns(2)
+            with c_left:
+                _render_verification_banners(st, thiru_chart, lang)
+                st.markdown(
+                    render_transit_south_indian_html(
+                        thiru_chart,
+                        thiru_analysis,
+                        aspect_mode=cur_mode,
+                        view_mode=chart_view,
+                        title_ta="திருக்கணிதம் — கோச்சார பார்வை",
+                        title_en="Thirukanitha Transit Aspects",
+                    ),
+                    unsafe_allow_html=True,
+                )
+            with c_right:
+                _render_verification_banners(st, vakya_chart, lang)
+                st.markdown(
+                    render_transit_south_indian_html(
+                        vakya_chart,
+                        vakya_analysis,
+                        aspect_mode=cur_mode,
+                        view_mode=chart_view,
+                        title_ta="வாக்கியம் — கோச்சார பார்வை",
+                        title_en="Vakya Transit Aspects",
+                    ),
+                    unsafe_allow_html=True,
+                )
+        elif engine_display == "thiru":
+            _render_verification_banners(st, thiru_chart, lang)
+            st.markdown(
+                render_transit_south_indian_html(
+                    thiru_chart,
+                    thiru_analysis,
+                    aspect_mode=cur_mode,
+                    view_mode=chart_view,
+                    title_ta="திருக்கணிதம் — கோச்சார பார்வை",
+                    title_en="Thirukanitha Transit Aspects",
+                ),
+                unsafe_allow_html=True,
+            )
+        else:
+            _render_verification_banners(st, vakya_chart, lang)
+            st.markdown(
+                render_transit_south_indian_html(
+                    vakya_chart,
+                    vakya_analysis,
+                    aspect_mode=cur_mode,
+                    view_mode=chart_view,
+                    title_ta="வாக்கியம் — கோச்சார பார்வை",
+                    title_en="Vakya Transit Aspects",
+                ),
+                unsafe_allow_html=True,
+            )
+
+        # 4. Transit Positions & Rasi Entry/Exit Timelines
+        st.divider()
+        st.markdown("### கோச்சார சனி & குரு நிலைகள் / Transit Positions & Timelines")
+        tab_pos_t, tab_pos_v = st.tabs(["திருக்கணிதம் (Thirukanitha)", "வாக்கியம் (Vakya)"])
+        with tab_pos_t:
+            _render_transit_planet_card(st, "கோச்சார சனி (திருக்கணிதம்)", "Transit Saturn (Thirukanitha)", thiru_sat, lang)
+            _render_transit_planet_card(st, "கோச்சார குரு (திருக்கணிதம்)", "Transit Jupiter (Thirukanitha)", thiru_jup, lang)
+            _render_transit_impact_tables(st, thiru_analysis, lang)
+        with tab_pos_v:
+            _render_transit_planet_card(st, "கோச்சார சனி (வாக்கியம்)", "Transit Saturn (Vakya)", vakya_sat, lang)
+            _render_transit_planet_card(st, "கோச்சார குரு (வாக்கியம்)", "Transit Jupiter (Vakya)", vakya_jup, lang)
+            _render_transit_impact_tables(st, vakya_analysis, lang)
+
+        # 5. Side-by-Side 10-Row Comparison Table
+        st.divider()
+        st.markdown("### திருக்கணிதம் vs வாக்கியம் கோச்சார ஒப்பீடு / Transit Aspect Comparison")
+        cmp_rows = compare_transit_analyses(thiru_analysis, vakya_analysis)
+        st.dataframe(
+            [
+                {
+                    "அம்சம் / Feature": f"{r.feature_ta} ({r.feature_en})",
+                    "திருக்கணிதம் (Thirukanitha)": r.thirukanitha_val,
+                    "வாக்கியம் (Vakya)": r.vakya_val,
+                    "வேறுபாடு / Status": "⚠️ Differs" if r.differs else "Same",
+                }
+                for r in cmp_rows
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        # 6. Traditional Tamil Q&A Interpretation Section + Copyable Study Block
+        st.divider()
+        st.markdown("### தமிழ் விளக்கம் & கேள்வி-பதில் / Tamil Interpretation Q&A")
+        flag_sade_sati = st.checkbox(
+            "ஏழரை சனி / அஷ்டம சனி கோச்சாரக் குறிப்புகளைக் காட்டு (Include Traditional Sade Sati / Ashtama Sani Context)",
+            value=True,
+        )
+        interp_cfg = GocharaInterpretationConfig(flag_sade_sati_phases=flag_sade_sati)
+        qa_tab_t, qa_tab_v = st.tabs(["திருக்கணிதம் Q&A (Thirukanitha)", "வாக்கியம் Q&A (Vakya)"])
+
+        for tab_obj, a_obj, label_sys in (
+            (qa_tab_t, thiru_analysis, "திருக்கணிதம்"),
+            (qa_tab_v, vakya_analysis, "வாக்கியம்"),
+        ):
+            with tab_obj:
+                qas = generate_tamil_interpretation(a_obj, config=interp_cfg)
+                wa_lines = [
+                    f"🕉️ *{active_birth.name}* — கோச்சார சனி & குரு பார்வை ({label_sys} | {t_date_iso})",
+                    "",
+                ]
+                for item in qas:
+                    st.markdown(f"**{item['q_ta'] if lang == 'ta' else item['q_en']}**")
+                    st.write(f"• {item['fact_ta'] if lang == 'ta' else item['fact_en']}")
+                    st.caption(item["guideline_ta"] if lang == "ta" else item["guideline_en"])
+                    wa_lines.append(f"*{item['q_ta']}*")
+                    wa_lines.append(f"  {item['fact_ta']}")
+                    wa_lines.append(f"  ({item['guideline_ta']})")
+                    wa_lines.append("")
+
+                with st.expander("📋 WhatsApp / மாணவர் குழு நகல் (Copyable Study Summary)", expanded=False):
+                    st.code("\n".join(wa_lines), language=None)
+
+        # 7. All 4 PDF Reports
+        st.divider()
+        st.markdown("### கோச்சார பார்வை PDF அறிக்கைகள் / Download Transit Aspect PDFs")
+        pdf_engine_choice = st.radio(
+            "ஒற்றை முறை அறிக்கைக்கான கணிதம் / Engine for Single-System PDFs",
+            options=["thiru", "vakya"],
+            format_func=lambda k: "திருக்கணிதம் (Thirukanitha)" if k == "thiru" else "வாக்கியம் (Vakya)",
+            horizontal=True,
+        )
+        sel_natal = thiru_chart if pdf_engine_choice == "thiru" else vakya_chart
+        sel_analysis = thiru_analysis if pdf_engine_choice == "thiru" else vakya_analysis
+
+        try:
+            p1, p2, p3, p4 = st.columns(4)
+            with p1:
+                st.download_button(
+                    "📄 கோ சனி பார்வை அறிக்கை",
+                    data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="saturn"),
+                    file_name=f"{active_birth.name}_{pdf_engine_choice}_saturn_transit.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
+            with p2:
+                st.download_button(
+                    "📄 கோ குரு பார்வை அறிக்கை",
+                    data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="jupiter"),
+                    file_name=f"{active_birth.name}_{pdf_engine_choice}_jupiter_transit.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
+            with p3:
+                st.download_button(
+                    "📄 சனி + குரு ஒருங்கிணைந்த அறிக்கை",
+                    data=generate_transit_pdf(active_birth, sel_natal, sel_analysis, mode="combined"),
+                    file_name=f"{active_birth.name}_{pdf_engine_choice}_combined_transit.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
+            with p4:
+                st.download_button(
+                    "📄 திருக்கணிதம் vs வாக்கியம் ஒப்பீட்டு அறிக்கை",
+                    data=generate_transit_comparison_pdf(
+                        active_birth, thiru_chart, vakya_chart, thiru_analysis, vakya_analysis
+                    ),
+                    file_name=f"{active_birth.name}_transit_comparison.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
+        except ImportError as exc:
+            st.error(f"ReportLab is required for PDF generation (`pip install reportlab`). Details: {exc}")
 
 
 if __name__ == "__main__":

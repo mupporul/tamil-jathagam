@@ -19,10 +19,15 @@ from comparison.diff_engine import compare_charts
 from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
 from models.types import BirthDetails
+from transit.graha_drishti import DEFAULT_PARASHARI_CONVENTIONS
+from transit.transit_analysis import analyze_transits_against_natal, generate_tamil_interpretation
+from transit.transit_comparison import compare_transit_analyses
+from transit.transit_jupiter import compute_transit_jupiter
+from transit.transit_saturn import compute_transit_saturn
 
 
-def calculate_jathagam_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
-    birth = BirthDetails(
+def _birth_from_payload(payload: Dict[str, Any]) -> BirthDetails:
+    return BirthDetails(
         name=str(payload.get("name", "Unnamed")),
         gender=str(payload.get("gender", "")),
         date_of_birth=str(payload["date_of_birth"]),
@@ -37,6 +42,10 @@ def calculate_jathagam_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         utc_offset_hours=float(payload.get("utc_offset_hours", 5.5)),
         dst_hours=float(payload.get("dst_hours", 0.0)),
     )
+
+
+def calculate_jathagam_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    birth = _birth_from_payload(payload)
     ayanamsa_label = str(payload.get("ayanamsa_label", "Lahiri / Chitrapaksha"))
     use_true_node = bool(payload.get("use_true_node", True))
 
@@ -60,9 +69,80 @@ def calculate_jathagam_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def calculate_transit_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    from datetime import date as _date
+
+    birth = _birth_from_payload(payload)
+    ayanamsa_label = str(payload.get("ayanamsa_label", "Lahiri / Chitrapaksha"))
+    use_true_node = bool(payload.get("use_true_node", True))
+    transit_date = str(payload.get("transit_date") or _date.today().isoformat())
+    transit_time = str(payload.get("transit_time") or "06:00:00")
+    conv_key = str(payload.get("aspect_convention") or "parashari_standard")
+    conv = DEFAULT_PARASHARI_CONVENTIONS.get(conv_key, DEFAULT_PARASHARI_CONVENTIONS["parashari_standard"])
+    compute_timeline = bool(payload.get("compute_timeline", True))
+
+    thiru_natal = ThirukanithaEngine().calculate(
+        birth, ayanamsa_label=ayanamsa_label, use_true_node=use_true_node
+    )
+    vakya_natal = VakyaEngine().calculate(birth)
+
+    t_sat = compute_transit_saturn(
+        birth,
+        thiru_natal,
+        transit_date,
+        transit_time,
+        ayanamsa_label=ayanamsa_label,
+        use_true_node=use_true_node,
+        compute_timeline=compute_timeline,
+    )
+    t_jup = compute_transit_jupiter(
+        birth,
+        thiru_natal,
+        transit_date,
+        transit_time,
+        ayanamsa_label=ayanamsa_label,
+        use_true_node=use_true_node,
+        compute_timeline=compute_timeline,
+    )
+    thiru_analysis = analyze_transits_against_natal(thiru_natal, t_sat, t_jup, convention=conv)
+
+    v_sat = compute_transit_saturn(
+        birth,
+        vakya_natal,
+        transit_date,
+        transit_time,
+        compute_timeline=compute_timeline,
+    )
+    v_jup = compute_transit_jupiter(
+        birth,
+        vakya_natal,
+        transit_date,
+        transit_time,
+        compute_timeline=compute_timeline,
+    )
+    vakya_analysis = analyze_transits_against_natal(vakya_natal, v_sat, v_jup, convention=conv)
+
+    comparison = compare_transit_analyses(thiru_analysis, vakya_analysis)
+
+    def _serialize_analysis(a) -> Dict[str, Any]:
+        return asdict(a)
+
+    return {
+        "birth": asdict(birth),
+        "transit_date": transit_date,
+        "transit_time": transit_time,
+        "convention": asdict(conv),
+        "thirukanitha": _serialize_analysis(thiru_analysis),
+        "vakya": _serialize_analysis(vakya_analysis),
+        "thirukanitha_interpretation": generate_tamil_interpretation(thiru_analysis),
+        "vakya_interpretation": generate_tamil_interpretation(vakya_analysis),
+        "comparison": [asdict(r) for r in comparison],
+    }
+
+
 class _BridgeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
-        if self.path != "/api/jathagam/calculate":
+        if self.path not in ("/api/jathagam/calculate", "/api/jathagam/transit"):
             self.send_response(404)
             self.end_headers()
             return
@@ -70,8 +150,11 @@ class _BridgeHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         try:
             body = json.loads(raw.decode("utf-8"))
-            result = calculate_jathagam_payload(body)
-            data = json.dumps(result, ensure_ascii=False).encode("utf-8")
+            if self.path == "/api/jathagam/transit":
+                result = calculate_transit_payload(body)
+            else:
+                result = calculate_jathagam_payload(body)
+            data = json.dumps(result, default=lambda o: o.value if hasattr(o, "value") else str(o), ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -90,7 +173,7 @@ def main() -> None:
     if len(sys.argv) > 1 and sys.argv[1] == "--serve":
         port = int(sys.argv[2]) if len(sys.argv) > 2 else 8502
         server = HTTPServer(("127.0.0.1", port), _BridgeHandler)
-        print(f"Tamil Jathagam JSON bridge listening on http://127.0.0.1:{port}/api/jathagam/calculate")
+        print(f"Tamil Jathagam JSON bridge listening on http://127.0.0.1:{port}/api/jathagam/{{calculate,transit}}")
         server.serve_forever()
     else:
         sample = {

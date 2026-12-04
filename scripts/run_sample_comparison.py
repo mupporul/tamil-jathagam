@@ -17,6 +17,10 @@ from comparison.diff_engine import compare_charts
 from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
 from models.types import BirthDetails
+from transit.transit_analysis import analyze_transits_against_natal
+from transit.transit_comparison import compare_transit_analyses
+from transit.transit_jupiter import compute_transit_jupiter
+from transit.transit_saturn import compute_transit_saturn
 
 
 def main() -> None:
@@ -57,6 +61,18 @@ def main() -> None:
         print(f"Thithi:    Thiru={thiru.panchangam.thithi_en} | Vakya={vakya.panchangam.thithi_en}")
         print(f"Nakshatra: Thiru={thiru.panchangam.nakshatra_en} (P{thiru.panchangam.pada}) | Vakya={vakya.panchangam.nakshatra_en} (P{vakya.panchangam.pada})")
         print(f"Sunrise:   Thiru={thiru.panchangam.sunrise} | Vakya={vakya.panchangam.sunrise}")
+
+    # Transit Saturn & Jupiter Graha Drishti Check (2024-08-15)
+    t_sat = compute_transit_saturn(birth, thiru, "2024-08-15", "06:00:00")
+    t_jup = compute_transit_jupiter(birth, thiru, "2024-08-15", "06:00:00")
+    v_sat = compute_transit_saturn(birth, vakya, "2024-08-15", "06:00:00")
+    v_jup = compute_transit_jupiter(birth, vakya, "2024-08-15", "06:00:00")
+    t_an = analyze_transits_against_natal(thiru, t_sat, t_jup)
+    v_an = analyze_transits_against_natal(vakya, v_sat, v_jup)
+
+    print("\n=== TRANSIT SATURN & JUPITER GRAHA DRISHTI (2024-08-15) ===")
+    for trow in compare_transit_analyses(t_an, v_an):
+        print(f"{trow.feature_en:<24} | {trow.thirukanitha_val:<34} | {trow.vakya_val:<34}")
 
 
 if __name__ == "__main__":
