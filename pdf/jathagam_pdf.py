@@ -6,7 +6,7 @@ from typing import List, Optional
 
 from charts.south_indian import SOUTH_INDIAN_CELLS, group_planets_by_rasi
 from comparison.diff_engine import compare_charts
-from engines.constants import MANDI_META, PLANET_META, RASIS
+from engines.constants import PLANET_META, RASIS
 from models.types import BirthDetails, ChartResult
 
 FONT_CANDIDATES = [
@@ -154,7 +154,7 @@ def generate_single_jathagam_pdf(birth: BirthDetails, chart: ChartResult) -> byt
     y_cursor -= 12
 
     c.setFont(font_reg, 8.5)
-    for key, _ta, _en, _abbr in [*PLANET_META, MANDI_META]:
+    for key, _ta, _en, _abbr in [*PLANET_META, ("mandi", "மாந்தி", "Mandi (Gulika)", "மா")]:
         pos = chart.planets.get(key)
         if not pos:
             continue

@@ -611,7 +611,7 @@ class VakyaEngine:
         force_retrograde: bool = False,
         notes: str = "",
     ) -> PlanetPosition:
-        ta, en, abbr = PLANET_META_MAP[key]
+        ta, en, abbr = PLANET_META_MAP.get(key, ("மாந்தி", "Mandi (Gulika)", "மா"))
         r_idx, r_ta, r_en, deg_in = rasi_from_longitude(lon)
         nak_idx, nak_ta, nak_en, pada = nakshatra_from_longitude(lon)
         nav_idx, nav_ta, nav_en = navamsa_rasi_from_longitude(lon)

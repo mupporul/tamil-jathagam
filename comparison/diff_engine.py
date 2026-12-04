@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional
 
-from engines.constants import MANDI_META, PLANET_META
+from engines.constants import PLANET_META
 from models.types import ChartResult
 
 
@@ -119,7 +119,7 @@ def compare_charts(thiru: ChartResult, vakya: ChartResult) -> List[ComparisonRow
         )
 
     if "mandi" in thiru.planets or "mandi" in vakya.planets:
-        key, p_ta, p_en, _abbr = MANDI_META
+        key, p_ta, p_en, _abbr = ("mandi", "மாந்தி", "Mandi (Gulika)", "மா")
         tp = thiru.planets.get(key)
         vp = vakya.planets.get(key)
         t_str = f"{tp.rasi_ta} {tp.deg_dms}" if tp and tp.longitude_deg is not None else (tp.rasi_ta if tp else "—")
