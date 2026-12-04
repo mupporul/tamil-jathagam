@@ -104,10 +104,11 @@ def render_south_indian_html(
                 """
             )
 
-    return f"""
-    <div style="max-width:440px; margin:0 auto; background:#E8D8B8; padding:8px;
-                border-radius:12px; border:1px solid #CBB182;
-                display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:6px;">
-      {"".join(rows_html)}
-    </div>
-    """
+    raw_html = (
+        f'<div style="max-width:440px; margin:0 auto; background:#E8D8B8; padding:8px; '
+        f'border-radius:12px; border:1px solid #CBB182; '
+        f'display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:6px;">'
+        f'{"".join(rows_html)}'
+        f'</div>'
+    )
+    return "\n".join(line.strip() for line in raw_html.splitlines() if line.strip())

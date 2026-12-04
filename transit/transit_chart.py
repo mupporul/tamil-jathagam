@@ -239,29 +239,30 @@ def render_transit_south_indian_html(
                 f'<text x="{mx:.1f}" y="{my + 3.5:.1f}" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">♃{t.aspect_number}</text>'
             )
 
-    legend_html = """
-    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:10px; font-size:11px; color:#2C221B;">
-      <span style="padding:3px 7px; border-radius:4px; background:#312E81; color:#fff; font-weight:700;">♄ கோ.சனி (Transit Saturn)</span>
-      <span style="padding:3px 7px; border-radius:4px; background:#EEF2FF; border:1px dashed #3730A3; color:#312E81; font-weight:700;">♄3 · ♄7 · ♄10 சனி பார்வை</span>
-      <span style="padding:3px 7px; border-radius:4px; background:#B45309; color:#fff; font-weight:700;">♃ கோ.குரு (Transit Jupiter)</span>
-      <span style="padding:3px 7px; border-radius:4px; background:#FEF3C7; border:1px solid #B45309; color:#92400E; font-weight:700;">♃5 · ♃7 · ♃9 குரு பார்வை</span>
-      <span style="padding:3px 7px; border-radius:4px; background:#6D28D9; color:#fff; font-weight:700;">♄+♃ இரு பார்வை (Combined Aspect)</span>
-    </div>
-    """
+    legend_html = (
+        '<div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:10px; font-size:11px; color:#2C221B;">'
+        '<span style="padding:3px 7px; border-radius:4px; background:#312E81; color:#fff; font-weight:700;">♄ கோ.சனி (Transit Saturn)</span>'
+        '<span style="padding:3px 7px; border-radius:4px; background:#EEF2FF; border:1px dashed #3730A3; color:#312E81; font-weight:700;">♄3 · ♄7 · ♄10 சனி பார்வை</span>'
+        '<span style="padding:3px 7px; border-radius:4px; background:#B45309; color:#fff; font-weight:700;">♃ கோ.குரு (Transit Jupiter)</span>'
+        '<span style="padding:3px 7px; border-radius:4px; background:#FEF3C7; border:1px solid #B45309; color:#92400E; font-weight:700;">♃5 · ♃7 · ♃9 குரு பார்வை</span>'
+        '<span style="padding:3px 7px; border-radius:4px; background:#6D28D9; color:#fff; font-weight:700;">♄+♃ இரு பார்வை (Combined Aspect)</span>'
+        '</div>'
+    )
 
-    return f"""
-    <div style="max-width:580px; margin:0 auto; background:#EFE3C8; padding:10px; border-radius:14px; border:1px solid #CBB182;">
-      <svg viewBox="0 0 560 560" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block; background:#E8D8B8; border-radius:10px;">
-        <defs>
-          <marker id="arrowSaturn" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#3730A3" />
-          </marker>
-          <marker id="arrowJupiter" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#B45309" />
-          </marker>
-        </defs>
-        {"".join(svg_elements)}
-      </svg>
-      {legend_html}
-    </div>
-    """
+    raw_html = (
+        '<div style="max-width:580px; margin:0 auto; background:#EFE3C8; padding:10px; border-radius:14px; border:1px solid #CBB182;">'
+        '<svg viewBox="0 0 560 560" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block; background:#E8D8B8; border-radius:10px;">'
+        '<defs>'
+        '<marker id="arrowSaturn" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">'
+        '<path d="M0,0 L0,6 L7,3 z" fill="#3730A3" />'
+        '</marker>'
+        '<marker id="arrowJupiter" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">'
+        '<path d="M0,0 L0,6 L7,3 z" fill="#B45309" />'
+        '</marker>'
+        '</defs>'
+        f'{"".join(svg_elements)}'
+        '</svg>'
+        f'{legend_html}'
+        '</div>'
+    )
+    return "\n".join(line.strip() for line in raw_html.splitlines() if line.strip())

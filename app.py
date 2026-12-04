@@ -331,12 +331,7 @@ def main() -> None:
     )
 
     st.markdown(
-        """
-        <style>
-        .main { background-color: #FCF9F2; }
-        h1, h2, h3 { color: #7C2D12; }
-        </style>
-        """,
+        "<style>.main { background-color: #FCF9F2; } h1, h2, h3 { color: #7C2D12; }</style>",
         unsafe_allow_html=True,
     )
 

@@ -192,6 +192,7 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
         html = render_south_indian_html(thiru)
         self.assertIn("மேஷம்", html)
         self.assertIn("சந்", group_planets_by_rasi(thiru)[0])
+        self.assertFalse(any(line.startswith("    ") for line in html.splitlines()))
 
         payload = calculate_jathagam_payload(
             {
