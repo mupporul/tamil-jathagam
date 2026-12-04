@@ -10,6 +10,7 @@
   "mahayuga_civil_days": 1577917828,
   "kali_epoch_jd_ujjain": 588465.5,
   "ujjain_longitude_deg": 75.7849,
+  "rahu_kali_epoch_deg": 180.0,
   "revolutions_per_mahayuga": {
     "sun": 4320000,
     "moon": 57753336,

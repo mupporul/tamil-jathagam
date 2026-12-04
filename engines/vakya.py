@@ -277,7 +277,8 @@ class VakyaEngine:
             s2 = _sighraphala(p3, s_occa, s_ev, s_od)
             out[key] = normalize_deg(p3 + s2)
 
-        rahu_lon = _mean("rahu")
+        rahu_epoch = float(ms.get("rahu_kali_epoch_deg", 180.0))
+        rahu_lon = normalize_deg(rahu_epoch + _mean("rahu"))
         out["rahu"] = rahu_lon
         out["ketu"] = normalize_deg(rahu_lon + 180.0)
 
