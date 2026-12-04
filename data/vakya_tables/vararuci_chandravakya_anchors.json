@@ -1,0 +1,15 @@
+{
+  "source": "Vākyakaraṇa (c. 1282 CE), Appendix I (Candravākyāni), ed. T. S. Kuppanna Sastri & K. V. Sarma (KSRI, Madras, 1962)",
+  "verification_status": "ANCHORS_VERIFIED_FULL_248_PENDING",
+  "cycle_days": 248,
+  "anomalistic_months_per_cycle": 9,
+  "symmetry_invariant": "Vakya[i] + Vakya[248 - i] = 0s 27 deg 44 min (27.7333 deg)",
+  "verified_anchor_entries": [
+    { "day": 1,   "mnemonic": "Girnah sreyah",     "rasi": 0, "deg": 12, "min": 3,  "total_deg": 12.05 },
+    { "day": 2,   "mnemonic": "Dhenavah srih",     "rasi": 0, "deg": 24, "min": 9,  "total_deg": 24.15 },
+    { "day": 65,  "mnemonic": "Rudras tu namyah",  "rasi": 1, "deg": 6,  "min": 22, "total_deg": 36.3667 },
+    { "day": 247, "mnemonic": "Kaveh sakyam",      "rasi": 0, "deg": 15, "min": 41, "total_deg": 15.6833 },
+    { "day": 248, "mnemonic": "Bhavet sukham",     "rasi": 0, "deg": 27, "min": 44, "total_deg": 27.7333 }
+  ],
+  "missing_entries_note": "Entries 3..64 and 66..246 are intentionally omitted rather than interpolated so no unverified values are fabricated. Supply complete 248 entries from the 1962 KSRI critical edition or printed Tamil Panchangam in vararuci_chandravakya_248.json."
+}

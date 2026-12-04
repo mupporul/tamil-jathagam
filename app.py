@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
@@ -11,13 +13,6 @@ if str(ROOT_DIR) not in sys.path:
 
 from charts.south_indian import render_south_indian_html
 from comparison.diff_engine import compare_charts
-from db.storage import (
-    delete_birth_record,
-    init_db,
-    list_birth_records,
-    save_birth_record,
-    save_chart_snapshot,
-)
 from engines.constants import PLANET_META
 from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
@@ -31,8 +26,6 @@ from geo.places import (
 )
 from models.types import BirthDetails, ChartResult, VerificationStatus
 from pdf.jathagam_pdf import generate_comparison_pdf, generate_single_jathagam_pdf
-
-DB_PATH = ROOT_DIR / "tamil_jathagam.db"
 
 
 def _render_verification_banners(st, chart: ChartResult, lang: str) -> None:
@@ -53,7 +46,7 @@ def _render_verification_banners(st, chart: ChartResult, lang: str) -> None:
             st.warning(f"**{flg.code}** — {msg}{src}")
 
 
-def _render_planet_table(st, chart: ChartResult, lang: str) -> None:
+def _render_planet_table(st, chart: ChartResult) -> None:
     rows = []
     for key, _ta, _en, _abbr in PLANET_META:
         pos = chart.planets.get(key)
@@ -70,7 +63,7 @@ def _render_planet_table(st, chart: ChartResult, lang: str) -> None:
                 if pos.navamsa_rasi_ta
                 else "—",
                 "நிலை / Motion": "வக்ரம் (R)" if pos.retrograde else "நேர் (D)",
-                "Verification": "Verified" if pos.source_verified else "Unverified",
+                "Verification": "Verified" if pos.source_verified else "Partial / Unverified",
             }
         )
     st.dataframe(rows, use_container_width=True, hide_index=True)
@@ -114,7 +107,7 @@ def _render_single_chart_page(st, chart: ChartResult, lang: str) -> None:
         )
 
     st.markdown("### கிரக நிலைகள் (Planetary Positions)")
-    _render_planet_table(st, chart, lang)
+    _render_planet_table(st, chart)
 
     if chart.bhavas:
         with st.expander("12 பாவங்கள் (Bhava Cusps)", expanded=False):
@@ -206,7 +199,6 @@ def main() -> None:
         page_title="தமிழ் ஜாதகம் | திருக்கணிதம் & வாக்கிய பஞ்சாங்கம்",
         layout="wide",
     )
-    init_db(DB_PATH)
 
     st.markdown(
         """
@@ -234,13 +226,19 @@ def main() -> None:
             ("4. ஜாதக ஒப்பீடு", "4. Compare Both Systems"),
             ("5. தசா புத்தி", "5. Dasa & Bhukti"),
             ("6. பஞ்சாங்க விவரங்கள்", "6. Panchangam Details"),
-            ("7. PDF பதிவிறக்கம்", "7. PDF Export"),
-            ("8. பழைய ஜாதகங்கள்", "8. Saved Records"),
+            ("7. PDF & JSON பதிவிறக்கம்", "7. Download PDF / JSON"),
         ]
         selected_idx = st.radio(
             "பட்டியல் / Main Menu",
             options=list(range(len(menu_items))),
             format_func=lambda i: menu_items[i][0] if lang == "ta" else menu_items[i][1],
+        )
+
+        st.divider()
+        st.caption(
+            "🔒 தனியுரிமை: வாடிக்கையாளர் பிறப்பு விவரங்கள் எங்கும் சேமிக்கப்படுவதில்லை."
+            if lang == "ta"
+            else "🔒 Zero-Storage Mode: Client birth details are processed in memory only and never saved to disk or database."
         )
 
     st.title(
@@ -251,7 +249,7 @@ def main() -> None:
     st.caption(
         "இரண்டு சுயாதீன வானியல் கணக்கீட்டு முறைகள் — தரவு கலப்பில்லாத ஒப்பீடு"
         if lang == "ta"
-        else "Two strictly independent calculation engines with transparent verification and side-by-side comparison"
+        else "Two strictly independent calculation engines with transparent verification and zero client data retention"
     )
 
     if "birth" not in st.session_state:
@@ -285,7 +283,6 @@ def main() -> None:
     thiru_chart: Optional[ChartResult] = st.session_state.get("thiru")
     vakya_chart: Optional[ChartResult] = st.session_state.get("vakya")
 
-    # 1. Create New Jathagam
     if selected_idx == 0:
         st.header("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam")
 
@@ -332,7 +329,6 @@ def main() -> None:
             dob = r1_c3.text_input("பிறந்த தேதி (YYYY-MM-DD)", value=active_birth.date_of_birth)
             tob = r1_c4.text_input("பிறந்த நேரம் (HH:MM:SS 24h)", value=active_birth.time_of_birth)
 
-            # Auto compute lat/lon/tz + allow manual correction
             try:
                 auto_std, auto_dst = compute_timezone_offsets(
                     matched_place.timezone_name,
@@ -362,7 +358,6 @@ def main() -> None:
                 horizontal=True,
             )
 
-            save_record_chk = st.checkbox("SQLite தரவுத்தளத்தில் சேமி / Save to Saved Records", value=True)
             submitted = st.form_submit_button("கணக்கிடு / Calculate Both Jathagams", type="primary")
 
         if submitted:
@@ -384,32 +379,23 @@ def main() -> None:
             use_true = node_mode == "True Node"
             thiru_res, vakya_res = _compute_both(new_birth, ayanamsa, use_true)
 
-            if save_record_chk:
-                rec_id = save_birth_record(DB_PATH, new_birth)
-                new_birth.id = rec_id
-                save_chart_snapshot(DB_PATH, rec_id, thiru_res)
-                save_chart_snapshot(DB_PATH, rec_id, vakya_res)
-
             st.session_state["birth"] = new_birth
             st.session_state["ayanamsa"] = ayanamsa
             st.session_state["true_node"] = use_true
             st.session_state["thiru"] = thiru_res
             st.session_state["vakya"] = vakya_res
             st.success(
-                "திருக்கணிதம் மற்றும் வாக்கியம் இரண்டும் தனித்தனியாகக் கணக்கிடப்பட்டன."
+                "திருக்கணிதம் மற்றும் வாக்கியம் இரண்டும் தனித்தனியாகக் கணக்கிடப்பட்டன (தரவுத்தளத்தில் சேமிக்கப்படவில்லை)."
                 if lang == "ta"
-                else "Computed Thirukanitha and Vakya charts independently."
+                else "Computed Thirukanitha and Vakya charts independently in memory (nothing stored on server)."
             )
 
-    # 2. Thirukanitha Jathagam
     elif selected_idx == 1 and thiru_chart:
         _render_single_chart_page(st, thiru_chart, lang)
 
-    # 3. Vakya Jathagam
     elif selected_idx == 2 and vakya_chart:
         _render_single_chart_page(st, vakya_chart, lang)
 
-    # 4. Compare Both Systems
     elif selected_idx == 3 and thiru_chart and vakya_chart:
         st.header("4. திருக்கணிதம் vs வாக்கிய பஞ்சாங்கம் ஒப்பீடு / Side-by-Side Comparison")
         c_left, c_right = st.columns(2)
@@ -434,7 +420,6 @@ def main() -> None:
         ]
         st.dataframe(table_data, use_container_width=True, hide_index=True)
 
-    # 5. Dasa & Bhukti
     elif selected_idx == 4 and thiru_chart and vakya_chart:
         st.header("5. விம்ஷோத்தரி தசா புத்தி / Vimshottari Dasa & Bhukti")
         tab_t, tab_v = st.tabs(["திருக்கணிதம் (Thirukanitha)", "வாக்கியம் (Vakya)"])
@@ -443,7 +428,6 @@ def main() -> None:
         with tab_v:
             _render_dasa_block(st, vakya_chart, "வாக்கிய தசா புத்தி")
 
-    # 6. Panchangam Details
     elif selected_idx == 5 and thiru_chart and vakya_chart:
         st.header("6. பஞ்சாங்க விவரங்கள் / Panchangam Details")
         col1, col2 = st.columns(2)
@@ -452,9 +436,8 @@ def main() -> None:
         with col2:
             _render_panchangam_block(st, vakya_chart, "வாக்கிய பஞ்சாங்கம் (Vakya)")
 
-    # 7. PDF Export
     elif selected_idx == 6 and thiru_chart and vakya_chart:
-        st.header("7. PDF பதிவிறக்கம் / Download Bilingual PDF Reports")
+        st.header("7. PDF & JSON பதிவிறக்கம் / Download Reports")
         try:
             col1, col2, col3 = st.columns(3)
             with col1:
@@ -482,37 +465,26 @@ def main() -> None:
                     mime="application/pdf",
                 )
         except ImportError as exc:
-            st.error(
-                f"ReportLab is required for PDF generation (`pip install reportlab`). Details: {exc}"
-            )
+            st.error(f"ReportLab is required for PDF generation (`pip install reportlab`). Details: {exc}")
 
-    # 8. Saved Records
-    elif selected_idx == 7:
-        st.header("8. பழைய ஜாதகங்கள் / Saved Jathagam Records")
-        records = list_birth_records(DB_PATH)
-        if not records:
-            st.info("No saved birth records yet. Create one in section 1.")
-        else:
-            for rec in records:
-                with st.container(border=True):
-                    c1, c2, c3 = st.columns([4, 1, 1])
-                    c1.markdown(
-                        f"**{rec.name}** — {rec.date_of_birth} {rec.time_of_birth} · "
-                        f"{rec.birthplace}, {rec.state}, {rec.country} ({rec.latitude:.4f}, {rec.longitude:.4f})"
-                    )
-                    if c2.button("Load", key=f"load_{rec.id}"):
-                        t_res, v_res = _compute_both(
-                            rec,
-                            st.session_state.get("ayanamsa", "Lahiri / Chitrapaksha"),
-                            st.session_state.get("true_node", True),
-                        )
-                        st.session_state["birth"] = rec
-                        st.session_state["thiru"] = t_res
-                        st.session_state["vakya"] = v_res
-                        st.success(f"Loaded {rec.name}!")
-                    if rec.id is not None and c3.button("Delete", key=f"del_{rec.id}"):
-                        delete_birth_record(DB_PATH, rec.id)
-                        st.rerun()
+        st.divider()
+        export_json = json.dumps(
+            {
+                "birth": asdict(active_birth),
+                "thirukanitha": asdict(thiru_chart),
+                "vakya": asdict(vakya_chart),
+                "comparison": [asdict(r) for r in compare_charts(thiru_chart, vakya_chart)],
+            },
+            default=lambda o: o.value if hasattr(o, "value") else str(o),
+            ensure_ascii=False,
+            indent=2,
+        )
+        st.download_button(
+            "⬇️ Download Full Jathagam & Comparison (JSON)",
+            data=export_json,
+            file_name=f"{active_birth.name}_jathagam.json",
+            mime="application/json",
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,49 @@
+{
+  "source": "Sūrya Siddhānta (trans. Rev. Ebenezer Burgess, JAOS Vol. 6, 1860), Chapter I vv. 29-44 & Chapter II vv. 34-38",
+  "verification_status": "HISTORICALLY_VERIFIED_BASE_SIDDHANTA",
+  "publisher_bija_status": "PENDING_PUBLISHER_VERIFICATION",
+  "notes": [
+    "All Mandocca apogees, Mahayuga revolutions, and Even/Odd Manda & Sighra epicycle circumferences below are directly verified from the classical Surya Siddhanta.",
+    "Modern printed Tamil Vakya Panchangams (e.g., Pambu, Sabha, Arcot, Vasan) apply edition-specific Bija corrections atop Siddhanta/Vakyakarana values. Those publisher-specific Bija offsets are NOT fabricated here and must be supplied/verified against a specific printed edition."
+  ],
+  "mahayuga_solar_years": 4320000,
+  "mahayuga_civil_days": 1577917828,
+  "kali_epoch_jd_ujjain": 588465.5,
+  "ujjain_longitude_deg": 75.7849,
+  "revolutions_per_mahayuga": {
+    "sun": 4320000,
+    "moon": 57753336,
+    "mars": 2296832,
+    "mercury_sighra": 17937060,
+    "jupiter": 364220,
+    "venus_sighra": 7022376,
+    "saturn": 146568,
+    "rahu": -232238
+  },
+  "mandocca_deg_classical": {
+    "sun": 77.0,
+    "mars": 130.0,
+    "mercury": 220.0,
+    "jupiter": 171.0,
+    "venus": 79.8167,
+    "saturn": 236.6167
+  },
+  "moon_apogee_revolutions_per_mahayuga": 488203,
+  "manda_epicycle_deg": {
+    "sun": { "even": 14.0, "odd": 13.6667 },
+    "moon": { "even": 32.0, "odd": 31.6667 },
+    "mars": { "even": 75.0, "odd": 72.0 },
+    "mercury": { "even": 30.0, "odd": 28.0 },
+    "jupiter": { "even": 33.0, "odd": 32.0 },
+    "venus": { "even": 12.0, "odd": 11.0 },
+    "saturn": { "even": 49.0, "odd": 48.0 }
+  },
+  "sighra_epicycle_deg": {
+    "mars": { "even": 235.0, "odd": 232.0 },
+    "mercury": { "even": 133.0, "odd": 132.0 },
+    "jupiter": { "even": 70.0, "odd": 72.0 },
+    "venus": { "even": 262.0, "odd": 260.0 },
+    "saturn": { "even": 39.0, "odd": 40.0 }
+  },
+  "bija_deg_offsets": {}
+}

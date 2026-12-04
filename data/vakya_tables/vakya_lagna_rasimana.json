@@ -1,0 +1,23 @@
+{
+  "source": "Sūrya Siddhānta (Burgess 1860), Chapter III vv. 42-44 (Lankodaya) & Carakhanda Oblique Ascension",
+  "verification_status": "HISTORICALLY_AND_MATHEMATICALLY_VERIFIED",
+  "classical_obliquity_deg": 24.0,
+  "total_sidereal_asus": 21600,
+  "lankodaya_asus": [
+    1670, 1795, 1935,
+    1935, 1795, 1670,
+    1670, 1795, 1935,
+    1935, 1795, 1670
+  ],
+  "rasi_names_en": [
+    "Mesham", "Rishabam", "Mithunam", "Kadagam", "Simmam", "Kanni",
+    "Thulam", "Viruchigam", "Dhanusu", "Makaram", "Kumbam", "Meenam"
+  ],
+  "derived_rasimana_vinadis_by_city": {
+    "Lanka (0.0000 N Equator)": [278.33, 299.17, 322.50, 322.50, 299.17, 278.33, 278.33, 299.17, 322.50, 322.50, 299.17, 278.33],
+    "Chennai (13.0827 N)": [244.49, 272.24, 311.58, 333.42, 326.09, 312.17, 312.17, 326.09, 333.42, 311.58, 272.24, 244.49],
+    "Kumbakonam (10.9602 N)": [250.14, 276.67, 313.38, 331.62, 321.66, 306.52, 306.52, 321.66, 331.62, 313.38, 276.67, 250.14],
+    "Madurai (9.9252 N)": [252.86, 278.81, 314.24, 330.76, 319.52, 303.80, 303.80, 319.52, 330.76, 314.24, 278.81, 252.86]
+  },
+  "notes": "1 Vinadi = 6 Asus = 24 seconds (sidereal); 60 Vinadis = 1 Nazhigai; sum of 12 signs = 3600 Vinadis = 21600 Asus = 60 Nazhigais."
+}
