@@ -12,6 +12,7 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from charts.patrika_view import render_ics_patrika_html
 from charts.south_indian import render_south_indian_html
 from comparison.diff_engine import compare_charts
 from engines.constants import PLANET_META
@@ -93,7 +94,7 @@ def _render_planet_table(st, chart: ChartResult) -> None:
     st.dataframe(rows, use_container_width=True, hide_index=True)
 
 
-def _render_single_chart_page(st, chart: ChartResult, lang: str) -> None:
+def _render_single_chart_page(st, birth: BirthDetails, chart: ChartResult, lang: str) -> None:
     st.subheader(chart.system_label_ta if lang == "ta" else chart.system_label_en)
     _render_verification_banners(st, chart, lang, show_details=True)
 
@@ -108,30 +109,13 @@ def _render_single_chart_page(st, chart: ChartResult, lang: str) -> None:
         if chart.julian_day_ut is not None:
             st.write(f"- Julian Day (UT): `{chart.julian_day_ut:.6f}`")
 
-    col_d1, col_d9 = st.columns(2)
-    with col_d1:
-        st.markdown(
-            render_south_indian_html(
-                chart,
-                navamsa=False,
-                title_ta="ராசி கட்டம் (D1)",
-                title_en="Rasi Chart (D1)",
-            ),
-            unsafe_allow_html=True,
-        )
-    with col_d9:
-        st.markdown(
-            render_south_indian_html(
-                chart,
-                navamsa=True,
-                title_ta="நவாம்ச கட்டம் (D9)",
-                title_en="Navamsa Chart (D9)",
-            ),
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        render_ics_patrika_html(birth, chart, compact=False),
+        unsafe_allow_html=True,
+    )
 
-    st.markdown("### கிரக நிலைகள் (Planetary Positions)")
-    _render_planet_table(st, chart)
+    with st.expander("விரிவான தரவு அட்டவணை (Raw Data Table)", expanded=False):
+        _render_planet_table(st, chart)
 
     if chart.bhavas:
         with st.expander("12 பாவங்கள் (Bhava Cusps)", expanded=False):
@@ -144,6 +128,52 @@ def _render_single_chart_page(st, chart: ChartResult, lang: str) -> None:
                 for b in chart.bhavas
             ]
             st.dataframe(bhava_rows, use_container_width=True, hide_index=True)
+
+
+def _render_dual_patrika_section(
+    st,
+    birth: BirthDetails,
+    thiru_chart: ChartResult,
+    vakya_chart: ChartResult,
+    lang: str,
+    key_prefix: str,
+) -> None:
+    layout_mode = st.radio(
+        "காட்சி அமைப்பு / Patrika Layout" if lang == "ta" else "Patrika Layout",
+        options=["side_by_side", "stacked"],
+        format_func=lambda m: (
+            "இரு பத்ரிகாக்களும் அருகருகே (Side-by-Side)"
+            if m == "side_by_side"
+            else "தனித்தனியே முழு அளவில் (Full-Width Stacked)"
+        ),
+        horizontal=True,
+        key=f"patrika_layout_{key_prefix}",
+    )
+    if layout_mode == "side_by_side":
+        c_left, c_right = st.columns(2)
+        with c_left:
+            _render_verification_banners(st, thiru_chart, lang)
+            st.markdown(
+                render_ics_patrika_html(birth, thiru_chart, compact=True),
+                unsafe_allow_html=True,
+            )
+        with c_right:
+            _render_verification_banners(st, vakya_chart, lang)
+            st.markdown(
+                render_ics_patrika_html(birth, vakya_chart, compact=True),
+                unsafe_allow_html=True,
+            )
+    else:
+        _render_verification_banners(st, thiru_chart, lang)
+        st.markdown(
+            render_ics_patrika_html(birth, thiru_chart, compact=False),
+            unsafe_allow_html=True,
+        )
+        _render_verification_banners(st, vakya_chart, lang)
+        st.markdown(
+            render_ics_patrika_html(birth, vakya_chart, compact=False),
+            unsafe_allow_html=True,
+        )
 
 
 def _render_panchangam_block(st, chart: ChartResult, heading: str) -> None:
@@ -600,32 +630,7 @@ def main() -> None:
                 f"📅 {active_birth.date_of_birth} ⏰ {active_birth.time_of_birth} | UTC+{active_birth.utc_offset_hours + active_birth.dst_hours:.2f}"
             )
 
-            c_left, c_right = st.columns(2)
-            with c_left:
-                _render_verification_banners(st, thiru_chart, lang)
-                st.markdown(
-                    render_south_indian_html(thiru_chart, False, "திருக்கணிதம் — ராசி (D1)", "Thirukanitha D1"),
-                    unsafe_allow_html=True,
-                )
-            with c_right:
-                _render_verification_banners(st, vakya_chart, lang)
-                st.markdown(
-                    render_south_indian_html(vakya_chart, False, "வாக்கியம் — ராசி (D1)", "Vakya D1"),
-                    unsafe_allow_html=True,
-                )
-
-            with st.expander("நவாம்ச கட்டங்கள் (Navamsa D9 Charts)", expanded=False):
-                d9_l, d9_r = st.columns(2)
-                with d9_l:
-                    st.markdown(
-                        render_south_indian_html(thiru_chart, True, "திருக்கணிதம் — நவாம்சம் (D9)", "Thirukanitha D9"),
-                        unsafe_allow_html=True,
-                    )
-                with d9_r:
-                    st.markdown(
-                        render_south_indian_html(vakya_chart, True, "வாக்கியம் — நவாம்சம் (D9)", "Vakya D9"),
-                        unsafe_allow_html=True,
-                    )
+            _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")
 
             st.markdown("### திருக்கணிதம் vs வாக்கியம் ஒப்பீடு / Planetary Comparison")
             diff_rows = compare_charts(thiru_chart, vakya_chart)
@@ -660,20 +665,14 @@ def main() -> None:
                 st.rerun()
 
     elif selected_idx == 1 and thiru_chart:
-        _render_single_chart_page(st, thiru_chart, lang)
+        _render_single_chart_page(st, active_birth, thiru_chart, lang)
 
     elif selected_idx == 2 and vakya_chart:
-        _render_single_chart_page(st, vakya_chart, lang)
+        _render_single_chart_page(st, active_birth, vakya_chart, lang)
 
     elif selected_idx == 3 and thiru_chart and vakya_chart:
         st.header("4. திருக்கணிதம் vs வாக்கிய பஞ்சாங்கம் ஒப்பீடு / Side-by-Side Comparison")
-        c_left, c_right = st.columns(2)
-        with c_left:
-            _render_verification_banners(st, thiru_chart, lang)
-            st.markdown(render_south_indian_html(thiru_chart, False, "திருக்கணிதம் — ராசி (D1)", "Thirukanitha D1"), unsafe_allow_html=True)
-        with c_right:
-            _render_verification_banners(st, vakya_chart, lang)
-            st.markdown(render_south_indian_html(vakya_chart, False, "வாக்கியம் — ராசி (D1)", "Vakya D1"), unsafe_allow_html=True)
+        _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="cmp")
 
         st.markdown("### வேறுபாடு அட்டவணை / Comparison Difference Table")
         diff_rows = compare_charts(thiru_chart, vakya_chart)

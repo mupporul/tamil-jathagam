@@ -11,6 +11,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from api_bridge import calculate_jathagam_payload
+from charts.patrika_view import render_ics_patrika_html
 from charts.south_indian import group_planets_by_rasi, render_south_indian_html
 from comparison.diff_engine import compare_charts
 from dasa.vimshottari import compute_vimshottari_dasa
@@ -232,6 +233,25 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
         self.assertIn("thirukanitha", payload)
         self.assertIn("vakya", payload)
         self.assertIn("comparison", payload)
+
+    def test_ics_patrika_html_layout_and_escaping(self) -> None:
+        birth = _sample_birth()
+        birth.name = "<script>alert(1)</script>"
+        vakya_res = VakyaEngine().calculate(birth)
+        patrika = render_ics_patrika_html(birth, vakya_res, compact=True)
+        self.assertFalse(any(line.startswith("    ") for line in patrika.splitlines()))
+        self.assertNotIn("<script>", patrika)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", patrika)
+        for token in (
+            "நட்-அதிபதி",
+            "உதய நாழிகை",
+            "நட்சத்திர எழுத்து",
+            "ராசி",
+            "நவாம்சம்",
+            "திசை இருப்பு",
+            "நடப்பு திசை புத்தி",
+        ):
+            self.assertIn(token, patrika)
 
 
 if __name__ == "__main__":
