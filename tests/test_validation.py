@@ -134,6 +134,34 @@ class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
         res = VakyaEngine(tables_dir=tmp_dir).calculate(_sample_birth())
         self.assertEqual(res.verification_status, VerificationStatus.VERIFIED)
 
+    def test_parahita_sakabda_444_1980_tirunelveli_alignment(self) -> None:
+        tirunelveli = BirthDetails(
+            name="Benchmark",
+            gender="Female",
+            date_of_birth="1980-08-05",
+            time_of_birth="17:20:00",
+            country="India",
+            state="Tamil Nadu",
+            district="Tirunelveli",
+            birthplace="Tirunelveli",
+            latitude=8.7139,
+            longitude=77.7567,
+            timezone_name="Asia/Kolkata",
+            utc_offset_hours=5.5,
+            dst_hours=0.0,
+        )
+        res = VakyaEngine().calculate(tirunelveli)
+        self.assertEqual(res.planets["lagna"].rasi_ta, "மகரம்")
+        self.assertEqual(res.planets["rahu"].rasi_ta, "கடகம்")  # 7th from Makaram Lagna
+        self.assertEqual(res.planets["ketu"].rasi_ta, "மகரம்")  # 1st with Lagna
+        self.assertEqual(res.planets["moon"].nakshatra_ta, "ரோகிணி")
+        self.assertEqual(res.planets["moon"].pada, 1)
+        self.assertEqual(res.planets["saturn"].rasi_ta, "சிம்மம்")
+        self.assertEqual(res.planets["jupiter"].rasi_ta, "சிம்மம்")
+        self.assertIsNotNone(res.panchangam)
+        self.assertEqual(res.panchangam.yogam_ta, "துருவம்")  # type: ignore[union-attr]
+        self.assertEqual(res.panchangam.karanam_ta, "வணிசை")  # type: ignore[union-attr]
+
     def test_thirukanitha_behavior_with_or_without_swisseph(self) -> None:
         res = ThirukanithaEngine().calculate(_sample_birth())
         try:

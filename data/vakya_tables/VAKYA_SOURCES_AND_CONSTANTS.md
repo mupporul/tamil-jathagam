@@ -27,10 +27,11 @@
 
 ## 3. Honesty & Verification Audit Matrix
 
-- **Verified & Active (`surya_siddhanta_manda_sighra.json`, `vakya_lagna_rasimana.json`)**:
-  - Mahāyuga revolutions, Mandoccas, Even/Odd Manda & Śīghra epicycles, Lankodaya (`1670, 1795, 1935`), and $\varepsilon = 24^\circ$ Carakhaṇḍa Rasimana derivation.
+- **Verified & Active (`parahita_sakabda_444_bija.json`, `surya_siddhanta_manda_sighra.json`, `vakya_lagna_rasimana.json`)**:
+  - **Āryabhaṭīya Audayika** epoch (`JD 588465.75`, `1,577,917,500` civil days / Mahāyuga), Āryabhaṭa *Mandocca* apogees, *Gītikāpāda* vv. 10–11 variable Manda/Śīghra epicycles, and **Haridatta's *Grahacāranibandhana* (683 CE) Śakābda 444 Bīja** (`-9/85` Moon, `-65/134` Moon Apogee, `-13/32` Rahu, `+45/235` Mars, `+420/235` Mercury, `-47/235` Jupiter, `-153/235` Venus, `+20/235` Saturn arcmin/yr).
+  - **Lankodaya** (`1670, 1795, 1935` asus), *Sāyana Krānti* + *Bhujāntara* (Equation of Time) sunrise/sunset, and sidereal-rate *Carakhaṇḍa Rasimana* Lagna.
 - **Partially Verified / Pending Full Table (`vararuci_chandravakya_anchors.json`)**:
   - Five scholarly anchor entries and the mathematical symmetry rule ($\text{Vākya}_i + \text{Vākya}_{248-i} = 27^\circ 44'$) are verified; the remaining 243 entries require digitization from KSRI *Vākyakaraṇa* (1962) Appendix I (`vararuci_chandravakya_248.json`) and are **not fabricated**.
-- **Pending Publisher Selection (`bija_deg_offsets`)**:
-  - Edition-specific Bīja constants differ slightly across Tamil Pañcāṅgam publishers (*Pambu*, *Sabha*, *Arcot*, *Vasan*) and require choosing & verifying a target printed edition (`vakya_bija_and_mandaphala.json`).
-- **Overall Engine Status**: `PARTIAL_UNVERIFIED` — **Not marked complete** until validated against printed Tamil Vakya Panchangam worked birth examples.
+- **Pending Publisher Synodic Vākya Tables (`bija_deg_offsets`)**:
+  - While Parahita Śakābda 444 Bīja aligns Sun, Moon, Mars, Jupiter, Saturn, Rahu, Ketu, and Lagna directly with classical Tamil Vakya conventions, edition-specific *Kujādi-pañcagraha* synodic tables (for fine Mercury/Venus offsets across *Pambu*, *Sabha*, *Arcot*, *Vasan*) require explicit edition verification (`vakya_bija_and_mandaphala.json`).
+- **Overall Engine Status**: `PARTIAL_UNVERIFIED` — transparently indicated until full 248 Chandravakya & edition-specific Kujādi tables are digitized.

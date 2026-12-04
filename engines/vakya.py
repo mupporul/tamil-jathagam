@@ -29,11 +29,17 @@ from panchangam.tamil_calendar import compute_tamil_panchangam
 
 TABLES_DIR = Path(__file__).resolve().parent.parent / "data" / "vakya_tables"
 
-# Classical Surya Siddhanta (Burgess 1860, Ch. I) base constants:
-KALI_EPOCH_JD_UJJAIN = 588465.5
+# Aryabhatiya (499 CE, Audayika 06:00 AM Ujjain Sunrise epoch) +
+# Haridatta's Grahacaranibandhana (683 CE) Parahita Sakabda 444 Bija constants:
+KALI_EPOCH_AUDAYIKA_JD_UJJAIN = 588465.75
 UJJAIN_LONGITUDE_DEG = 75.7849
-MAHAYUGA_CIVIL_DAYS = 1_577_917_828.0
+MAHAYUGA_SOLAR_YEARS = 4_320_000.0
+MAHAYUGA_CIVIL_DAYS = 1_577_917_500.0
+SAKABDA_REFERENCE_YEAR = 444.0
+KALI_TO_SAKA_OFFSET = 3179.0
 DEFAULT_OBLIQUITY_DEG = 24.0
+SOLAR_DAY_SIDEREAL_ASUS = 21_659.1388  # 21600 equatorial asus + ~59.14' daily solar motion
+
 DEFAULT_LANKODAYA_ASUS = [
     1670, 1795, 1935,
     1935, 1795, 1670,
@@ -41,43 +47,57 @@ DEFAULT_LANKODAYA_ASUS = [
     1935, 1795, 1670,
 ]
 
-SURYA_SIDDHANTA_REVOLUTIONS = {
+ARYABHATIYA_REVOLUTIONS = {
     "sun": 4_320_000.0,
     "moon": 57_753_336.0,
-    "moon_apogee": 488_203.0,
-    "mars": 2_296_832.0,
-    "mercury_sighra": 17_937_060.0,
-    "jupiter": 364_220.0,
-    "venus_sighra": 7_022_376.0,
-    "saturn": 146_568.0,
-    "rahu": -232_238.0,
+    "moon_apogee": 488_219.0,
+    "mars": 2_296_824.0,
+    "mercury_sighra": 17_937_020.0,
+    "jupiter": 364_224.0,
+    "venus_sighra": 7_022_388.0,
+    "saturn": 146_564.0,
+    "rahu": -232_226.0,
 }
 
-CLASSICAL_MANDOCCA_DEG = {
-    "sun": 77.0,
-    "mars": 130.0,
-    "mercury": 220.0,
-    "jupiter": 171.0,
-    "venus": 79.8167,
-    "saturn": 236.6167,
+ARYABHATIYA_MANDOCCA_DEG = {
+    "sun": 78.0,
+    "mars": 118.0,
+    "mercury": 210.0,
+    "jupiter": 180.0,
+    "venus": 90.0,
+    "saturn": 236.0,
 }
 
-CLASSICAL_MANDA_EPICYCLES = {
-    "sun": (14.0, 13.6667),
-    "moon": (32.0, 31.6667),
-    "mars": (75.0, 72.0),
-    "mercury": (30.0, 28.0),
-    "jupiter": (33.0, 32.0),
-    "venus": (12.0, 11.0),
-    "saturn": (49.0, 48.0),
+# Aryabhatiya Gitikapada vv. 10-11 (multiples of 4.5 deg = 1/80th circle)
+ARYABHATIYA_MANDA_EPICYCLES = {
+    "sun": (13.5, 13.5),
+    "moon": (31.5, 31.5),
+    "mars": (63.0, 81.0),
+    "mercury": (31.5, 22.5),
+    "jupiter": (31.5, 36.0),
+    "venus": (18.0, 9.0),
+    "saturn": (40.5, 58.5),
 }
 
-CLASSICAL_SIGHRA_EPICYCLES = {
-    "mars": (235.0, 232.0),
-    "mercury": (133.0, 132.0),
-    "jupiter": (70.0, 72.0),
-    "venus": (262.0, 260.0),
-    "saturn": (39.0, 40.0),
+ARYABHATIYA_SIGHRA_EPICYCLES = {
+    "mars": (238.5, 229.5),
+    "mercury": (139.5, 130.5),
+    "jupiter": (72.0, 67.5),
+    "venus": (265.5, 256.5),
+    "saturn": (40.5, 36.0),
+}
+
+# Haridatta's Grahacaranibandhana Sakabda 444 Bija (arcminutes per year after Saka 444)
+PARAHITA_BIJA_ARCMIN_PER_YEAR = {
+    "sun": 0.0,
+    "moon": -9.0 / 85.0,
+    "moon_apogee": -65.0 / 134.0,
+    "rahu": -13.0 / 32.0,
+    "mars": 45.0 / 235.0,
+    "mercury_sighra": 420.0 / 235.0,
+    "jupiter": -47.0 / 235.0,
+    "venus_sighra": -153.0 / 235.0,
+    "saturn": 20.0 / 235.0,
 }
 
 
@@ -100,8 +120,7 @@ def compute_rasimana_asus_for_latitude(
 ) -> List[float]:
     """
     Compute oblique rising times (Svodaya / Rasimana) in sidereal asus (sum = 21,600)
-    using classical Surya Siddhanta Ch. III Lankodaya + Carakhanda formula.
-    1 sidereal minute = 15 asus; 1 vinadi = 6 asus; 60 vinadis = 1 nazhigai.
+    using classical Lankodaya + Carakhanda formula.
     """
     lanko = lankodaya_asus if lankodaya_asus and len(lankodaya_asus) == 12 else DEFAULT_LANKODAYA_ASUS
     phi_rad = math.radians(max(-65.0, min(65.0, latitude_deg)))
@@ -128,17 +147,32 @@ def compute_carakhanda_sunrise_hours(
     sun_lon_deg: float,
     latitude_deg: float,
     obliquity_deg: float = DEFAULT_OBLIQUITY_DEG,
+    ayanamsa_deg: float = 0.0,
+    mean_sun_lon_deg: Optional[float] = None,
 ) -> Tuple[float, float]:
     """
-    Return (sunrise_lmt_hour, sunset_lmt_hour) using classical Surya Siddhanta cara equation.
+    Return (sunrise_lmt_hour, sunset_lmt_hour) using Sayana declination (Kranti)
+    and Bhujantara + Udayantara (Equation of Time when mean_sun_lon_deg is supplied).
     """
     phi_rad = math.radians(max(-65.0, min(65.0, latitude_deg)))
     eps_rad = math.radians(obliquity_deg)
-    sin_delta = math.sin(math.radians(sun_lon_deg)) * math.sin(eps_rad)
+    sayana_sun_deg = normalize_deg(sun_lon_deg + ayanamsa_deg)
+    lam_rad = math.radians(sayana_sun_deg)
+    sin_delta = math.sin(lam_rad) * math.sin(eps_rad)
     cos_delta = math.sqrt(max(1e-12, 1.0 - sin_delta * sin_delta))
     arg = max(-0.999999, min(0.999999, (sin_delta / cos_delta) * math.tan(phi_rad)))
     cara_hours = math.degrees(math.asin(arg)) / 15.0
-    return 6.0 - cara_hours, 18.0 + cara_hours
+
+    eot_hours = 0.0
+    if mean_sun_lon_deg is not None:
+        mean_sayana_deg = normalize_deg(mean_sun_lon_deg + ayanamsa_deg)
+        ra_deg = normalize_deg(
+            math.degrees(math.atan2(math.cos(eps_rad) * math.sin(lam_rad), math.cos(lam_rad)))
+        )
+        eot_deg = ((ra_deg - mean_sayana_deg + 180.0) % 360.0) - 180.0
+        eot_hours = eot_deg / 15.0
+
+    return 6.0 - cara_hours + eot_hours, 18.0 + cara_hours + eot_hours
 
 
 def _format_clock_hours(hour_float: float) -> str:
@@ -152,7 +186,7 @@ def _format_clock_hours(hour_float: float) -> str:
 
 
 def _variable_epicycle(even_deg: float, odd_deg: float, angle_deg: float) -> float:
-    """Surya Siddhanta Ch. II v. 38 variable epicycle interpolation."""
+    """Classical variable epicycle interpolation across even/odd quadrants."""
     return even_deg - (even_deg - odd_deg) * abs(math.sin(math.radians(angle_deg)))
 
 
@@ -173,16 +207,18 @@ def _sighraphala(planet_lon: float, sighrocca_lon: float, even_ep: float, odd_ep
 
 class VakyaEngine:
     """
-    Independent Traditional Vakya / Surya Siddhanta calculation engine.
+    Independent Traditional Vakya Panchangam calculation engine.
+
+    Uses Aryabhatiya (Audayika 06:00 AM Ujjain epoch, 1,577,917,500 civil days) +
+    Haridatta's Grahacaranibandhana (683 CE) Parahita Sakabda 444 Bija +
+    Sayana Kranti/Bhujantara Sunrise & Carakhanda Rasimana Lagna.
 
     Strict Compliance Rules:
     1. NEVER copies or wraps Thirukanitha (Swiss Ephemeris) planetary positions.
-    2. Computes Kali Ahargana + Surya Siddhanta Madhyama, Mandaphala & Sighraphala
-       (Burgess 1860, Ch. I-II) + Lankodaya & Carakhanda Rasimana Lagna (Ch. III).
-    3. Explicitly loads verified JSON reference tables from `data/vakya_tables/`.
-    4. Keeps verification status as PARTIAL_UNVERIFIED / SOURCE_DATA_REQUIRED until
-       all 248 Vararuci Chandravakya entries, edition-specific Tamil Bija offsets,
-       and independent printed Tamil Panchangam validation are completed.
+    2. Loads verified JSON reference tables from `data/vakya_tables/`.
+    3. Keeps verification status as PARTIAL_UNVERIFIED until all 248 Vararuci
+       Chandravakya entries and edition-specific Kujadi-pancagraha synodic tables
+       (for Mercury/Venus fine calibration across printed editions) are digitized.
     """
 
     def __init__(self, tables_dir: Path = TABLES_DIR):
@@ -190,6 +226,7 @@ class VakyaEngine:
 
     def inspect_available_tables(self) -> Dict[str, Optional[dict]]:
         files = {
+            "parahita": self.tables_dir / "parahita_sakabda_444_bija.json",
             "manda_sighra": self.tables_dir / "surya_siddhanta_manda_sighra.json",
             "rasimana": self.tables_dir / "vakya_lagna_rasimana.json",
             "chandravakya_248": self.tables_dir / "vararuci_chandravakya_248.json",
@@ -208,12 +245,20 @@ class VakyaEngine:
         self,
         ahargana: float,
         tables: Dict[str, Optional[dict]],
-    ) -> Dict[str, float]:
-        ms = tables.get("manda_sighra") or {}
-        revs = ms.get("revolutions_per_mahayuga", SURYA_SIDDHANTA_REVOLUTIONS)
-        mandoccas = ms.get("mandocca_deg_classical", CLASSICAL_MANDOCCA_DEG)
-        manda_ep = ms.get("manda_epicycle_deg", {})
-        sighra_ep = ms.get("sighra_epicycle_deg", {})
+    ) -> Tuple[Dict[str, float], float, float]:
+        parahita = tables.get("parahita") or {}
+        civil_days = float(parahita.get("mahayuga_civil_days", MAHAYUGA_CIVIL_DAYS))
+        revs = parahita.get("revolutions_per_mahayuga", ARYABHATIYA_REVOLUTIONS)
+        mandoccas = parahita.get("mandocca_deg_aryabhata", ARYABHATIYA_MANDOCCA_DEG)
+        manda_ep = parahita.get("manda_epicycle_deg", {})
+        sighra_ep = parahita.get("sighra_epicycle_deg", {})
+        bija_rate = parahita.get("parahita_bija_arcmin_per_year", PARAHITA_BIJA_ARCMIN_PER_YEAR)
+        saka_ref = float(parahita.get("sakabda_reference_year", SAKABDA_REFERENCE_YEAR))
+        ayanamsa_rate_arcsec = float(parahita.get("ayanamsa_saka_444_rate_arcsec_per_yr", 54.0))
+
+        kali_years = (ahargana * MAHAYUGA_SOLAR_YEARS) / civil_days
+        saka_elapsed = kali_years - KALI_TO_SAKA_OFFSET - saka_ref
+        vakya_ayanamsa_deg = (saka_elapsed * ayanamsa_rate_arcsec) / 3600.0
 
         def _ep_pair(src: dict, key: str, default: Tuple[float, float]) -> Tuple[float, float]:
             entry = src.get(key)
@@ -221,21 +266,32 @@ class VakyaEngine:
                 return float(entry["even"]), float(entry["odd"])
             return default
 
-        def _mean(rev_key: str) -> float:
-            r_val = float(revs.get(rev_key, SURYA_SIDDHANTA_REVOLUTIONS[rev_key]))
-            return normalize_deg((ahargana * r_val / MAHAYUGA_CIVIL_DAYS) * 360.0)
+        def _mean(rev_key: str, epoch_deg: float = 0.0) -> float:
+            r_val = float(revs.get(rev_key, ARYABHATIYA_REVOLUTIONS[rev_key]))
+            base = normalize_deg(epoch_deg + (ahargana * r_val / civil_days) * 360.0)
+            bija_arcmin = float(bija_rate.get(rev_key, PARAHITA_BIJA_ARCMIN_PER_YEAR.get(rev_key, 0.0))) * saka_elapsed
+            return normalize_deg(base + bija_arcmin / 60.0)
 
         sun_mean = _mean("sun")
         moon_mean = _mean("moon")
-        # Moon's Mandocca completes 488,203 revolutions per Mahayuga starting at 90° at Kali Epoch (SS Ch. I)
-        moon_apogee = normalize_deg(90.0 + (ahargana * float(revs.get("moon_apogee", 488203.0)) / MAHAYUGA_CIVIL_DAYS) * 360.0)
+        moon_apogee_epoch = float(parahita.get("moon_apogee_kali_epoch_deg", 90.0))
+        moon_apogee = _mean("moon_apogee", epoch_deg=moon_apogee_epoch)
 
-        # Sun & Moon: Mandaphala only (Surya Siddhanta Ch. II)
         sun_true = normalize_deg(
-            sun_mean + _mandaphala(sun_mean, float(mandoccas.get("sun", 77.0)), *_ep_pair(manda_ep, "sun", CLASSICAL_MANDA_EPICYCLES["sun"]))
+            sun_mean
+            + _mandaphala(
+                sun_mean,
+                float(mandoccas.get("sun", ARYABHATIYA_MANDOCCA_DEG["sun"])),
+                *_ep_pair(manda_ep, "sun", ARYABHATIYA_MANDA_EPICYCLES["sun"]),
+            )
         )
         moon_true = normalize_deg(
-            moon_mean + _mandaphala(moon_mean, moon_apogee, *_ep_pair(manda_ep, "moon", CLASSICAL_MANDA_EPICYCLES["moon"]))
+            moon_mean
+            + _mandaphala(
+                moon_mean,
+                moon_apogee,
+                *_ep_pair(manda_ep, "moon", ARYABHATIYA_MANDA_EPICYCLES["moon"]),
+            )
         )
 
         if tables.get("chandravakya_248") is not None:
@@ -245,12 +301,12 @@ class VakyaEngine:
 
         out: Dict[str, float] = {"sun": sun_true, "moon": moon_true}
 
-        # Superior Planets (Mars, Jupiter, Saturn): Surya Siddhanta Ch. II 4-step Manda + Sighra
+        # Superior Planets (Mars, Jupiter, Saturn): 4-step Manda + Sighra
         for key in ("mars", "jupiter", "saturn"):
             p_mean = _mean(key)
-            m_occa = float(mandoccas.get(key, CLASSICAL_MANDOCCA_DEG[key]))
-            m_ev, m_od = _ep_pair(manda_ep, key, CLASSICAL_MANDA_EPICYCLES[key])
-            s_ev, s_od = _ep_pair(sighra_ep, key, CLASSICAL_SIGHRA_EPICYCLES[key])
+            m_occa = float(mandoccas.get(key, ARYABHATIYA_MANDOCCA_DEG[key]))
+            m_ev, m_od = _ep_pair(manda_ep, key, ARYABHATIYA_MANDA_EPICYCLES[key])
+            s_ev, s_od = _ep_pair(sighra_ep, key, ARYABHATIYA_SIGHRA_EPICYCLES[key])
 
             s1 = _sighraphala(p_mean, sun_mean, s_ev, s_od)
             p1 = normalize_deg(p_mean + 0.5 * s1)
@@ -264,9 +320,9 @@ class VakyaEngine:
         # Inferior Planets (Mercury, Venus): Sighrocca = own revolution, Mean = Sun Mean
         for key in ("mercury", "venus"):
             s_occa = _mean(f"{key}_sighra")
-            m_occa = float(mandoccas.get(key, CLASSICAL_MANDOCCA_DEG[key]))
-            m_ev, m_od = _ep_pair(manda_ep, key, CLASSICAL_MANDA_EPICYCLES[key])
-            s_ev, s_od = _ep_pair(sighra_ep, key, CLASSICAL_SIGHRA_EPICYCLES[key])
+            m_occa = float(mandoccas.get(key, ARYABHATIYA_MANDOCCA_DEG[key]))
+            m_ev, m_od = _ep_pair(manda_ep, key, ARYABHATIYA_MANDA_EPICYCLES[key])
+            s_ev, s_od = _ep_pair(sighra_ep, key, ARYABHATIYA_SIGHRA_EPICYCLES[key])
 
             s1 = _sighraphala(sun_mean, s_occa, s_ev, s_od)
             p1 = normalize_deg(sun_mean + 0.5 * s1)
@@ -277,13 +333,13 @@ class VakyaEngine:
             s2 = _sighraphala(p3, s_occa, s_ev, s_od)
             out[key] = normalize_deg(p3 + s2)
 
-        rahu_epoch = float(ms.get("rahu_kali_epoch_deg", 180.0))
-        rahu_lon = normalize_deg(rahu_epoch + _mean("rahu"))
+        rahu_epoch = float(parahita.get("rahu_kali_epoch_deg", 180.0))
+        rahu_lon = _mean("rahu", epoch_deg=rahu_epoch)
         out["rahu"] = rahu_lon
         out["ketu"] = normalize_deg(rahu_lon + 180.0)
 
-        # Optional user-supplied publisher Bija offsets
-        bija_src = tables.get("bija_override") or ms
+        # Optional user-supplied publisher fine Bija overrides
+        bija_src = tables.get("bija_override") or {}
         bija_map = bija_src.get("bija_deg_offsets", {})
         if isinstance(bija_map, dict) and bija_map:
             for k, off in bija_map.items():
@@ -291,28 +347,30 @@ class VakyaEngine:
                     out[k] = normalize_deg(out[k] + float(off))
             out["ketu"] = normalize_deg(out["rahu"] + 180.0)
 
-        return out
+        return out, sun_mean, vakya_ayanamsa_deg
 
     def calculate(
         self,
         birth: BirthDetails,
-        convention_name: str = "Sūrya Siddhānta (Burgess 1860) + Lankodaya/Carakhaṇḍa Rasimana",
+        convention_name: str = "Āryabhaṭīya Audayika + Parahita Śakābda 444 Bīja + Carakhaṇḍa Rasimana",
     ) -> ChartResult:
         dt_local = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
         total_offset = birth.utc_offset_hours + birth.dst_hours
         dt_ut = dt_local - timedelta(hours=total_offset)
         jd_ut = _gregorian_to_jd_ut(dt_ut)
 
-        jd_ujjain = jd_ut + (UJJAIN_LONGITUDE_DEG / 360.0)
-        ahargana = jd_ujjain - KALI_EPOCH_JD_UJJAIN
-
         tables = self.inspect_available_tables()
-        flags: List[VerificationFlag] = []
+        parahita = tables.get("parahita") or {}
+        kali_jd = float(parahita.get("kali_epoch_audayika_jd_ujjain", KALI_EPOCH_AUDAYIKA_JD_UJJAIN))
+        ujjain_lon = float(parahita.get("ujjain_longitude_deg", UJJAIN_LONGITUDE_DEG))
 
+        jd_ujjain = jd_ut + (ujjain_lon / 360.0)
+        ahargana = jd_ujjain - kali_jd
+
+        flags: List[VerificationFlag] = []
         has_full_248 = tables["chandravakya_248"] is not None
         bija_override = tables.get("bija_override") or {}
-        ms_table = tables.get("manda_sighra") or {}
-        has_publisher_bija = bool(bija_override.get("bija_deg_offsets") or ms_table.get("bija_deg_offsets"))
+        has_publisher_bija = bool(bija_override.get("bija_deg_offsets"))
 
         if not has_full_248:
             flags.append(
@@ -321,12 +379,12 @@ class VakyaEngine:
                     severity="warning",
                     message_en=(
                         "Only 5 scholarly anchor entries of Vararuci's 248 Chandravakyas are verified here. "
-                        "Moon longitude currently uses Surya Siddhanta Ch. II Mandaphala (not Thirukanitha), "
+                        "Moon longitude currently uses Aryabhatiya + Parahita Sakabda 444 Bija Mandaphala (not Thirukanitha), "
                         "pending full 248-entry digitization from KSRI Vakyakarana (1962) Appendix I."
                     ),
                     message_ta=(
                         "வரருசி 248 சந்திர வாக்கியங்களில் 5 ஆதாரப் பதிவுகள் மட்டுமே சரிபார்க்கப்பட்டுள்ளன. "
-                        "முழு 248 அட்டவணை சேர்க்கப்படும் வரை சந்திரன் நிலை சூரிய சித்தாந்த மந்தபல முறைப்படி கணக்கிடப்படுகிறது."
+                        "முழு 248 அட்டவணை சேர்க்கப்படும் வரை சந்திரன் நிலை ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜ முறைப்படி கணக்கிடப்படுகிறது."
                     ),
                     required_source="data/vakya_tables/vararuci_chandravakya_248.json",
                 )
@@ -338,30 +396,35 @@ class VakyaEngine:
                     code="PENDING_TAMIL_PUBLISHER_BIJA_AND_BENCHMARK",
                     severity="warning",
                     message_en=(
-                        "Classical Surya Siddhanta (Burgess 1860) Mandaphala & Sighraphala epicycles are active, "
-                        "but edition-specific Tamil Vakya Panchangam Bija offsets (Pambu / Sabha / Arcot / Vasan) "
-                        "and printed Panchangam validation are not yet supplied — Vakya engine is marked PARTIAL_UNVERIFIED."
+                        "Haridatta's Parahita Sakabda 444 Bija atop Aryabhatiya (Audayika epoch) is active, "
+                        "but edition-specific Kujadi-pancagraha synodic Vakya tables (for Mercury/Venus fine publisher alignment) "
+                        "are pending — Vakya engine remains marked PARTIAL_UNVERIFIED."
                     ),
                     message_ta=(
-                        "சூரிய சித்தாந்த மந்தபல / சீக்ரபல விதிகள் செயல்படுத்தப்பட்டுள்ளன; ஆனால் பாம்பு / சபா / வாசன் "
-                        "பதிப்புகளுக்குரிய பீஜத் திருத்தங்கள் மற்றும் அச்சுப் பஞ்சாங்க ஒப்பீட்டுச் சரிபார்ப்பு இன்னும் நிலுவையில் உள்ளது."
+                        "ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜத் திருத்தங்கள் செயல்படுத்தப்பட்டுள்ளன; ஆனால் புதன்/சுக்கிரன் "
+                        "பதிப்பு-வாரி குஜாதி பஞ்சகிரக வாக்கிய அட்டவணைகள் இன்னும் சரிபார்ப்பு நிலையில் உள்ளன."
                     ),
                     required_source="data/vakya_tables/vakya_bija_and_mandaphala.json",
                 )
             )
 
-        sphuta = self._compute_sphuta_planets(ahargana, tables)
-        sphuta_prev = self._compute_sphuta_planets(ahargana - 0.5, tables)
-        sphuta_next = self._compute_sphuta_planets(ahargana + 0.5, tables)
+        sphuta, sun_mean, vakya_ayanamsa = self._compute_sphuta_planets(ahargana, tables)
+        sphuta_prev, _, _ = self._compute_sphuta_planets(ahargana - 0.5, tables)
+        sphuta_next, _, _ = self._compute_sphuta_planets(ahargana + 0.5, tables)
 
-        # Sunrise / Sunset & Rasimana Lagna via verified Lankodaya + Carakhanda (obliquity = 24°)
+        # Sunrise / Sunset & Rasimana Lagna via Sayana Kranti + Bhujantara (EoT) + Lankodaya/Carakhanda
         rasimana_tbl = tables.get("rasimana") or {}
         lanko = rasimana_tbl.get("lankodaya_asus", DEFAULT_LANKODAYA_ASUS)
         obliquity = float(rasimana_tbl.get("classical_obliquity_deg", DEFAULT_OBLIQUITY_DEG))
         svodaya_asus = compute_rasimana_asus_for_latitude(birth.latitude, lanko, obliquity)
 
-        # Convert LMT sunrise/sunset at birthplace longitude into standard clock time of timezone
-        sunrise_lmt_h, sunset_lmt_h = compute_carakhanda_sunrise_hours(sphuta["sun"], birth.latitude, obliquity)
+        sunrise_lmt_h, sunset_lmt_h = compute_carakhanda_sunrise_hours(
+            sphuta["sun"],
+            birth.latitude,
+            obliquity_deg=obliquity,
+            ayanamsa_deg=vakya_ayanamsa,
+            mean_sun_lon_deg=sun_mean,
+        )
         tz_meridian_deg = total_offset * 15.0
         lmt_to_clock_hours = (tz_meridian_deg - birth.longitude) / 15.0
         sunrise_clock_h = sunrise_lmt_h + lmt_to_clock_hours
@@ -369,9 +432,10 @@ class VakyaEngine:
 
         birth_clock_h = dt_local.hour + dt_local.minute / 60.0 + dt_local.second / 3600.0
         elapsed_from_sunrise_min = ((birth_clock_h - sunrise_clock_h) % 24.0) * 60.0
-        # 21600 asus = 1440 minutes (approx 15 asus = 1 minute)
-        elapsed_asus = elapsed_from_sunrise_min * 15.0
-        lagna_lon = self._compute_carakhanda_lagna(sphuta["sun"], elapsed_asus, svodaya_asus)
+        elapsed_asus = elapsed_from_sunrise_min * (SOLAR_DAY_SIDEREAL_ASUS / 1440.0)
+        sayana_sun_deg = normalize_deg(sphuta["sun"] + vakya_ayanamsa)
+        sayana_lagna_deg = self._compute_carakhanda_lagna(sayana_sun_deg, elapsed_asus, svodaya_asus)
+        lagna_lon = normalize_deg(sayana_lagna_deg - vakya_ayanamsa)
 
         planets: Dict[str, PlanetPosition] = {}
         planets["lagna"] = self._build_pos(
@@ -379,7 +443,7 @@ class VakyaEngine:
             lagna_lon,
             speed=None,
             verified=True,
-            notes="Lankodaya (1670/1795/1935 asus) + Carakhanda (obliquity 24 deg)",
+            notes="Sayana Carakhanda (Lankodaya 1670/1795/1935 asus, sidereal rate) - Vakya Ayanamsa",
         )
 
         for key in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
@@ -388,9 +452,9 @@ class VakyaEngine:
             is_node = key in ("rahu", "ketu")
             is_retro = is_node or (raw_diff < 0 and key not in ("sun", "moon"))
             note = (
-                "Authentic Chandravakya 248 + Bija applied"
+                "Authentic Chandravakya 248 + Publisher Bija applied"
                 if (has_full_248 and has_publisher_bija)
-                else "Surya Siddhanta (Burgess 1860) Manda/Sighra Sphuta (edition Bija pending)"
+                else "Aryabhatiya (Audayika) + Haridatta Parahita Sakabda 444 Bija"
             )
             planets[key] = self._build_pos(
                 key,
@@ -426,7 +490,7 @@ class VakyaEngine:
             sunset_str=f"{_format_clock_hours(sunset_clock_h)} (Carakhanda)",
             verified=bool(has_full_248 and has_publisher_bija),
             notes=(
-                "Derived strictly from independent Vakya / Surya Siddhanta longitudes and Carakhanda sunrise."
+                "Derived strictly from independent Aryabhatiya + Parahita Sakabda 444 longitudes and Bhujantara sunrise."
             ),
         )
         dasa = compute_vimshottari_dasa(birth.date_of_birth, sphuta["moon"])
@@ -439,18 +503,18 @@ class VakyaEngine:
 
         return ChartResult(
             system=SystemType.VAKYA,
-            system_label_ta="வாக்கிய பஞ்சாங்கம் (Vakya / Siddhanta)",
-            system_label_en="Vakya Panchangam (Surya Siddhanta + Carakhanda)",
+            system_label_ta="வாக்கிய பஞ்சாங்கம் (Vakya / Parahita)",
+            system_label_en="Vakya Panchangam (Aryabhatiya + Parahita Sakabda 444)",
             ayanamsa_name=convention_name,
-            ayanamsa_deg=None,
+            ayanamsa_deg=vakya_ayanamsa,
             julian_day_ut=jd_ut,
             verification_status=status,
             flags=flags,
             conventions=[
-                f"Engine: Independent Kali Ahargana ({ahargana:,.4f} days from Kali Epoch JD {KALI_EPOCH_JD_UJJAIN})",
+                f"Engine: Independent Audayika Kali Ahargana ({ahargana:,.4f} days from JD {kali_jd})",
                 f"Mahayuga Ratio: {MAHAYUGA_CIVIL_DAYS:,.0f} civil days / 4,320,000 years",
-                "Planetary Sphuta: Surya Siddhanta Ch. II Variable-Epicycle Mandaphala & Sighraphala",
-                f"Lagna & Sunrise: Classical Lankodaya (1670/1795/1935 asus) + Carakhanda at lat {birth.latitude:.4f}° (obliquity {obliquity}°)",
+                "Planetary Sphuta: Aryabhatiya Gitikapada epicycles + Haridatta Parahita Sakabda 444 Bija",
+                f"Lagna & Sunrise: Sayana Carakhanda (obliquity {obliquity}°) + Bhujantara EoT at lat {birth.latitude:.4f}°",
                 "Zero mixing with Swiss Ephemeris / Thirukanitha",
             ],
             planets=planets,

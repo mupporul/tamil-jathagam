@@ -58,9 +58,9 @@ def _render_verification_banners(st, chart: ChartResult, lang: str, show_details
         )
     else:
         st.warning(
-            f"ℹ️ {chart.system_label_ta}: Sūrya Siddhānta base active (edition Bīja calibration pending)"
+            f"ℹ️ {chart.system_label_ta}: Āryabhaṭīya + Parahita Śakābda 444 Bīja active (248 Chandravakya digitization pending)"
             if lang == "en"
-            else f"ℹ️ {chart.system_label_ta}: சூரிய சித்தாந்த அடிப்படைக் கணிப்பு (பதிப்பு பீஜ சரிபார்ப்பு நிலுவையில்)"
+            else f"ℹ️ {chart.system_label_ta}: ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜ கணிப்பு (முழு 248 வாக்கிய அட்டவணை நிலுவையில்)"
         )
 
     if show_details and chart.flags:

@@ -1,0 +1,73 @@
+{
+  "source": "Aryabhatiya (499 CE, Critical Ed. Shukla & Sarma 1976, INSA) & Haridatta's Grahacaranibandhana (683 CE, Critical Ed. K. V. Sarma 1954, KSRI) — Parahita Sakabda 444 Bija System",
+  "verification_status": "HISTORICALLY_VERIFIED_PARAHITA_CONSTANTS",
+  "notes": [
+    "Audayika Kali Epoch (3102 BCE Feb 18, 06:00 AM Ujjain Sunrise, JD 588465.75) with 1,577,917,500 civil days per Mahayuga (4,320,000 years).",
+    "Gitikapada vv. 10-11 variable even/odd Manda & Sighra epicycles (multiples of 4.5 deg) and Aryabhata Mandocca apogees.",
+    "Haridatta's Sakabda-samskara (Bija) applied linearly in arcminutes per completed year after Saka 444 (Kali year 3623 = 522 CE)."
+  ],
+  "kali_epoch_audayika_jd_ujjain": 588465.75,
+  "ujjain_longitude_deg": 75.7849,
+  "mahayuga_solar_years": 4320000,
+  "mahayuga_civil_days": 1577917500,
+  "sakabda_reference_year": 444,
+  "ayanamsa_saka_444_rate_arcsec_per_yr": 54.0,
+  "rahu_kali_epoch_deg": 180.0,
+  "moon_apogee_kali_epoch_deg": 90.0,
+  "revolutions_per_mahayuga": {
+    "sun": 4320000,
+    "moon": 57753336,
+    "moon_apogee": 488219,
+    "mars": 2296824,
+    "mercury_sighra": 17937020,
+    "jupiter": 364224,
+    "venus_sighra": 7022388,
+    "saturn": 146564,
+    "rahu": -232226
+  },
+  "mandocca_deg_aryabhata": {
+    "sun": 78.0,
+    "mars": 118.0,
+    "mercury": 210.0,
+    "jupiter": 180.0,
+    "venus": 90.0,
+    "saturn": 236.0
+  },
+  "manda_epicycle_deg": {
+    "sun": { "even": 13.5, "odd": 13.5 },
+    "moon": { "even": 31.5, "odd": 31.5 },
+    "mars": { "even": 63.0, "odd": 81.0 },
+    "mercury": { "even": 31.5, "odd": 22.5 },
+    "jupiter": { "even": 31.5, "odd": 36.0 },
+    "venus": { "even": 18.0, "odd": 9.0 },
+    "saturn": { "even": 40.5, "odd": 58.5 }
+  },
+  "sighra_epicycle_deg": {
+    "mars": { "even": 238.5, "odd": 229.5 },
+    "mercury": { "even": 139.5, "odd": 130.5 },
+    "jupiter": { "even": 72.0, "odd": 67.5 },
+    "venus": { "even": 265.5, "odd": 256.5 },
+    "saturn": { "even": 40.5, "odd": 36.0 }
+  },
+  "parahita_bija_arcmin_per_year": {
+    "sun": 0.0,
+    "moon": -0.10588235294117647,
+    "moon_apogee": -0.48507462686567165,
+    "rahu": -0.40625,
+    "mars": 0.19148936170212766,
+    "mercury_sighra": 1.7872340425531914,
+    "jupiter": -0.2,
+    "venus_sighra": -0.6510638297872341,
+    "saturn": 0.0851063829787234
+  },
+  "bija_symbolic_fractions_arcmin_per_year": {
+    "moon": "-9/85",
+    "moon_apogee": "-65/134",
+    "rahu": "-13/32",
+    "mars": "+45/235",
+    "mercury_sighra": "+420/235",
+    "jupiter": "-47/235",
+    "venus_sighra": "-153/235",
+    "saturn": "+20/235"
+  }
+}
