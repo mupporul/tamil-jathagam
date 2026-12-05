@@ -59,9 +59,9 @@ def _render_verification_banners(st, chart: ChartResult, lang: str, show_details
         )
     else:
         st.warning(
-            f"ℹ️ {chart.system_label_ta}: Āryabhaṭīya + Parahita Śakābda 444 Bīja active (248 Chandravakya digitization pending)"
+            f"ℹ️ {chart.system_label_ta}: Āryabhaṭīya + Parahita Śakābda 444 Bīja active; 1962 Vākyakaraṇa 248 Candravākya & 2,075 Kujādi tables loaded (publisher-specific modern Bīja calibration pending)"
             if lang == "en"
-            else f"ℹ️ {chart.system_label_ta}: ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜ கணிப்பு (முழு 248 வாக்கிய அட்டவணை நிலுவையில்)"
+            else f"ℹ️ {chart.system_label_ta}: ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜ கணிப்பு (வாக்கியகரணம் 1962: 248 சந்திர வாக்கியம் & 2,075 குஜாதி அட்டவணைகள் இணைக்கப்பட்டுள்ளன; நவீன பதிப்பு பீஜத் திருத்தம் நிலுவையில்)"
         )
 
     if show_details and chart.flags:
@@ -376,19 +376,7 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    if "main_menu_idx" not in st.session_state:
-        st.session_state["main_menu_idx"] = 0
-
-    menu_items = [
-        ("1. புதிய ஜாதகம் உருவாக்கு", "1. Create New Jathagam"),
-        ("2. திருக்கணித ஜாதகம்", "2. Thirukanitha Jathagam"),
-        ("3. வாக்கிய ஜாதகம்", "3. Vakya Jathagam"),
-        ("4. ஜாதக ஒப்பீடு", "4. Compare Both Systems"),
-        ("5. தசா புத்தி", "5. Dasa & Bhukti"),
-        ("6. பஞ்சாங்க விவரங்கள்", "6. Panchangam Details"),
-        ("7. PDF & JSON பதிவிறக்கம்", "7. Download PDF / JSON"),
-        ("8. கோச்சார சனி & குரு பார்வை", "8. Transit Saturn & Jupiter Aspects"),
-    ]
+    st.session_state["main_menu_idx"] = 0
 
     with st.sidebar:
         st.title("🕉️ தமிழ் ஜாதகம்")
@@ -397,13 +385,6 @@ def main() -> None:
             options=["ta", "en"],
             format_func=lambda x: "தமிழ் (Tamil)" if x == "ta" else "English",
             horizontal=True,
-        )
-
-        st.radio(
-            "பட்டியல் / Main Menu",
-            options=list(range(len(menu_items))),
-            format_func=lambda i: menu_items[i][0] if lang == "ta" else menu_items[i][1],
-            key="main_menu_idx",
         )
 
         st.divider()
@@ -424,21 +405,7 @@ def main() -> None:
         else "Two strictly independent calculation engines with transparent verification and zero client data retention"
     )
 
-    # Top horizontal quick-navigation bar so users never get stuck if sidebar is collapsed
-    nav_cols = st.columns(len(menu_items))
-    cur_idx = int(st.session_state["main_menu_idx"])
-    for i, (ta_lbl, en_lbl) in enumerate(menu_items):
-        short_lbl = ta_lbl if lang == "ta" else en_lbl
-        if nav_cols[i].button(
-            short_lbl,
-            key=f"top_nav_{i}",
-            type="primary" if cur_idx == i else "secondary",
-            use_container_width=True,
-        ):
-            st.session_state["main_menu_idx"] = i
-            st.rerun()
-
-    selected_idx = int(st.session_state["main_menu_idx"])
+    selected_idx = 0
 
     if "birth" not in st.session_state:
         default_place = PLACES_CATALOG[0]
@@ -648,21 +615,6 @@ def main() -> None:
                 use_container_width=True,
                 hide_index=True,
             )
-
-            st.markdown("### அடுத்த பகுதிகள் / Explore Detailed Sections")
-            j1, j2, j3, j4 = st.columns(4)
-            if j1.button("📅 தசா புத்தி / Dasa & Bhukti", use_container_width=True):
-                st.session_state["main_menu_idx"] = 4
-                st.rerun()
-            if j2.button("🗓️ பஞ்சாங்கம் / Panchangam", use_container_width=True):
-                st.session_state["main_menu_idx"] = 5
-                st.rerun()
-            if j3.button("🪐 கோச்சார சனி & குரு பார்வை", use_container_width=True):
-                st.session_state["main_menu_idx"] = 7
-                st.rerun()
-            if j4.button("📄 PDF பதிவிறக்கம் / Download PDFs", use_container_width=True):
-                st.session_state["main_menu_idx"] = 6
-                st.rerun()
 
     elif selected_idx == 1 and thiru_chart:
         _render_single_chart_page(st, active_birth, thiru_chart, lang)

@@ -1,0 +1,4778 @@
+{
+  "title": "Vararuci Candravakyani (248-Day Lunar Anomaly Table)",
+  "primary_source": {
+    "edition": "Vakyakarana with Laghuprakasika commentary of Sundararaja",
+    "editors": [
+      "T. S. Kuppanna Sastri",
+      "K. V. Sarma"
+    ],
+    "publisher": "The Kuppuswami Sastri Research Institute (KSRI), Madras",
+    "year": 1962,
+    "section": "Appendix II - Candra-Vakyani",
+    "book_pages": "125-134",
+    "pdf_pages": "162-171",
+    "translation_book_pages": "253-254 (Ch. I.9-14a)",
+    "translation_pdf_pages": "290-291",
+    "page_offset_note": "PDF page = Printed Sanskrit/Translation page + 37"
+  },
+  "algorithm_ch1_vv9_14a": {
+    "sodhya_kali_days": 1600984,
+    "kaladi_cycle_days": 12372,
+    "kaladi_dhruva": {
+      "rasi": 9,
+      "deg": 27,
+      "min": 48,
+      "sec": 10
+    },
+    "devika_cycle_days": 3031,
+    "devika_dhruva": {
+      "rasi": 11,
+      "deg": 7,
+      "min": 31,
+      "sec": 1
+    },
+    "anomalistic_cycle_days": 248,
+    "anomalistic_dhruva": {
+      "rasi": 0,
+      "deg": 27,
+      "min": 44,
+      "sec": 6
+    },
+    "base_epoch_dhruva": {
+      "rasi": 7,
+      "deg": 2,
+      "min": 0,
+      "sec": 7
+    },
+    "gati_velocity_correction_rule": {
+      "vinadi_multiplier_devika_q2": -8,
+      "vinadi_multiplier_248_q3": 32,
+      "mean_daily_motion_deg": 13,
+      "mean_daily_motion_min": 11,
+      "note": "delta_arcsec = ((q3 * 32 - q2 * 8) * (daily_motion - 13°11')) applied algebraically to uncorrected Moon."
+    }
+  },
+  "validation": {
+    "total_entries": 248,
+    "symmetry_target_r_d_m": "0r 27° 44'",
+    "symmetry_mismatches_after_errata_fix": 0,
+    "midpoint_day_124": "6r 13° 52'",
+    "printed_errata_count": 2
+  },
+  "entries": [
+    {
+      "day": 1,
+      "vakya_devanagari": "गीर्नः श्रेयः",
+      "vakya_iast": "gīrnaḥ śreyaḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 12,
+        "min": 3
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 12,
+        "min": 3
+      },
+      "arcmin": 723,
+      "longitude_deg": 12.05,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 2,
+      "vakya_devanagari": "धेनवः श्रीः",
+      "vakya_iast": "dhenavaḥ śrīḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 24,
+        "min": 9
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 24,
+        "min": 9
+      },
+      "arcmin": 1449,
+      "longitude_deg": 24.15,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 3,
+      "vakya_devanagari": "रुद्रस्तु नम्यः",
+      "vakya_iast": "rudrastu namyaḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 6,
+        "min": 22
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 6,
+        "min": 22
+      },
+      "arcmin": 2182,
+      "longitude_deg": 36.366667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 4,
+      "vakya_devanagari": "भवो हि याज्यः",
+      "vakya_iast": "bhavo hi yājyaḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 18,
+        "min": 44
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 18,
+        "min": 44
+      },
+      "arcmin": 2924,
+      "longitude_deg": 48.733333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 5,
+      "vakya_devanagari": "धन्येयं नारी",
+      "vakya_iast": "dhanyeyaṃ nārī",
+      "printed": {
+        "rasi": 2,
+        "deg": 1,
+        "min": 19
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 1,
+        "min": 19
+      },
+      "arcmin": 3679,
+      "longitude_deg": 61.316667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 6,
+      "vakya_devanagari": "धनवान् पुत्रः",
+      "vakya_iast": "dhanavān putraḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 14,
+        "min": 9
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 14,
+        "min": 9
+      },
+      "arcmin": 4449,
+      "longitude_deg": 74.15,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 7,
+      "vakya_devanagari": "गृह्या सुरा राज्ञा",
+      "vakya_iast": "gṛhyā surā rājñā",
+      "printed": {
+        "rasi": 2,
+        "deg": 27,
+        "min": 13
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 27,
+        "min": 13
+      },
+      "arcmin": 5233,
+      "longitude_deg": 87.216667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 8,
+      "vakya_devanagari": "बालेन कुलम्",
+      "vakya_iast": "bālena kulam",
+      "printed": {
+        "rasi": 3,
+        "deg": 10,
+        "min": 33
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 10,
+        "min": 33
+      },
+      "arcmin": 6033,
+      "longitude_deg": 100.55,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 9,
+      "vakya_devanagari": "धनुभिः खलैः",
+      "vakya_iast": "dhanubhiḥ khalaiḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 24,
+        "min": 9
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 24,
+        "min": 9
+      },
+      "arcmin": 6849,
+      "longitude_deg": 114.15,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 10,
+      "vakya_devanagari": "दश सूनवः",
+      "vakya_iast": "daśa sūnavaḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 7,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 7,
+        "min": 58
+      },
+      "arcmin": 7678,
+      "longitude_deg": 127.966667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 11,
+      "vakya_devanagari": "होमस्य स्रुवः",
+      "vakya_iast": "homasya sruvaḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 21,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 21,
+        "min": 58
+      },
+      "arcmin": 8518,
+      "longitude_deg": 141.966667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 12,
+      "vakya_devanagari": "दीनास्ते नृणाम्",
+      "vakya_iast": "dīnāste nṛṇām",
+      "printed": {
+        "rasi": 5,
+        "deg": 6,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 6,
+        "min": 8
+      },
+      "arcmin": 9368,
+      "longitude_deg": 156.133333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 13,
+      "vakya_devanagari": "मुखं नारीणाम्",
+      "vakya_iast": "mukhaṃ nārīṇām",
+      "printed": {
+        "rasi": 5,
+        "deg": 20,
+        "min": 25
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 20,
+        "min": 25
+      },
+      "arcmin": 10225,
+      "longitude_deg": 170.416667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 14,
+      "vakya_devanagari": "भवभग्नास्ते",
+      "vakya_iast": "bhavabhagnāste",
+      "printed": {
+        "rasi": 6,
+        "deg": 4,
+        "min": 44
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 4,
+        "min": 44
+      },
+      "arcmin": 11084,
+      "longitude_deg": 184.733333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 15,
+      "vakya_devanagari": "श्रीर्निधीयते",
+      "vakya_iast": "śrīrnidhīyate",
+      "printed": {
+        "rasi": 6,
+        "deg": 19,
+        "min": 2
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 19,
+        "min": 2
+      },
+      "arcmin": 11942,
+      "longitude_deg": 199.033333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 16,
+      "vakya_devanagari": "शं किल नाथः",
+      "vakya_iast": "śaṃ kila nāthaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 3,
+        "min": 15
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 3,
+        "min": 15
+      },
+      "arcmin": 12795,
+      "longitude_deg": 213.25,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 17,
+      "vakya_devanagari": "श्रेष्ठा सा कथा",
+      "vakya_iast": "śreṣṭhā sā kathā",
+      "printed": {
+        "rasi": 7,
+        "deg": 17,
+        "min": 22
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 17,
+        "min": 22
+      },
+      "arcmin": 13642,
+      "longitude_deg": 227.366667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 18,
+      "vakya_devanagari": "सौख्यस्यानन्दः",
+      "vakya_iast": "saukhyasyānandaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 1,
+        "min": 17
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 1,
+        "min": 17
+      },
+      "arcmin": 14477,
+      "longitude_deg": 241.283333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 19,
+      "vakya_devanagari": "ध्यानं मान्यं हि",
+      "vakya_iast": "dhyānaṃ mānyaṃ hi",
+      "printed": {
+        "rasi": 8,
+        "deg": 15,
+        "min": 1
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 15,
+        "min": 1
+      },
+      "arcmin": 15301,
+      "longitude_deg": 255.016667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 20,
+      "vakya_devanagari": "धीरो हि राजा",
+      "vakya_iast": "dhīro hi rājā",
+      "printed": {
+        "rasi": 8,
+        "deg": 28,
+        "min": 29
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 28,
+        "min": 29
+      },
+      "arcmin": 16109,
+      "longitude_deg": 268.483333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 21,
+      "vakya_devanagari": "श्रुत्वास्य युद्धम्",
+      "vakya_iast": "śrutvāsya yuddham",
+      "printed": {
+        "rasi": 9,
+        "deg": 11,
+        "min": 42
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 11,
+        "min": 42
+      },
+      "arcmin": 16902,
+      "longitude_deg": 281.7,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 22,
+      "vakya_devanagari": "अभवच्छाङ्गम्",
+      "vakya_iast": "abhavacchāṅgam",
+      "printed": {
+        "rasi": 9,
+        "deg": 24,
+        "min": 40
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 24,
+        "min": 40
+      },
+      "arcmin": 17680,
+      "longitude_deg": 294.666667,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 23,
+      "vakya_devanagari": "गोरसो ननु स्यात्",
+      "vakya_iast": "goraso nanu syāt",
+      "printed": {
+        "rasi": 10,
+        "deg": 7,
+        "min": 23
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 7,
+        "min": 23
+      },
+      "arcmin": 18443,
+      "longitude_deg": 307.383333,
+      "book_page": 125,
+      "pdf_page": 162
+    },
+    {
+      "day": 24,
+      "vakya_devanagari": "द्रुमा धन्या नये",
+      "vakya_iast": "drumā dhanyā naye",
+      "printed": {
+        "rasi": 10,
+        "deg": 19,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 19,
+        "min": 52
+      },
+      "arcmin": 19192,
+      "longitude_deg": 319.866667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 25,
+      "vakya_devanagari": "इष्टं राज्ञः कुर्यात्",
+      "vakya_iast": "iṣṭaṃ rājñaḥ kuryāt",
+      "printed": {
+        "rasi": 11,
+        "deg": 2,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 2,
+        "min": 10
+      },
+      "arcmin": 19930,
+      "longitude_deg": 332.166667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 26,
+      "vakya_devanagari": "धन्या विधेयं स्यात्",
+      "vakya_iast": "dhanyā vidheyaṃ syāt",
+      "printed": {
+        "rasi": 11,
+        "deg": 14,
+        "min": 19
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 14,
+        "min": 19
+      },
+      "arcmin": 20659,
+      "longitude_deg": 344.316667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 27,
+      "vakya_devanagari": "त्वं रक्षा राज्यस्य",
+      "vakya_iast": "tvaṃ rakṣā rājyasya",
+      "printed": {
+        "rasi": 11,
+        "deg": 26,
+        "min": 24
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 26,
+        "min": 24
+      },
+      "arcmin": 21384,
+      "longitude_deg": 356.4,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 28,
+      "vakya_devanagari": "क्षेत्रजः",
+      "vakya_iast": "kṣetrajaḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 8,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 8,
+        "min": 26
+      },
+      "arcmin": 506,
+      "longitude_deg": 8.433333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 29,
+      "vakya_devanagari": "नीले नेत्रे",
+      "vakya_iast": "nīle netre",
+      "printed": {
+        "rasi": 0,
+        "deg": 20,
+        "min": 30
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 20,
+        "min": 30
+      },
+      "arcmin": 1230,
+      "longitude_deg": 20.5,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 30,
+      "vakya_devanagari": "जलं प्राज्ञाय",
+      "vakya_iast": "jalaṃ prājñāya",
+      "printed": {
+        "rasi": 1,
+        "deg": 2,
+        "min": 38
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 2,
+        "min": 38
+      },
+      "arcmin": 1958,
+      "longitude_deg": 32.633333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 31,
+      "vakya_devanagari": "शशी वन्द्यः स्यात्",
+      "vakya_iast": "śaśī vandyaḥ syāt",
+      "printed": {
+        "rasi": 1,
+        "deg": 14,
+        "min": 55
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 14,
+        "min": 55
+      },
+      "arcmin": 2695,
+      "longitude_deg": 44.916667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 32,
+      "vakya_devanagari": "गोरसप्रियः",
+      "vakya_iast": "gorasapriyaḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 27,
+        "min": 23
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 27,
+        "min": 23
+      },
+      "arcmin": 3443,
+      "longitude_deg": 57.383333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 33,
+      "vakya_devanagari": "वनानि यत्र",
+      "vakya_iast": "vanāni yatra",
+      "printed": {
+        "rasi": 2,
+        "deg": 10,
+        "min": 4
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 10,
+        "min": 4
+      },
+      "arcmin": 4204,
+      "longitude_deg": 70.066667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 34,
+      "vakya_devanagari": "अन्नं गोत्रश्रीः",
+      "vakya_iast": "annaṃ gotraśrīḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 23,
+        "min": 0
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 23,
+        "min": 0
+      },
+      "arcmin": 4980,
+      "longitude_deg": 83.0,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 35,
+      "vakya_devanagari": "रुष्टास्ते नागाः",
+      "vakya_iast": "ruṣṭāste nāgāḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 6,
+        "min": 12
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 6,
+        "min": 12
+      },
+      "arcmin": 5772,
+      "longitude_deg": 96.2,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 36,
+      "vakya_devanagari": "धिगन्धः किल",
+      "vakya_iast": "dhigandhaḥ kila",
+      "printed": {
+        "rasi": 3,
+        "deg": 19,
+        "min": 39
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 19,
+        "min": 39
+      },
+      "arcmin": 6579,
+      "longitude_deg": 109.65,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 37,
+      "vakya_devanagari": "पुरोगा अभीः",
+      "vakya_iast": "purogā abhīḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 3,
+        "min": 21
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 3,
+        "min": 21
+      },
+      "arcmin": 7401,
+      "longitude_deg": 123.35,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 38,
+      "vakya_devanagari": "मान्यः स कविः",
+      "vakya_iast": "mānyaḥ sa kaviḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 17,
+        "min": 15
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 17,
+        "min": 15
+      },
+      "arcmin": 8235,
+      "longitude_deg": 137.25,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 39,
+      "vakya_devanagari": "अरिष्टनाशम्",
+      "vakya_iast": "ariṣṭanāśam",
+      "printed": {
+        "rasi": 5,
+        "deg": 1,
+        "min": 20
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 1,
+        "min": 20
+      },
+      "arcmin": 9080,
+      "longitude_deg": 151.333333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 40,
+      "vakya_devanagari": "बालो मे केशः",
+      "vakya_iast": "bālo me keśaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 15,
+        "min": 33
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 15,
+        "min": 33
+      },
+      "arcmin": 9933,
+      "longitude_deg": 165.55,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 41,
+      "vakya_devanagari": "कुशधारिणः",
+      "vakya_iast": "kuśadhāriṇaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 29,
+        "min": 51
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 29,
+        "min": 51
+      },
+      "arcmin": 10791,
+      "longitude_deg": 179.85,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 42,
+      "vakya_devanagari": "इष्टिर्विद्यते",
+      "vakya_iast": "iṣṭirvidyate",
+      "printed": {
+        "rasi": 6,
+        "deg": 14,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 14,
+        "min": 10
+      },
+      "arcmin": 11650,
+      "longitude_deg": 194.166667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 43,
+      "vakya_devanagari": "स राजा प्रीतः",
+      "vakya_iast": "sa rājā prītaḥ",
+      "printed": {
+        "rasi": 6,
+        "deg": 28,
+        "min": 27
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 28,
+        "min": 27
+      },
+      "arcmin": 12507,
+      "longitude_deg": 208.45,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 44,
+      "vakya_devanagari": "सुगुप्रायोऽसौ",
+      "vakya_iast": "suguprāyo'sau",
+      "printed": {
+        "rasi": 7,
+        "deg": 12,
+        "min": 37
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 12,
+        "min": 37
+      },
+      "arcmin": 13357,
+      "longitude_deg": 222.616667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 45,
+      "vakya_devanagari": "धिगस्तु ह्रासः",
+      "vakya_iast": "dhigastu hrāsaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 26,
+        "min": 39
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 26,
+        "min": 39
+      },
+      "arcmin": 14199,
+      "longitude_deg": 236.65,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 46,
+      "vakya_devanagari": "अङ्गानि यदा",
+      "vakya_iast": "aṅgāni yadā",
+      "printed": {
+        "rasi": 8,
+        "deg": 10,
+        "min": 30
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 10,
+        "min": 30
+      },
+      "arcmin": 15030,
+      "longitude_deg": 250.5,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 47,
+      "vakya_devanagari": "सेनावान् राजा",
+      "vakya_iast": "senāvān rājā",
+      "printed": {
+        "rasi": 8,
+        "deg": 24,
+        "min": 7
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 24,
+        "min": 7
+      },
+      "arcmin": 15847,
+      "longitude_deg": 264.116667,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 48,
+      "vakya_devanagari": "धीराः सन्नद्धाः",
+      "vakya_iast": "dhīrāḥ sannaddhāḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 7,
+        "min": 29
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 7,
+        "min": 29
+      },
+      "arcmin": 16649,
+      "longitude_deg": 277.483333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 49,
+      "vakya_devanagari": "शालीनं प्रधानम्",
+      "vakya_iast": "śālīnaṃ pradhānam",
+      "printed": {
+        "rasi": 9,
+        "deg": 20,
+        "min": 35
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 20,
+        "min": 35
+      },
+      "arcmin": 17435,
+      "longitude_deg": 290.583333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 50,
+      "vakya_devanagari": "क्षीरं गोर्नो नयेत्",
+      "vakya_iast": "kṣīraṃ gorno nayet",
+      "printed": {
+        "rasi": 10,
+        "deg": 3,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 3,
+        "min": 26
+      },
+      "arcmin": 18206,
+      "longitude_deg": 303.433333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 51,
+      "vakya_devanagari": "रत्नचयो नृपः",
+      "vakya_iast": "ratnacayo nṛpaḥ",
+      "printed": {
+        "rasi": 10,
+        "deg": 16,
+        "min": 2
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 16,
+        "min": 2
+      },
+      "arcmin": 18962,
+      "longitude_deg": 316.033333,
+      "book_page": 126,
+      "pdf_page": 163
+    },
+    {
+      "day": 52,
+      "vakya_devanagari": "ताः प्रजाः प्राज्ञाः स्युः",
+      "vakya_iast": "tāḥ prajāḥ prājñāḥ syuḥ",
+      "printed": {
+        "rasi": 10,
+        "deg": 28,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 28,
+        "min": 26
+      },
+      "arcmin": 19706,
+      "longitude_deg": 328.433333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 53,
+      "vakya_devanagari": "अश्वानां को योग्यः",
+      "vakya_iast": "aśvānāṃ ko yogyaḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 10,
+        "min": 40
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 10,
+        "min": 40
+      },
+      "arcmin": 20440,
+      "longitude_deg": 340.666667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 54,
+      "vakya_devanagari": "तद्वैरं प्रियायाः",
+      "vakya_iast": "tadvairaṃ priyāyāḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 22,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 22,
+        "min": 46
+      },
+      "arcmin": 21166,
+      "longitude_deg": 352.766667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 55,
+      "vakya_devanagari": "धबस्त्वम्",
+      "vakya_iast": "dhabastvam",
+      "printed": {
+        "rasi": 0,
+        "deg": 4,
+        "min": 49
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 4,
+        "min": 49
+      },
+      "arcmin": 289,
+      "longitude_deg": 4.816667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 56,
+      "vakya_devanagari": "ग्रामस्तस्य",
+      "vakya_iast": "grāmastasya",
+      "printed": {
+        "rasi": 0,
+        "deg": 16,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 16,
+        "min": 52
+      },
+      "arcmin": 1012,
+      "longitude_deg": 16.866667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 57,
+      "vakya_devanagari": "जन्मजरा",
+      "vakya_iast": "janmajarā",
+      "printed": {
+        "rasi": 0,
+        "deg": 28,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 28,
+        "min": 58
+      },
+      "arcmin": 1738,
+      "longitude_deg": 28.966667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 58,
+      "vakya_devanagari": "इष्टका कार्या",
+      "vakya_iast": "iṣṭakā kāryā",
+      "printed": {
+        "rasi": 1,
+        "deg": 11,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 11,
+        "min": 10
+      },
+      "arcmin": 2470,
+      "longitude_deg": 41.166667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 59,
+      "vakya_devanagari": "कुलगुरुः स्यात्",
+      "vakya_iast": "kulaguruḥ syāt",
+      "printed": {
+        "rasi": 1,
+        "deg": 23,
+        "min": 31
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 23,
+        "min": 31
+      },
+      "arcmin": 3211,
+      "longitude_deg": 53.516667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 60,
+      "vakya_devanagari": "मुनिस्तु उग्रः",
+      "vakya_iast": "munistu ugraḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 6,
+        "min": 5
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 6,
+        "min": 5
+      },
+      "arcmin": 3965,
+      "longitude_deg": 66.083333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 61,
+      "vakya_devanagari": "प्रमोदकरः",
+      "vakya_iast": "pramodakaraḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 18,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 18,
+        "min": 52
+      },
+      "arcmin": 4732,
+      "longitude_deg": 78.866667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 62,
+      "vakya_devanagari": "शशाङ्कानुगः",
+      "vakya_iast": "śaśāṅkānugaḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 1,
+        "min": 55
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 1,
+        "min": 55
+      },
+      "arcmin": 5515,
+      "longitude_deg": 91.916667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 63,
+      "vakya_devanagari": "वक्ष्यामि कालम्",
+      "vakya_iast": "vakṣyāmi kālam",
+      "printed": {
+        "rasi": 3,
+        "deg": 15,
+        "min": 14
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 15,
+        "min": 14
+      },
+      "arcmin": 6314,
+      "longitude_deg": 105.233333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 64,
+      "vakya_devanagari": "संभेदः खलैः",
+      "vakya_iast": "saṃbhedaḥ khalaiḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 28,
+        "min": 47
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 28,
+        "min": 47
+      },
+      "arcmin": 7127,
+      "longitude_deg": 118.783333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 65,
+      "vakya_devanagari": "शीलप्रियस्त्वम्",
+      "vakya_iast": "śīlapriyastvam",
+      "printed": {
+        "rasi": 4,
+        "deg": 12,
+        "min": 35
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 12,
+        "min": 35
+      },
+      "arcmin": 7955,
+      "longitude_deg": 132.583333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 66,
+      "vakya_devanagari": "वेलातरवः",
+      "vakya_iast": "velātaravaḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 26,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 26,
+        "min": 34
+      },
+      "arcmin": 8794,
+      "longitude_deg": 146.566667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 67,
+      "vakya_devanagari": "विभिन्नं कर्म",
+      "vakya_iast": "vibhinnaṃ karma",
+      "printed": {
+        "rasi": 5,
+        "deg": 10,
+        "min": 44
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 10,
+        "min": 44
+      },
+      "arcmin": 9644,
+      "longitude_deg": 160.733333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 68,
+      "vakya_devanagari": "धर्मवान् रामः",
+      "vakya_iast": "dharmavān rāmaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 24,
+        "min": 59
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 24,
+        "min": 59
+      },
+      "arcmin": 10499,
+      "longitude_deg": 174.983333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 69,
+      "vakya_devanagari": "दिग्व्याळो नास्ति",
+      "vakya_iast": "digvyāḷo nāsti",
+      "printed": {
+        "rasi": 6,
+        "deg": 9,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 9,
+        "min": 18
+      },
+      "arcmin": 11358,
+      "longitude_deg": 189.3,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 70,
+      "vakya_devanagari": "ते बाला भ्रान्ताः",
+      "vakya_iast": "te bālā bhrāntāḥ",
+      "printed": {
+        "rasi": 6,
+        "deg": 23,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 23,
+        "min": 36
+      },
+      "arcmin": 12216,
+      "longitude_deg": 203.6,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 71,
+      "vakya_devanagari": "कामासन्नः सः",
+      "vakya_iast": "kāmāsannaḥ saḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 7,
+        "min": 51
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 7,
+        "min": 51
+      },
+      "arcmin": 13071,
+      "longitude_deg": 217.85,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 72,
+      "vakya_devanagari": "होमं पुत्रार्थम्",
+      "vakya_iast": "homaṃ putrārtham",
+      "printed": {
+        "rasi": 7,
+        "deg": 21,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 21,
+        "min": 58
+      },
+      "arcmin": 13918,
+      "longitude_deg": 231.966667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 73,
+      "vakya_devanagari": "मणिर्मानदः",
+      "vakya_iast": "maṇirmānadaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 5,
+        "min": 55
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 5,
+        "min": 55
+      },
+      "arcmin": 14755,
+      "longitude_deg": 245.916667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 74,
+      "vakya_devanagari": "नाविद्धः पादे",
+      "vakya_iast": "nāviddhaḥ pāde",
+      "printed": {
+        "rasi": 8,
+        "deg": 19,
+        "min": 40
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 19,
+        "min": 40
+      },
+      "arcmin": 15580,
+      "longitude_deg": 259.666667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 75,
+      "vakya_devanagari": "उत्पलं निधिः",
+      "vakya_iast": "utpalaṃ nidhiḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 3,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 3,
+        "min": 10
+      },
+      "arcmin": 16390,
+      "longitude_deg": 273.166667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 76,
+      "vakya_devanagari": "शूद्रस्तु योद्धा",
+      "vakya_iast": "śūdrastu yoddhā",
+      "printed": {
+        "rasi": 9,
+        "deg": 16,
+        "min": 25
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 16,
+        "min": 25
+      },
+      "arcmin": 17185,
+      "longitude_deg": 286.416667,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 77,
+      "vakya_devanagari": "विरुद्धं स्त्रीधनम्",
+      "vakya_iast": "viruddhaṃ strīdhanam",
+      "printed": {
+        "rasi": 9,
+        "deg": 29,
+        "min": 24
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 29,
+        "min": 24
+      },
+      "arcmin": 17964,
+      "longitude_deg": 299.4,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 78,
+      "vakya_devanagari": "हीनप्रायो नटः",
+      "vakya_iast": "hīnaprāyo naṭaḥ",
+      "printed": {
+        "rasi": 10,
+        "deg": 12,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 12,
+        "min": 8
+      },
+      "arcmin": 18728,
+      "longitude_deg": 312.133333,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 79,
+      "vakya_devanagari": "धिगश्वः खिन्नोऽयम्",
+      "vakya_iast": "dhigaśvaḥ khinno'yam",
+      "printed": {
+        "rasi": 10,
+        "deg": 24,
+        "min": 39
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 24,
+        "min": 39
+      },
+      "arcmin": 19479,
+      "longitude_deg": 324.65,
+      "book_page": 127,
+      "pdf_page": 164
+    },
+    {
+      "day": 80,
+      "vakya_devanagari": "दिशतु नः पथ्यम्",
+      "vakya_iast": "diśatu naḥ pathyam",
+      "printed": {
+        "rasi": 11,
+        "deg": 6,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 6,
+        "min": 58
+      },
+      "arcmin": 20218,
+      "longitude_deg": 336.966667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 81,
+      "vakya_devanagari": "जनोऽन्धः पापकः",
+      "vakya_iast": "jano'ndhaḥ pāpakaḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 19,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 19,
+        "min": 8
+      },
+      "arcmin": 20948,
+      "longitude_deg": 349.133333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 82,
+      "vakya_devanagari": "गृह्या स्यात्",
+      "vakya_iast": "gṛhyā syāt",
+      "printed": {
+        "rasi": 0,
+        "deg": 1,
+        "min": 13
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 1,
+        "min": 13
+      },
+      "arcmin": 73,
+      "longitude_deg": 1.216667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 83,
+      "vakya_devanagari": "मान्यं लोके",
+      "vakya_iast": "mānyaṃ loke",
+      "printed": {
+        "rasi": 0,
+        "deg": 13,
+        "min": 15
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 13,
+        "min": 15
+      },
+      "arcmin": 795,
+      "longitude_deg": 13.25,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 84,
+      "vakya_devanagari": "धन्यः शरैः",
+      "vakya_iast": "dhanyaḥ śaraiḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 25,
+        "min": 19
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 25,
+        "min": 19
+      },
+      "arcmin": 1519,
+      "longitude_deg": 25.316667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 85,
+      "vakya_devanagari": "सुखी स नित्यम्",
+      "vakya_iast": "sukhī sa nityam",
+      "printed": {
+        "rasi": 1,
+        "deg": 7,
+        "min": 27
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 7,
+        "min": 27
+      },
+      "arcmin": 2247,
+      "longitude_deg": 37.45,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 86,
+      "vakya_devanagari": "लाभो धान्यस्य",
+      "vakya_iast": "lābho dhānyasya",
+      "printed": {
+        "rasi": 1,
+        "deg": 19,
+        "min": 43
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 19,
+        "min": 43
+      },
+      "arcmin": 2983,
+      "longitude_deg": 49.716667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 87,
+      "vakya_devanagari": "अङ्कुरं नीरे",
+      "vakya_iast": "aṅkuraṃ nīre",
+      "printed": {
+        "rasi": 2,
+        "deg": 2,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 2,
+        "min": 10
+      },
+      "arcmin": 3730,
+      "longitude_deg": 62.166667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 88,
+      "vakya_devanagari": "धावद्वैद्योऽत्र",
+      "vakya_iast": "dhāvadvaidyo'tra",
+      "printed": {
+        "rasi": 2,
+        "deg": 14,
+        "min": 49
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 14,
+        "min": 49
+      },
+      "arcmin": 4489,
+      "longitude_deg": 74.816667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 89,
+      "vakya_devanagari": "गत्वा सुराष्ट्रम्",
+      "vakya_iast": "gatvā surāṣṭram",
+      "printed": {
+        "rasi": 2,
+        "deg": 27,
+        "min": 43
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 27,
+        "min": 43
+      },
+      "arcmin": 5263,
+      "longitude_deg": 87.716667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 90,
+      "vakya_devanagari": "गमनकालम्",
+      "vakya_iast": "gamanakālam",
+      "printed": {
+        "rasi": 3,
+        "deg": 10,
+        "min": 53
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 10,
+        "min": 53
+      },
+      "arcmin": 6053,
+      "longitude_deg": 100.883333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 91,
+      "vakya_devanagari": "दयावान् रोगी",
+      "vakya_iast": "dayāvān rogī",
+      "printed": {
+        "rasi": 3,
+        "deg": 24,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 24,
+        "min": 18
+      },
+      "arcmin": 6858,
+      "longitude_deg": 114.3,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 92,
+      "vakya_devanagari": "होमस्थानं वनम्",
+      "vakya_iast": "homasthānaṃ vanam",
+      "printed": {
+        "rasi": 4,
+        "deg": 7,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 7,
+        "min": 58
+      },
+      "arcmin": 7678,
+      "longitude_deg": 127.966667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 93,
+      "vakya_devanagari": "श्रीमान् पुत्रो वा",
+      "vakya_iast": "śrīmān putro vā",
+      "printed": {
+        "rasi": 4,
+        "deg": 21,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 21,
+        "min": 52
+      },
+      "arcmin": 8512,
+      "longitude_deg": 141.866667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 94,
+      "vakya_devanagari": "तन्मम नाम",
+      "vakya_iast": "tanmama nāma",
+      "printed": {
+        "rasi": 5,
+        "deg": 5,
+        "min": 56
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 5,
+        "min": 56
+      },
+      "arcmin": 9356,
+      "longitude_deg": 155.933333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 95,
+      "vakya_devanagari": "दानानां क्रमः",
+      "vakya_iast": "dānānāṃ kramaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 20,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 20,
+        "min": 8
+      },
+      "arcmin": 10208,
+      "longitude_deg": 170.133333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 96,
+      "vakya_devanagari": "क्षेत्रवानस्तु",
+      "vakya_iast": "kṣetravānastu",
+      "printed": {
+        "rasi": 6,
+        "deg": 4,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 4,
+        "min": 26
+      },
+      "arcmin": 11066,
+      "longitude_deg": 184.433333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 97,
+      "vakya_devanagari": "शम्भुर्जयति",
+      "vakya_iast": "śambhurjayati",
+      "printed": {
+        "rasi": 6,
+        "deg": 18,
+        "min": 45
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 18,
+        "min": 45
+      },
+      "arcmin": 11925,
+      "longitude_deg": 198.75,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 98,
+      "vakya_devanagari": "रत्नाङ्गनार्था",
+      "vakya_iast": "ratnāṅganārthā",
+      "printed": {
+        "rasi": 7,
+        "deg": 3,
+        "min": 2
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 3,
+        "min": 2
+      },
+      "arcmin": 12782,
+      "longitude_deg": 213.033333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 99,
+      "vakya_devanagari": "लक्ष्योऽसौ पार्थः",
+      "vakya_iast": "lakṣyo'sau pārthaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 17,
+        "min": 13
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 17,
+        "min": 13
+      },
+      "arcmin": 13633,
+      "longitude_deg": 227.216667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 100,
+      "vakya_devanagari": "सापत्यनिन्दा",
+      "vakya_iast": "sāpatyanindā",
+      "printed": {
+        "rasi": 8,
+        "deg": 1,
+        "min": 17
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 1,
+        "min": 17
+      },
+      "arcmin": 14477,
+      "longitude_deg": 241.283333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 101,
+      "vakya_devanagari": "जनो मान्यो हि",
+      "vakya_iast": "jano mānyo hi",
+      "printed": {
+        "rasi": 8,
+        "deg": 15,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 15,
+        "min": 8
+      },
+      "arcmin": 15308,
+      "longitude_deg": 255.133333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 102,
+      "vakya_devanagari": "स वादी राजा",
+      "vakya_iast": "sa vādī rājā",
+      "printed": {
+        "rasi": 8,
+        "deg": 28,
+        "min": 47
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 28,
+        "min": 47
+      },
+      "arcmin": 16127,
+      "longitude_deg": 268.783333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 103,
+      "vakya_devanagari": "आकारो युद्धम्",
+      "vakya_iast": "ākāro yuddham",
+      "printed": {
+        "rasi": 9,
+        "deg": 12,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 12,
+        "min": 10
+      },
+      "arcmin": 16930,
+      "longitude_deg": 282.166667,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 104,
+      "vakya_devanagari": "दास्यामि श्राद्धम्",
+      "vakya_iast": "dāsyāmi śrāddham",
+      "printed": {
+        "rasi": 9,
+        "deg": 25,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 25,
+        "min": 18
+      },
+      "arcmin": 17718,
+      "longitude_deg": 295.3,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 105,
+      "vakya_devanagari": "कार्यहानिर्नार्या",
+      "vakya_iast": "kāryahānirnāryā",
+      "printed": {
+        "rasi": 10,
+        "deg": 8,
+        "min": 11
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 8,
+        "min": 11
+      },
+      "arcmin": 18491,
+      "longitude_deg": 308.183333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 106,
+      "vakya_devanagari": "दम्भान्नरा नष्टाः",
+      "vakya_iast": "dambhānnarā naṣṭāḥ",
+      "printed": {
+        "rasi": 10,
+        "deg": 20,
+        "min": 48
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 20,
+        "min": 48
+      },
+      "arcmin": 19248,
+      "longitude_deg": 320.8,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 107,
+      "vakya_devanagari": "विकलानां कार्याः",
+      "vakya_iast": "vikalānāṃ kāryāḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 3,
+        "min": 14
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 3,
+        "min": 14
+      },
+      "arcmin": 19994,
+      "longitude_deg": 333.233333,
+      "book_page": 128,
+      "pdf_page": 165
+    },
+    {
+      "day": 108,
+      "vakya_devanagari": "हरणं पाद्यस्य",
+      "vakya_iast": "haraṇaṃ pādyasya",
+      "printed": {
+        "rasi": 11,
+        "deg": 15,
+        "min": 28
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 15,
+        "min": 28
+      },
+      "arcmin": 20728,
+      "longitude_deg": 345.466667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 109,
+      "vakya_devanagari": "तुला संप्रत्यया",
+      "vakya_iast": "tulā saṃpratyayā",
+      "printed": {
+        "rasi": 11,
+        "deg": 27,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 27,
+        "min": 36
+      },
+      "arcmin": 21456,
+      "longitude_deg": 357.6,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 110,
+      "vakya_devanagari": "धिगन्धः",
+      "vakya_iast": "dhigandhaḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 9,
+        "min": 39
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 9,
+        "min": 39
+      },
+      "arcmin": 579,
+      "longitude_deg": 9.65,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 111,
+      "vakya_devanagari": "कविः पुत्रः",
+      "vakya_iast": "kaviḥ putraḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 21,
+        "min": 41
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 21,
+        "min": 41
+      },
+      "arcmin": 1301,
+      "longitude_deg": 21.683333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 112,
+      "vakya_devanagari": "तत्त्वांगनेयम्",
+      "vakya_iast": "tattvāṃganeyam",
+      "printed": {
+        "rasi": 1,
+        "deg": 3,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 3,
+        "min": 46
+      },
+      "arcmin": 2026,
+      "longitude_deg": 33.766667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 113,
+      "vakya_devanagari": "जीर्णो मे कायः",
+      "vakya_iast": "jīrṇo me kāyaḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 15,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 15,
+        "min": 58
+      },
+      "arcmin": 2758,
+      "longitude_deg": 45.966667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 114,
+      "vakya_devanagari": "दया हरस्य",
+      "vakya_iast": "dayā harasya",
+      "printed": {
+        "rasi": 1,
+        "deg": 28,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 28,
+        "min": 18
+      },
+      "arcmin": 3498,
+      "longitude_deg": 58.3,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 115,
+      "vakya_devanagari": "अशनपरः",
+      "vakya_iast": "aśanaparaḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 10,
+        "min": 50
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 10,
+        "min": 50
+      },
+      "arcmin": 4250,
+      "longitude_deg": 70.833333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 116,
+      "vakya_devanagari": "तालुलेखोऽत्र",
+      "vakya_iast": "tālulekho'tra",
+      "printed": {
+        "rasi": 2,
+        "deg": 23,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 23,
+        "min": 36
+      },
+      "arcmin": 5016,
+      "longitude_deg": 83.6,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 117,
+      "vakya_devanagari": "सङ्गतो नागः",
+      "vakya_iast": "saṅgato nāgaḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 6,
+        "min": 37
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 6,
+        "min": 37
+      },
+      "arcmin": 5797,
+      "longitude_deg": 96.616667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 118,
+      "vakya_devanagari": "विशुद्धो योगी",
+      "vakya_iast": "viśuddho yogī",
+      "printed": {
+        "rasi": 3,
+        "deg": 19,
+        "min": 54
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 19,
+        "min": 54
+      },
+      "arcmin": 6594,
+      "longitude_deg": 109.9,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 119,
+      "vakya_devanagari": "ताराङ्गं नभः",
+      "vakya_iast": "tārāṅgaṃ nabhaḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 3,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 3,
+        "min": 26
+      },
+      "arcmin": 7406,
+      "longitude_deg": 123.433333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 120,
+      "vakya_devanagari": "प्रियार्थं कविः",
+      "vakya_iast": "priyārthaṃ kaviḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 17,
+        "min": 12
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 17,
+        "min": 12
+      },
+      "arcmin": 8232,
+      "longitude_deg": 137.2,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 121,
+      "vakya_devanagari": "पापोऽयं निशि",
+      "vakya_iast": "pāpo'yaṃ niśi",
+      "printed": {
+        "rasi": 5,
+        "deg": 1,
+        "min": 11
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 1,
+        "min": 11
+      },
+      "arcmin": 9071,
+      "longitude_deg": 151.183333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 122,
+      "vakya_devanagari": "धन्यो मान्योंऽशे",
+      "vakya_iast": "dhanyo mānyoṃ'śe",
+      "printed": {
+        "rasi": 5,
+        "deg": 15,
+        "min": 19
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 15,
+        "min": 19
+      },
+      "arcmin": 9919,
+      "longitude_deg": 165.316667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 123,
+      "vakya_devanagari": "भोगार्धं रामा",
+      "vakya_iast": "bhogārdhaṃ rāmā",
+      "printed": {
+        "rasi": 5,
+        "deg": 29,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 29,
+        "min": 34
+      },
+      "arcmin": 10774,
+      "longitude_deg": 179.566667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 124,
+      "vakya_devanagari": "रामा गीयते",
+      "vakya_iast": "rāmā gīyate",
+      "printed": {
+        "rasi": 6,
+        "deg": 13,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 13,
+        "min": 52
+      },
+      "arcmin": 11632,
+      "longitude_deg": 193.866667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 125,
+      "vakya_devanagari": "अत्याहारस्तु",
+      "vakya_iast": "atyāhārastu",
+      "printed": {
+        "rasi": 6,
+        "deg": 28,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 28,
+        "min": 10
+      },
+      "arcmin": 12490,
+      "longitude_deg": 208.166667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 126,
+      "vakya_devanagari": "शारीरकोऽसौ",
+      "vakya_iast": "śārīrako'sau",
+      "printed": {
+        "rasi": 7,
+        "deg": 12,
+        "min": 25
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 12,
+        "min": 25
+      },
+      "arcmin": 13345,
+      "longitude_deg": 222.416667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 127,
+      "vakya_devanagari": "लोलचक्रस्थः",
+      "vakya_iast": "lolacakrasthaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 26,
+        "min": 33
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 26,
+        "min": 33
+      },
+      "arcmin": 14193,
+      "longitude_deg": 236.55,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 128,
+      "vakya_devanagari": "प्रागनिष्पदम्",
+      "vakya_iast": "prāganiṣpadam",
+      "printed": {
+        "rasi": 8,
+        "deg": 10,
+        "min": 32
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 10,
+        "min": 32
+      },
+      "arcmin": 15032,
+      "longitude_deg": 250.533333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 129,
+      "vakya_devanagari": "दिव्यवान् राजा",
+      "vakya_iast": "divyavān rājā",
+      "printed": {
+        "rasi": 8,
+        "deg": 24,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 24,
+        "min": 18
+      },
+      "arcmin": 15858,
+      "longitude_deg": 264.3,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 130,
+      "vakya_devanagari": "अंशार्थिनोर्धीः",
+      "vakya_iast": "aṃśārthinordhīḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 7,
+        "min": 50
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 7,
+        "min": 50
+      },
+      "arcmin": 16670,
+      "longitude_deg": 277.833333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 131,
+      "vakya_devanagari": "सेनायाः क्रोधः",
+      "vakya_iast": "senāyāḥ krodhaḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 21,
+        "min": 7
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 21,
+        "min": 7
+      },
+      "arcmin": 17467,
+      "longitude_deg": 291.116667,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 132,
+      "vakya_devanagari": "दानं भानोर्नष्टम्",
+      "vakya_iast": "dānaṃ bhānornaṣṭam",
+      "printed": {
+        "rasi": 10,
+        "deg": 4,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 4,
+        "min": 8
+      },
+      "arcmin": 18248,
+      "longitude_deg": 304.133333,
+      "book_page": 129,
+      "pdf_page": 166
+    },
+    {
+      "day": 133,
+      "vakya_devanagari": "भूमिस्तस्य नित्यम्",
+      "vakya_iast": "bhūmistasya nityam",
+      "printed": {
+        "rasi": 10,
+        "deg": 16,
+        "min": 54
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 16,
+        "min": 54
+      },
+      "arcmin": 19014,
+      "longitude_deg": 316.9,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 134,
+      "vakya_devanagari": "चक्रार्धं प्राज्ञाय",
+      "vakya_iast": "cakrārdhaṃ prājñāya",
+      "printed": {
+        "rasi": 10,
+        "deg": 29,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 29,
+        "min": 26
+      },
+      "arcmin": 19766,
+      "longitude_deg": 329.433333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 135,
+      "vakya_devanagari": "ता भार्याः पापोऽयम्",
+      "vakya_iast": "tā bhāryāḥ pāpo'yam",
+      "printed": {
+        "rasi": 11,
+        "deg": 11,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 11,
+        "min": 46
+      },
+      "arcmin": 20506,
+      "longitude_deg": 341.766667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 136,
+      "vakya_devanagari": "दिशोऽम्बराण्यस्य",
+      "vakya_iast": "diśo'mbarāṇyasya",
+      "printed": {
+        "rasi": 11,
+        "deg": 23,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 23,
+        "min": 58
+      },
+      "arcmin": 21238,
+      "longitude_deg": 353.966667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 137,
+      "vakya_devanagari": "ग्लौर्नास्ति",
+      "vakya_iast": "glaurnāsti",
+      "printed": {
+        "rasi": 0,
+        "deg": 6,
+        "min": 3
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 6,
+        "min": 3
+      },
+      "arcmin": 363,
+      "longitude_deg": 6.05,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 138,
+      "vakya_devanagari": "मीनजेयम्",
+      "vakya_iast": "mīnajeyam",
+      "printed": {
+        "rasi": 0,
+        "deg": 18,
+        "min": 5
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 18,
+        "min": 5
+      },
+      "arcmin": 1085,
+      "longitude_deg": 18.083333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 139,
+      "vakya_devanagari": "दानानि नित्यम्",
+      "vakya_iast": "dānāni nityam",
+      "printed": {
+        "rasi": 1,
+        "deg": 0,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 0,
+        "min": 8
+      },
+      "arcmin": 1808,
+      "longitude_deg": 30.133333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 140,
+      "vakya_devanagari": "तपः श्रेयः स्यात्",
+      "vakya_iast": "tapaḥ śreyaḥ syāt",
+      "printed": {
+        "rasi": 1,
+        "deg": 12,
+        "min": 16
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 12,
+        "min": 16
+      },
+      "arcmin": 2536,
+      "longitude_deg": 42.266667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 141,
+      "vakya_devanagari": "अम्बुभिरिष्टैः",
+      "vakya_iast": "ambubhiriṣṭaiḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 24,
+        "min": 30
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 24,
+        "min": 30
+      },
+      "arcmin": 3270,
+      "longitude_deg": 54.5,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 142,
+      "vakya_devanagari": "क्षमास्तु नरैः",
+      "vakya_iast": "kṣamāstu naraiḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 6,
+        "min": 56
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 6,
+        "min": 56
+      },
+      "arcmin": 4016,
+      "longitude_deg": 66.933333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 143,
+      "vakya_devanagari": "लोलधीः पुत्रः",
+      "vakya_iast": "loladhīḥ putraḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 19,
+        "min": 33
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 19,
+        "min": 33
+      },
+      "arcmin": 4773,
+      "longitude_deg": 79.55,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 144,
+      "vakya_devanagari": "ते रौद्रा नागाः",
+      "vakya_iast": "te raudrā nāgāḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 2,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 2,
+        "min": 26
+      },
+      "arcmin": 5546,
+      "longitude_deg": 92.433333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 145,
+      "vakya_devanagari": "विलोमकुलम्",
+      "vakya_iast": "vilomakulam",
+      "printed": {
+        "rasi": 3,
+        "deg": 15,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 15,
+        "min": 34
+      },
+      "arcmin": 6334,
+      "longitude_deg": 105.566667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 146,
+      "vakya_devanagari": "स मन्दो रागी",
+      "vakya_iast": "sa mando rāgī",
+      "printed": {
+        "rasi": 3,
+        "deg": 28,
+        "min": 57
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 28,
+        "min": 57
+      },
+      "arcmin": 7137,
+      "longitude_deg": 118.95,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 147,
+      "vakya_devanagari": "तैलप्रियस्त्वम्",
+      "vakya_iast": "tailapriyastvam",
+      "printed": {
+        "rasi": 4,
+        "deg": 12,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 12,
+        "min": 36
+      },
+      "arcmin": 7956,
+      "longitude_deg": 132.6,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 148,
+      "vakya_devanagari": "साम्प्रतं रविः",
+      "vakya_iast": "sāmprataṃ raviḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 26,
+        "min": 17
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 26,
+        "min": 27
+      },
+      "arcmin": 8787,
+      "longitude_deg": 146.45,
+      "book_page": 130,
+      "pdf_page": 167,
+      "errata_note": "1962 printed edition shows 4r 26° 17'; Katapayadi (sa-mpra-tam ra-vih -> 27') and 248-day anomaly symmetry (day 100 + day 148 = 0r 27° 44') prove 4r 26° 27'."
+    },
+    {
+      "day": 149,
+      "vakya_devanagari": "कुलानां कर्म",
+      "vakya_iast": "kulānāṃ karma",
+      "printed": {
+        "rasi": 5,
+        "deg": 10,
+        "min": 31
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 10,
+        "min": 31
+      },
+      "arcmin": 9631,
+      "longitude_deg": 160.516667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 150,
+      "vakya_devanagari": "श्रुत्वा स्वराणि",
+      "vakya_iast": "śrutvā svarāṇi",
+      "printed": {
+        "rasi": 5,
+        "deg": 24,
+        "min": 42
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 24,
+        "min": 42
+      },
+      "arcmin": 10482,
+      "longitude_deg": 174.7,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 151,
+      "vakya_devanagari": "धर्मो दानं तु",
+      "vakya_iast": "dharmo dānaṃ tu",
+      "printed": {
+        "rasi": 6,
+        "deg": 8,
+        "min": 59
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 8,
+        "min": 59
+      },
+      "arcmin": 11339,
+      "longitude_deg": 188.983333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 152,
+      "vakya_devanagari": "दूष्यं गोत्रं ते",
+      "vakya_iast": "dūṣyaṃ gotraṃ te",
+      "printed": {
+        "rasi": 6,
+        "deg": 23,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 23,
+        "min": 18
+      },
+      "arcmin": 12198,
+      "longitude_deg": 203.3,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 153,
+      "vakya_devanagari": "तुलार्थिनोऽर्थी",
+      "vakya_iast": "tulārthino'rthī",
+      "printed": {
+        "rasi": 7,
+        "deg": 7,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 7,
+        "min": 36
+      },
+      "arcmin": 13056,
+      "longitude_deg": 217.6,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 154,
+      "vakya_devanagari": "जित्वास्य रथः",
+      "vakya_iast": "jitvāsya rathaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 21,
+        "min": 48
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 21,
+        "min": 48
+      },
+      "arcmin": 13908,
+      "longitude_deg": 231.8,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 155,
+      "vakya_devanagari": "श्रमणो निन्दा",
+      "vakya_iast": "śramaṇo nindā",
+      "printed": {
+        "rasi": 8,
+        "deg": 5,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 5,
+        "min": 52
+      },
+      "arcmin": 14752,
+      "longitude_deg": 245.866667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 156,
+      "vakya_devanagari": "षड्ढिधान्याहुः",
+      "vakya_iast": "ṣaḍḍhidhānyāhuḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 19,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 19,
+        "min": 46
+      },
+      "arcmin": 15586,
+      "longitude_deg": 259.766667,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 157,
+      "vakya_devanagari": "तत्र गोर्निधिः",
+      "vakya_iast": "tatra gornidhiḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 3,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 3,
+        "min": 26
+      },
+      "arcmin": 16406,
+      "longitude_deg": 273.433333,
+      "book_page": 130,
+      "pdf_page": 167
+    },
+    {
+      "day": 158,
+      "vakya_devanagari": "केशास्ते काळाः",
+      "vakya_iast": "keśāste kāḷāḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 16,
+        "min": 51
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 16,
+        "min": 51
+      },
+      "arcmin": 17211,
+      "longitude_deg": 286.85,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 159,
+      "vakya_devanagari": "यानानि नो नयेत्",
+      "vakya_iast": "yānāni no nayet",
+      "printed": {
+        "rasi": 10,
+        "deg": 0,
+        "min": 1
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 0,
+        "min": 1
+      },
+      "arcmin": 18001,
+      "longitude_deg": 300.016667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 160,
+      "vakya_devanagari": "शिशिरे पानीयम्",
+      "vakya_iast": "śiśire pānīyam",
+      "printed": {
+        "rasi": 10,
+        "deg": 12,
+        "min": 55
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 12,
+        "min": 55
+      },
+      "arcmin": 18775,
+      "longitude_deg": 312.916667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 161,
+      "vakya_devanagari": "भोगमात्रं नित्यम्",
+      "vakya_iast": "bhogamātraṃ nityam",
+      "printed": {
+        "rasi": 10,
+        "deg": 25,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 25,
+        "min": 34
+      },
+      "arcmin": 19534,
+      "longitude_deg": 325.566667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 162,
+      "vakya_devanagari": "यूनां दानं पथ्यम्",
+      "vakya_iast": "yūnāṃ dānaṃ pathyam",
+      "printed": {
+        "rasi": 11,
+        "deg": 8,
+        "min": 1
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 8,
+        "min": 1
+      },
+      "arcmin": 20281,
+      "longitude_deg": 338.016667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 163,
+      "vakya_devanagari": "सत्येन श्रेयः स्यात्",
+      "vakya_iast": "satyena śreyaḥ syāt",
+      "printed": {
+        "rasi": 11,
+        "deg": 20,
+        "min": 17
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 20,
+        "min": 17
+      },
+      "arcmin": 21017,
+      "longitude_deg": 350.283333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 164,
+      "vakya_devanagari": "मुखे श्रीः",
+      "vakya_iast": "mukhe śrīḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 2,
+        "min": 25
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 2,
+        "min": 25
+      },
+      "arcmin": 145,
+      "longitude_deg": 2.416667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 165,
+      "vakya_devanagari": "धारावृष्टिः",
+      "vakya_iast": "dhārāvṛṣṭiḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 14,
+        "min": 29
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 14,
+        "min": 29
+      },
+      "arcmin": 869,
+      "longitude_deg": 14.483333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 166,
+      "vakya_devanagari": "पलितं राज्ञः",
+      "vakya_iast": "palitaṃ rājñaḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 26,
+        "min": 31
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 26,
+        "min": 31
+      },
+      "arcmin": 1591,
+      "longitude_deg": 26.516667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 167,
+      "vakya_devanagari": "तैलजा नार्यः",
+      "vakya_iast": "tailajā nāryaḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 8,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 8,
+        "min": 36
+      },
+      "arcmin": 2316,
+      "longitude_deg": 38.6,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 168,
+      "vakya_devanagari": "ताभिर्नराः स्युः",
+      "vakya_iast": "tābhirnarāḥ syuḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 20,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 20,
+        "min": 46
+      },
+      "arcmin": 3046,
+      "longitude_deg": 50.766667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 169,
+      "vakya_devanagari": "मीनलग्नेऽत्र",
+      "vakya_iast": "mīnalagne'tra",
+      "printed": {
+        "rasi": 2,
+        "deg": 3,
+        "min": 5
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 3,
+        "min": 5
+      },
+      "arcmin": 3785,
+      "longitude_deg": 63.083333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 170,
+      "vakya_devanagari": "तालुमध्ये श्रीः",
+      "vakya_iast": "tālumadhye śrīḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 15,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 15,
+        "min": 36
+      },
+      "arcmin": 4536,
+      "longitude_deg": 75.6,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 171,
+      "vakya_devanagari": "नोग्रा दारा राज्ञः",
+      "vakya_iast": "nogrā dārā rājñaḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 28,
+        "min": 20
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 28,
+        "min": 20
+      },
+      "arcmin": 5300,
+      "longitude_deg": 88.333333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 172,
+      "vakya_devanagari": "धन्यः स्यात् कालः",
+      "vakya_iast": "dhanyaḥ syāt kālaḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 11,
+        "min": 19
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 11,
+        "min": 19
+      },
+      "arcmin": 6079,
+      "longitude_deg": 101.316667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 173,
+      "vakya_devanagari": "वर्गे त्वं खलैः",
+      "vakya_iast": "varge tvaṃ khalaiḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 24,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 24,
+        "min": 34
+      },
+      "arcmin": 6874,
+      "longitude_deg": 114.566667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 174,
+      "vakya_devanagari": "श्वानो दीनो वा",
+      "vakya_iast": "śvāno dīno vā",
+      "printed": {
+        "rasi": 4,
+        "deg": 8,
+        "min": 4
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 8,
+        "min": 4
+      },
+      "arcmin": 7684,
+      "longitude_deg": 128.066667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 175,
+      "vakya_devanagari": "धवाः कारवः",
+      "vakya_iast": "dhavāḥ kāravaḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 21,
+        "min": 49
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 21,
+        "min": 49
+      },
+      "arcmin": 8509,
+      "longitude_deg": 141.816667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 176,
+      "vakya_devanagari": "क्षोभः शनैः शनैः",
+      "vakya_iast": "kṣobhaḥ śanaiḥ śanaiḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 5,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 5,
+        "min": 46
+      },
+      "arcmin": 9346,
+      "longitude_deg": 155.766667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 177,
+      "vakya_devanagari": "गोशुद्धिकामः",
+      "vakya_iast": "gośuddhikāmaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 19,
+        "min": 53
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 19,
+        "min": 53
+      },
+      "arcmin": 10193,
+      "longitude_deg": 169.883333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 178,
+      "vakya_devanagari": "दीनो वो ज्ञातिः",
+      "vakya_iast": "dīno vo jñātiḥ",
+      "printed": {
+        "rasi": 6,
+        "deg": 4,
+        "min": 8
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 4,
+        "min": 8
+      },
+      "arcmin": 11048,
+      "longitude_deg": 184.133333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 179,
+      "vakya_devanagari": "तत्र दीयते",
+      "vakya_iast": "tatra dīyate",
+      "printed": {
+        "rasi": 6,
+        "deg": 18,
+        "min": 26
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 18,
+        "min": 26
+      },
+      "arcmin": 11906,
+      "longitude_deg": 198.433333,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 180,
+      "vakya_devanagari": "शोभा राज्ञः सेना",
+      "vakya_iast": "śobhā rājñaḥ senā",
+      "printed": {
+        "rasi": 7,
+        "deg": 2,
+        "min": 45
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 2,
+        "min": 45
+      },
+      "arcmin": 12765,
+      "longitude_deg": 212.75,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 181,
+      "vakya_devanagari": "आज्ञा साध्या सा",
+      "vakya_iast": "ājñā sādhyā sā",
+      "printed": {
+        "rasi": 7,
+        "deg": 17,
+        "min": 0
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 17,
+        "min": 0
+      },
+      "arcmin": 13620,
+      "longitude_deg": 227.0,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 182,
+      "vakya_devanagari": "नटस्यानन्दः",
+      "vakya_iast": "naṭasyānandaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 1,
+        "min": 10
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 1,
+        "min": 10
+      },
+      "arcmin": 14470,
+      "longitude_deg": 241.166667,
+      "book_page": 131,
+      "pdf_page": 168
+    },
+    {
+      "day": 183,
+      "vakya_devanagari": "धनेशोऽयं जनः",
+      "vakya_iast": "dhaneśo'yaṃ janaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 15,
+        "min": 9
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 15,
+        "min": 9
+      },
+      "arcmin": 15309,
+      "longitude_deg": 255.15,
+      "book_page": 132,
+      "pdf_page": 169,
+      "errata_note": "1962 printed edition misprints Day column as '188' (should be 183); running page headers on pp. 133-134 also shift by 2."
+    },
+    {
+      "day": 184,
+      "vakya_devanagari": "स मन्दो हृदः",
+      "vakya_iast": "sa mando hṛdaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 28,
+        "min": 57
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 28,
+        "min": 57
+      },
+      "arcmin": 16137,
+      "longitude_deg": 268.95,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 185,
+      "vakya_devanagari": "नागरो युद्धः",
+      "vakya_iast": "nāgaro yuddhaḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 12,
+        "min": 30
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 12,
+        "min": 30
+      },
+      "arcmin": 16950,
+      "longitude_deg": 282.5,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 186,
+      "vakya_devanagari": "धीवशः क्रोधः",
+      "vakya_iast": "dhīvaśaḥ krodhaḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 25,
+        "min": 49
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 25,
+        "min": 49
+      },
+      "arcmin": 17749,
+      "longitude_deg": 295.816667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 187,
+      "vakya_devanagari": "श्रमो दीनो नित्यम्",
+      "vakya_iast": "śramo dīno nityam",
+      "printed": {
+        "rasi": 10,
+        "deg": 8,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 8,
+        "min": 52
+      },
+      "arcmin": 18532,
+      "longitude_deg": 308.866667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 188,
+      "vakya_devanagari": "धूळी स्याद्राज्ञोऽयम्",
+      "vakya_iast": "dhūḷī syādrājño'yam",
+      "printed": {
+        "rasi": 10,
+        "deg": 21,
+        "min": 39
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 21,
+        "min": 39
+      },
+      "arcmin": 19299,
+      "longitude_deg": 321.65,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 189,
+      "vakya_devanagari": "बाह्यावने योग्यम्",
+      "vakya_iast": "bāhyāvane yogyam",
+      "printed": {
+        "rasi": 11,
+        "deg": 4,
+        "min": 13
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 4,
+        "min": 13
+      },
+      "arcmin": 20053,
+      "longitude_deg": 334.216667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 190,
+      "vakya_devanagari": "विगतपापोऽयम्",
+      "vakya_iast": "vigatapāpo'yam",
+      "printed": {
+        "rasi": 11,
+        "deg": 16,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 16,
+        "min": 34
+      },
+      "arcmin": 20794,
+      "longitude_deg": 346.566667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 191,
+      "vakya_devanagari": "तावदत्र कार्यः",
+      "vakya_iast": "tāvadatra kāryaḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 28,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 28,
+        "min": 46
+      },
+      "arcmin": 21526,
+      "longitude_deg": 358.766667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 192,
+      "vakya_devanagari": "ग्रामो नष्टः",
+      "vakya_iast": "grāmo naṣṭaḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 10,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 10,
+        "min": 52
+      },
+      "arcmin": 652,
+      "longitude_deg": 10.866667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 193,
+      "vakya_devanagari": "शशी रात्रौ",
+      "vakya_iast": "śaśī rātrau",
+      "printed": {
+        "rasi": 0,
+        "deg": 22,
+        "min": 55
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 22,
+        "min": 55
+      },
+      "arcmin": 1375,
+      "longitude_deg": 22.916667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 194,
+      "vakya_devanagari": "दुःशुभा नष्टाः",
+      "vakya_iast": "duḥśubhā naṣṭāḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 4,
+        "min": 58
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 4,
+        "min": 58
+      },
+      "arcmin": 2098,
+      "longitude_deg": 34.966667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 195,
+      "vakya_devanagari": "भानुः सद्यः स्यात्",
+      "vakya_iast": "bhānuḥ sadyaḥ syāt",
+      "printed": {
+        "rasi": 1,
+        "deg": 17,
+        "min": 4
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 17,
+        "min": 4
+      },
+      "arcmin": 2824,
+      "longitude_deg": 47.066667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 196,
+      "vakya_devanagari": "दयार्धं श्रेयः",
+      "vakya_iast": "dayārdhaṃ śreyaḥ",
+      "printed": {
+        "rasi": 1,
+        "deg": 29,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 29,
+        "min": 18
+      },
+      "arcmin": 3558,
+      "longitude_deg": 59.3,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 197,
+      "vakya_devanagari": "प्रभायाः पुत्रः",
+      "vakya_iast": "prabhāyāḥ putraḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 11,
+        "min": 42
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 11,
+        "min": 42
+      },
+      "arcmin": 4302,
+      "longitude_deg": 71.7,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 198,
+      "vakya_devanagari": "हर्यश्वः श्रेष्ठः",
+      "vakya_iast": "haryaśvaḥ śreṣṭhaḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 24,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 24,
+        "min": 18
+      },
+      "arcmin": 5058,
+      "longitude_deg": 84.3,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 199,
+      "vakya_devanagari": "धनुः सेनाङ्गम्",
+      "vakya_iast": "dhanuḥ senāṅgam",
+      "printed": {
+        "rasi": 3,
+        "deg": 7,
+        "min": 9
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 7,
+        "min": 9
+      },
+      "arcmin": 5829,
+      "longitude_deg": 97.15,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 200,
+      "vakya_devanagari": "शाक्यज्ञो रागी",
+      "vakya_iast": "śākyajño rāgī",
+      "printed": {
+        "rasi": 3,
+        "deg": 20,
+        "min": 15
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 20,
+        "min": 15
+      },
+      "arcmin": 6615,
+      "longitude_deg": 110.25,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 201,
+      "vakya_devanagari": "सलिलं नवम्",
+      "vakya_iast": "salilaṃ navam",
+      "printed": {
+        "rasi": 4,
+        "deg": 3,
+        "min": 37
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 3,
+        "min": 37
+      },
+      "arcmin": 7417,
+      "longitude_deg": 123.616667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 202,
+      "vakya_devanagari": "वैद्यः स कविः",
+      "vakya_iast": "vaidyaḥ sa kaviḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 17,
+        "min": 14
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 17,
+        "min": 14
+      },
+      "arcmin": 8234,
+      "longitude_deg": 137.233333,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 203,
+      "vakya_devanagari": "मेनका नाम",
+      "vakya_iast": "menakā nāma",
+      "printed": {
+        "rasi": 5,
+        "deg": 1,
+        "min": 5
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 1,
+        "min": 5
+      },
+      "arcmin": 9065,
+      "longitude_deg": 151.083333,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 204,
+      "vakya_devanagari": "सेनामध्यमा",
+      "vakya_iast": "senāmadhyamā",
+      "printed": {
+        "rasi": 5,
+        "deg": 15,
+        "min": 7
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 15,
+        "min": 7
+      },
+      "arcmin": 9907,
+      "longitude_deg": 165.116667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 205,
+      "vakya_devanagari": "संयुद्धक्रमः",
+      "vakya_iast": "saṃyuddhakramaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 29,
+        "min": 17
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 29,
+        "min": 17
+      },
+      "arcmin": 10757,
+      "longitude_deg": 179.283333,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 206,
+      "vakya_devanagari": "स्वर्गलोकोऽस्ति",
+      "vakya_iast": "svargaloko'sti",
+      "printed": {
+        "rasi": 6,
+        "deg": 13,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 13,
+        "min": 34
+      },
+      "arcmin": 11614,
+      "longitude_deg": 193.566667,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 207,
+      "vakya_devanagari": "गुणार्थी रतिः",
+      "vakya_iast": "guṇārthī ratiḥ",
+      "printed": {
+        "rasi": 6,
+        "deg": 27,
+        "min": 53
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 27,
+        "min": 53
+      },
+      "arcmin": 12473,
+      "longitude_deg": 207.883333,
+      "book_page": 132,
+      "pdf_page": 169
+    },
+    {
+      "day": 208,
+      "vakya_devanagari": "काव्यप्रियोऽसौ",
+      "vakya_iast": "kāvyapriyo'sau",
+      "printed": {
+        "rasi": 7,
+        "deg": 12,
+        "min": 11
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 12,
+        "min": 11
+      },
+      "arcmin": 13331,
+      "longitude_deg": 222.183333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 209,
+      "vakya_devanagari": "भद्रतरोऽर्थी",
+      "vakya_iast": "bhadrataro'rthī",
+      "printed": {
+        "rasi": 7,
+        "deg": 26,
+        "min": 24
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 26,
+        "min": 24
+      },
+      "arcmin": 14184,
+      "longitude_deg": 236.4,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 210,
+      "vakya_devanagari": "धू राज्ञः पादे",
+      "vakya_iast": "dhū rājñaḥ pāde",
+      "printed": {
+        "rasi": 8,
+        "deg": 10,
+        "min": 29
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 10,
+        "min": 29
+      },
+      "arcmin": 15029,
+      "longitude_deg": 250.483333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 211,
+      "vakya_devanagari": "गुरुर्वरदः",
+      "vakya_iast": "gururvaradaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 24,
+        "min": 23
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 24,
+        "min": 23
+      },
+      "arcmin": 15863,
+      "longitude_deg": 264.383333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 212,
+      "vakya_devanagari": "मानदो निधिः",
+      "vakya_iast": "mānado nidhiḥ",
+      "printed": {
+        "rasi": 9,
+        "deg": 8,
+        "min": 5
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 8,
+        "min": 5
+      },
+      "arcmin": 16685,
+      "longitude_deg": 278.083333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 213,
+      "vakya_devanagari": "रङ्गस्य श्रद्धा",
+      "vakya_iast": "raṅgasya śraddhā",
+      "printed": {
+        "rasi": 9,
+        "deg": 21,
+        "min": 32
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 21,
+        "min": 32
+      },
+      "arcmin": 17492,
+      "longitude_deg": 291.533333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 214,
+      "vakya_devanagari": "स्वभावो ज्ञानस्य",
+      "vakya_iast": "svabhāvo jñānasya",
+      "printed": {
+        "rasi": 10,
+        "deg": 4,
+        "min": 44
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 4,
+        "min": 44
+      },
+      "arcmin": 18284,
+      "longitude_deg": 304.733333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 215,
+      "vakya_devanagari": "अवस्थेयं नार्याः",
+      "vakya_iast": "avastheyaṃ nāryāḥ",
+      "printed": {
+        "rasi": 10,
+        "deg": 17,
+        "min": 40
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 17,
+        "min": 40
+      },
+      "arcmin": 19060,
+      "longitude_deg": 317.666667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 216,
+      "vakya_devanagari": "पुत्रो ज्ञानाढ्योऽयम्",
+      "vakya_iast": "putro jñānāḍhyo'yam",
+      "printed": {
+        "rasi": 11,
+        "deg": 0,
+        "min": 21
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 0,
+        "min": 21
+      },
+      "arcmin": 19821,
+      "longitude_deg": 330.35,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 217,
+      "vakya_devanagari": "धवः श्रेयः पथ्यम्",
+      "vakya_iast": "dhavaḥ śreyaḥ pathyam",
+      "printed": {
+        "rasi": 11,
+        "deg": 12,
+        "min": 49
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 12,
+        "min": 49
+      },
+      "arcmin": 20569,
+      "longitude_deg": 342.816667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 218,
+      "vakya_devanagari": "तेन शरैः पटुः",
+      "vakya_iast": "tena śaraiḥ paṭuḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 25,
+        "min": 6
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 25,
+        "min": 6
+      },
+      "arcmin": 21306,
+      "longitude_deg": 355.1,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 219,
+      "vakya_devanagari": "वैद्योऽसौ",
+      "vakya_iast": "vaidyo'sau",
+      "printed": {
+        "rasi": 0,
+        "deg": 7,
+        "min": 14
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 7,
+        "min": 14
+      },
+      "arcmin": 434,
+      "longitude_deg": 7.233333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 220,
+      "vakya_devanagari": "हयो धन्यः",
+      "vakya_iast": "hayo dhanyaḥ",
+      "printed": {
+        "rasi": 0,
+        "deg": 19,
+        "min": 18
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 19,
+        "min": 18
+      },
+      "arcmin": 1158,
+      "longitude_deg": 19.3,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 221,
+      "vakya_devanagari": "अप्रियो नये",
+      "vakya_iast": "apriyo naye",
+      "printed": {
+        "rasi": 1,
+        "deg": 1,
+        "min": 20
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 1,
+        "min": 20
+      },
+      "arcmin": 1880,
+      "longitude_deg": 31.333333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 222,
+      "vakya_devanagari": "शास्त्रबाह्योऽयम्",
+      "vakya_iast": "śāstrabāhyo'yam",
+      "printed": {
+        "rasi": 1,
+        "deg": 13,
+        "min": 25
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 13,
+        "min": 25
+      },
+      "arcmin": 2605,
+      "longitude_deg": 43.416667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 223,
+      "vakya_devanagari": "भोगमात्रस्य",
+      "vakya_iast": "bhogamātrasya",
+      "printed": {
+        "rasi": 1,
+        "deg": 25,
+        "min": 34
+      },
+      "verified": {
+        "rasi": 1,
+        "deg": 25,
+        "min": 34
+      },
+      "arcmin": 3334,
+      "longitude_deg": 55.566667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 224,
+      "vakya_devanagari": "प्रामार्थी नरः",
+      "vakya_iast": "prāmārthī naraḥ",
+      "printed": {
+        "rasi": 2,
+        "deg": 7,
+        "min": 52
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 7,
+        "min": 52
+      },
+      "arcmin": 4072,
+      "longitude_deg": 67.866667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 225,
+      "vakya_devanagari": "यात्रान्नं श्रेष्ठम्",
+      "vakya_iast": "yātrānnaṃ śreṣṭham",
+      "printed": {
+        "rasi": 2,
+        "deg": 20,
+        "min": 21
+      },
+      "verified": {
+        "rasi": 2,
+        "deg": 20,
+        "min": 21
+      },
+      "arcmin": 4821,
+      "longitude_deg": 80.35,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 226,
+      "vakya_devanagari": "भिन्नाङ्गो नागः",
+      "vakya_iast": "bhinnāṅgo nāgaḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 3,
+        "min": 4
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 3,
+        "min": 4
+      },
+      "arcmin": 5584,
+      "longitude_deg": 93.066667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 227,
+      "vakya_devanagari": "प्रज्ञातो योगी",
+      "vakya_iast": "prajñāto yogī",
+      "printed": {
+        "rasi": 3,
+        "deg": 16,
+        "min": 2
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 16,
+        "min": 2
+      },
+      "arcmin": 6362,
+      "longitude_deg": 106.033333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 228,
+      "vakya_devanagari": "मुख्यो धीरो लीनः",
+      "vakya_iast": "mukhyo dhīro līnaḥ",
+      "printed": {
+        "rasi": 3,
+        "deg": 29,
+        "min": 15
+      },
+      "verified": {
+        "rasi": 3,
+        "deg": 29,
+        "min": 15
+      },
+      "arcmin": 7155,
+      "longitude_deg": 119.25,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 229,
+      "vakya_devanagari": "गावः प्रिया वः",
+      "vakya_iast": "gāvaḥ priyā vaḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 12,
+        "min": 43
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 12,
+        "min": 43
+      },
+      "arcmin": 7963,
+      "longitude_deg": 132.716667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 230,
+      "vakya_devanagari": "सुरतन्त्रीभिः",
+      "vakya_iast": "suratantrībhiḥ",
+      "printed": {
+        "rasi": 4,
+        "deg": 26,
+        "min": 27
+      },
+      "verified": {
+        "rasi": 4,
+        "deg": 26,
+        "min": 27
+      },
+      "arcmin": 8787,
+      "longitude_deg": 146.45,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 231,
+      "vakya_devanagari": "त्रिराज्ञाङ्कुशः",
+      "vakya_iast": "trirājñāṅkuśaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 10,
+        "min": 22
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 10,
+        "min": 22
+      },
+      "arcmin": 9622,
+      "longitude_deg": 160.366667,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 232,
+      "vakya_devanagari": "धाराभिः श्रमः",
+      "vakya_iast": "dhārābhiḥ śramaḥ",
+      "printed": {
+        "rasi": 5,
+        "deg": 24,
+        "min": 29
+      },
+      "verified": {
+        "rasi": 5,
+        "deg": 24,
+        "min": 29
+      },
+      "arcmin": 10469,
+      "longitude_deg": 174.483333,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 233,
+      "vakya_devanagari": "लिभिर्हानिस्ते",
+      "vakya_iast": "libhirhāniste",
+      "printed": {
+        "rasi": 6,
+        "deg": 8,
+        "min": 42
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 8,
+        "min": 42
+      },
+      "arcmin": 11322,
+      "longitude_deg": 188.7,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 234,
+      "vakya_devanagari": "अनङ्गाश्रिता",
+      "vakya_iast": "anaṅgāśritā",
+      "printed": {
+        "rasi": 6,
+        "deg": 23,
+        "min": 0
+      },
+      "verified": {
+        "rasi": 6,
+        "deg": 23,
+        "min": 0
+      },
+      "arcmin": 12180,
+      "longitude_deg": 203.0,
+      "book_page": 133,
+      "pdf_page": 170
+    },
+    {
+      "day": 235,
+      "vakya_devanagari": "धन्यः स नाथः",
+      "vakya_iast": "dhanyaḥ sa nāthaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 7,
+        "min": 19
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 7,
+        "min": 19
+      },
+      "arcmin": 13039,
+      "longitude_deg": 217.316667,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 236,
+      "vakya_devanagari": "तिलस्य रसः",
+      "vakya_iast": "tilasya rasaḥ",
+      "printed": {
+        "rasi": 7,
+        "deg": 21,
+        "min": 36
+      },
+      "verified": {
+        "rasi": 7,
+        "deg": 21,
+        "min": 36
+      },
+      "arcmin": 13896,
+      "longitude_deg": 231.6,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 237,
+      "vakya_devanagari": "तव मानदः",
+      "vakya_iast": "tava mānadaḥ",
+      "printed": {
+        "rasi": 8,
+        "deg": 5,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 5,
+        "min": 46
+      },
+      "arcmin": 14746,
+      "longitude_deg": 245.766667,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 238,
+      "vakya_devanagari": "षड्विधं पदम्",
+      "vakya_iast": "ṣaḍvidhaṃ padam",
+      "printed": {
+        "rasi": 8,
+        "deg": 19,
+        "min": 46
+      },
+      "verified": {
+        "rasi": 8,
+        "deg": 19,
+        "min": 46
+      },
+      "arcmin": 15586,
+      "longitude_deg": 259.766667,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 239,
+      "vakya_devanagari": "मङ्गलं नीळम्",
+      "vakya_iast": "maṅgalaṃ nīḷam",
+      "printed": {
+        "rasi": 9,
+        "deg": 3,
+        "min": 35
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 3,
+        "min": 35
+      },
+      "arcmin": 16415,
+      "longitude_deg": 273.583333,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 240,
+      "vakya_devanagari": "योग्यः संयुद्धे",
+      "vakya_iast": "yogyaḥ saṃyuddhe",
+      "printed": {
+        "rasi": 9,
+        "deg": 17,
+        "min": 11
+      },
+      "verified": {
+        "rasi": 9,
+        "deg": 17,
+        "min": 11
+      },
+      "arcmin": 17231,
+      "longitude_deg": 287.183333,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 241,
+      "vakya_devanagari": "योगो ज्ञानिनः स्यात्",
+      "vakya_iast": "yogo jñāninaḥ syāt",
+      "printed": {
+        "rasi": 10,
+        "deg": 0,
+        "min": 31
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 0,
+        "min": 31
+      },
+      "arcmin": 18031,
+      "longitude_deg": 300.516667,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 242,
+      "vakya_devanagari": "शैलालयो नम्यः",
+      "vakya_iast": "śailālayo namyaḥ",
+      "printed": {
+        "rasi": 10,
+        "deg": 13,
+        "min": 35
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 13,
+        "min": 35
+      },
+      "arcmin": 18815,
+      "longitude_deg": 313.583333,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 243,
+      "vakya_devanagari": "मन्त्रितं प्राज्ञाय",
+      "vakya_iast": "mantritaṃ prājñāya",
+      "printed": {
+        "rasi": 10,
+        "deg": 26,
+        "min": 25
+      },
+      "verified": {
+        "rasi": 10,
+        "deg": 26,
+        "min": 25
+      },
+      "arcmin": 19585,
+      "longitude_deg": 326.416667,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 244,
+      "vakya_devanagari": "अनिधानं कपेः",
+      "vakya_iast": "anidhānaṃ kapeḥ",
+      "printed": {
+        "rasi": 11,
+        "deg": 9,
+        "min": 0
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 9,
+        "min": 0
+      },
+      "arcmin": 20340,
+      "longitude_deg": 339.0,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 245,
+      "vakya_devanagari": "श्रोत्रियः प्रियस्य",
+      "vakya_iast": "śrotriyaḥ priyasya",
+      "printed": {
+        "rasi": 11,
+        "deg": 21,
+        "min": 22
+      },
+      "verified": {
+        "rasi": 11,
+        "deg": 21,
+        "min": 22
+      },
+      "arcmin": 21082,
+      "longitude_deg": 351.366667,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 246,
+      "vakya_devanagari": "मङ्गलम्",
+      "vakya_iast": "maṅgalam",
+      "printed": {
+        "rasi": 0,
+        "deg": 3,
+        "min": 35
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 3,
+        "min": 35
+      },
+      "arcmin": 215,
+      "longitude_deg": 3.583333,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 247,
+      "vakya_devanagari": "कवेः शक्यम्",
+      "vakya_iast": "kaveḥ śakyam",
+      "printed": {
+        "rasi": 0,
+        "deg": 15,
+        "min": 41
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 15,
+        "min": 41
+      },
+      "arcmin": 941,
+      "longitude_deg": 15.683333,
+      "book_page": 134,
+      "pdf_page": 171
+    },
+    {
+      "day": 248,
+      "vakya_devanagari": "भवेत् सुखम्",
+      "vakya_iast": "bhavet sukham",
+      "printed": {
+        "rasi": 0,
+        "deg": 27,
+        "min": 44
+      },
+      "verified": {
+        "rasi": 0,
+        "deg": 27,
+        "min": 44
+      },
+      "arcmin": 1664,
+      "longitude_deg": 27.733333,
+      "book_page": 134,
+      "pdf_page": 171
+    }
+  ]
+}

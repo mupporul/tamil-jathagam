@@ -111,13 +111,24 @@ class TestGeoAndPanchangam(unittest.TestCase):
 
 class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
     def test_vakya_stays_partial_unverified_without_full_248_and_bija(self) -> None:
+        # Empty tables dir must flag both missing 248 Candravakya and pending publisher Bija
+        empty_dir = Path(tempfile.mkdtemp())
+        res_empty = VakyaEngine(tables_dir=empty_dir).calculate(_sample_birth())
+        self.assertEqual(res_empty.system, SystemType.VAKYA)
+        self.assertEqual(res_empty.verification_status, VerificationStatus.PARTIAL_UNVERIFIED)
+        empty_codes = {f.code for f in res_empty.flags}
+        self.assertIn("PENDING_FULL_248_CHANDRAVAKYA_TABLE", empty_codes)
+        self.assertIn("PENDING_TAMIL_PUBLISHER_BIJA_AND_BENCHMARK", empty_codes)
+
+        # Default repo tables now include vararuci_chandravakya_248.json & vakya_kujadi_tables.json,
+        # so PENDING_FULL_248_CHANDRAVAKYA_TABLE clears while publisher Bija remains pending.
         res = VakyaEngine().calculate(_sample_birth())
         self.assertEqual(res.system, SystemType.VAKYA)
         self.assertEqual(res.verification_status, VerificationStatus.PARTIAL_UNVERIFIED)
         codes = {f.code for f in res.flags}
-        self.assertIn("PENDING_FULL_248_CHANDRAVAKYA_TABLE", codes)
+        self.assertNotIn("PENDING_FULL_248_CHANDRAVAKYA_TABLE", codes)
         self.assertIn("PENDING_TAMIL_PUBLISHER_BIJA_AND_BENCHMARK", codes)
-        # Carakhanda Lagna & Surya Siddhanta planets ARE computed
+        # Carakhanda Lagna & Aryabhatiya/Parahita planets ARE computed
         self.assertIsNotNone(res.planets["lagna"].longitude_deg)
         self.assertTrue(res.planets["lagna"].source_verified)
         self.assertIsNotNone(res.planets["sun"].longitude_deg)
@@ -400,6 +411,98 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
             "நடப்பு திசை புத்தி",
         ):
             self.assertIn(token, patrika)
+
+
+class TestVakyakarana1962TablesAndUI(unittest.TestCase):
+    @staticmethod
+    def _fmt_rasi_dms(deg: float) -> str:
+        sec = round((deg % 360.0) * 3600.0) % (360 * 3600)
+        r, rem = divmod(sec, 30 * 3600)
+        d, rem = divmod(rem, 3600)
+        m, s = divmod(rem, 60)
+        return f"{r}r {d:02d}° {m:02d}' {s:02d}\""
+
+    def test_chandravakya_248_symmetry_and_errata(self) -> None:
+        ve = VakyaEngine()
+        tbl = ve.load_chandravakya_248()
+        self.assertIsNotNone(tbl)
+        assert tbl is not None
+        entries = tbl["entries"]
+        self.assertEqual(len(entries), 248)
+        by_day = {int(e["day"]): e for e in entries}
+
+        # Day 148 printed typo (4r 26° 17') vs verified symmetry correction (4r 26° 27')
+        d148 = by_day[148]
+        self.assertEqual(d148["printed"], {"rasi": 4, "deg": 26, "min": 17})
+        self.assertEqual(d148["verified"], {"rasi": 4, "deg": 26, "min": 27})
+
+        # Day 124 midpoint and all-248 symmetry around 0r 27° 44' (1664 arcmin)
+        self.assertEqual(by_day[124]["verified"], {"rasi": 6, "deg": 13, "min": 52})
+        target = 27 * 60 + 44
+        mismatches = 0
+        for d in range(1, 248):
+            if (by_day[d]["arcmin"] + by_day[248 - d]["arcmin"]) % (360 * 60) != target:
+                mismatches += 1
+        self.assertEqual(mismatches, 0)
+
+    def test_kujadi_2075_counts_and_verified_errata(self) -> None:
+        ve = VakyaEngine()
+        kujadi = ve.load_kujadi_tables()
+        self.assertIsNotNone(kujadi)
+        assert kujadi is not None
+        gt = kujadi["grand_totals"]
+        self.assertEqual(gt["mars"], 570)
+        self.assertEqual(gt["mercury"], 528)
+        self.assertEqual(gt["jupiter"], 231)
+        self.assertEqual(gt["venus"], 195)
+        self.assertEqual(gt["saturn"], 551)
+        self.assertEqual(gt["kujadi_total"], 2075)
+
+        def _entry(planet: str, cyc: int, day: int) -> dict:
+            for c in kujadi["planets"][planet]["cycles"]:
+                if c["cycle"] == cyc:
+                    for e in c["entries"]:
+                        if e["day"] == day:
+                            return e
+            raise KeyError((planet, cyc, day))
+
+        self.assertEqual(_entry("mars", 8, 570)["verified"], {"rasi": 0, "deg": 13, "min": 24})
+        self.assertEqual(_entry("mercury", 4, 86)["verified"], {"rasi": 8, "deg": 14, "min": 48})
+        self.assertEqual(_entry("jupiter", 10, 289)["verified"], {"rasi": 4, "deg": 15, "min": 13})
+        self.assertEqual(_entry("venus", 2, 320)["verified"], {"rasi": 7, "deg": 13, "min": 19})
+        self.assertEqual(_entry("saturn", 21, 318)["verified"], {"rasi": 4, "deg": 23, "min": 37})
+
+    def test_vakyakarana_worked_examples_kali_1844004_and_venus_c1d0(self) -> None:
+        ve = VakyaEngine()
+        sun_deg, _ = ve.compute_vakyakarana_sun(180.0 + 19.0 / 60.0 + 41.0 / 3600.0)
+        self.assertEqual(self._fmt_rasi_dms(sun_deg), "5r 23° 28' 33\"")
+
+        moon_deg, _ = ve.compute_vakyakarana_moon(1844004.0)
+        self.assertEqual(self._fmt_rasi_dms(moon_deg), "4r 11° 17' 32\"")
+
+        rahu_deg = ve.compute_vakyakarana_rahu(1844004.0)
+        self.assertEqual(self._fmt_rasi_dms(rahu_deg), "1r 01° 06' 34\"")
+
+        mars_deg, _, mars_dhruva = ve.compute_vakyakarana_planet("mars", 1844004.0)
+        self.assertEqual(mars_dhruva, -852)
+        self.assertEqual(self._fmt_rasi_dms(mars_deg), "3r 11° 13' 55\"")
+
+        venus_deg, _, venus_dhruva = ve.compute_vakyakarana_planet("venus", 1844004.0)
+        self.assertEqual(venus_dhruva, -876)
+        self.assertEqual(self._fmt_rasi_dms(venus_deg), "6r 02° 26' 27\"")
+
+        # Cycle 1 Day 0 Mandocca interpolation boundary for Venus
+        v_c1d0, _, _ = ve.compute_vakyakarana_planet("venus", 1561937.0 + 44.0 / 60.0 + 20.0)
+        self.assertTrue(0.0 <= v_c1d0 < 360.0)
+
+    def test_app_ui_restricted_to_create_new_jathagam_only(self) -> None:
+        app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
+        self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
+        self.assertIn("கணக்கிடு / Calculate Both Jathagams", app_src)
+        self.assertIn("selected_idx = 0", app_src)
+        self.assertNotIn("top_nav_", app_src)
+        self.assertNotIn("பட்டியல் / Main Menu", app_src)
+        self.assertNotIn("Explore Detailed Sections", app_src)
 
 
 if __name__ == "__main__":

@@ -265,6 +265,7 @@ class VakyaEngine:
             "rasimana": self.tables_dir / "vakya_lagna_rasimana.json",
             "chandravakya_248": self.tables_dir / "vararuci_chandravakya_248.json",
             "chandravakya_anchors": self.tables_dir / "vararuci_chandravakya_anchors.json",
+            "kujadi": self.tables_dir / "vakya_kuj\u0101di_tables.json",
             "bija_override": self.tables_dir / "vakya_bija_and_mandaphala.json",
         }
         loaded: Dict[str, Optional[dict]] = {}
@@ -274,6 +275,12 @@ class VakyaEngine:
             else:
                 loaded[key] = None
         return loaded
+
+    def load_chandravakya_248(self) -> Optional[dict]:
+        return self.inspect_available_tables().get("chandravakya_248")
+
+    def load_kujadi_tables(self) -> Optional[dict]:
+        return self.inspect_available_tables().get("kujadi")
 
     def _compute_sphuta_planets(
         self,
@@ -402,7 +409,11 @@ class VakyaEngine:
         ahargana = jd_ujjain - kali_jd
 
         flags: List[VerificationFlag] = []
-        has_full_248 = tables["chandravakya_248"] is not None
+        c248_tbl = tables.get("chandravakya_248") or {}
+        has_full_248 = (
+            (isinstance(c248_tbl.get("entries"), list) and len(c248_tbl["entries"]) == 248)
+            or (isinstance(c248_tbl.get("vakyas"), list) and len(c248_tbl["vakyas"]) == 248)
+        )
         bija_override = tables.get("bija_override") or {}
         has_publisher_bija = bool(bija_override.get("bija_deg_offsets"))
 
@@ -430,13 +441,13 @@ class VakyaEngine:
                     code="PENDING_TAMIL_PUBLISHER_BIJA_AND_BENCHMARK",
                     severity="warning",
                     message_en=(
-                        "Haridatta's Parahita Sakabda 444 Bija atop Aryabhatiya (Audayika epoch) is active, "
-                        "but edition-specific Kujadi-pancagraha synodic Vakya tables (for Mercury/Venus fine publisher alignment) "
-                        "are pending — Vakya engine remains marked PARTIAL_UNVERIFIED."
+                        "Full 248 Vararuci Candravakya and 2,075 Kujadi-pancagraha tables from Vakyakarana (1962) are verified and loaded, "
+                        "with Aryabhatiya + Haridatta Parahita Sakabda 444 Bija active; modern Tamil publisher-specific secular Bija "
+                        "calibrations remain pending — Vakya engine remains marked PARTIAL_UNVERIFIED."
                     ),
                     message_ta=(
-                        "ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜத் திருத்தங்கள் செயல்படுத்தப்பட்டுள்ளன; ஆனால் புதன்/சுக்கிரன் "
-                        "பதிப்பு-வாரி குஜாதி பஞ்சகிரக வாக்கிய அட்டவணைகள் இன்னும் சரிபார்ப்பு நிலையில் உள்ளன."
+                        "வாக்கியகரணம் (1962) முழு 248 சந்திர வாக்கியங்கள் & 2,075 குஜாதி மஹாவாக்கியங்கள் சரிபார்க்கப்பட்டு இணைக்கப்பட்டுள்ளன; "
+                        "ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜம் செயல்பாட்டில் உள்ளது — நவீன பஞ்சாங்க பதிப்பு-வாரி பீஜத் திருத்தங்கள் இன்னும் சரிபார்ப்பு நிலையில் உள்ளன."
                     ),
                     required_source="data/vakya_tables/vakya_bija_and_mandaphala.json",
                 )
@@ -652,6 +663,149 @@ class VakyaEngine:
         nxt = float(entries[(idx + 1) % 248])
         delta = (nxt - curr) % 360.0
         return normalize_deg(curr + frac * delta)
+
+    def compute_vakyakarana_sun(self, days_since_mesa_sankrama: float) -> Tuple[float, float]:
+        """Compute True Sun longitude & daily motion (deg) via Vakyakarana I.4b-8 Bhupajna table."""
+        kujadi = self.load_kujadi_tables()
+        if not kujadi or "ch1_sun_bhupajna" not in kujadi:
+            raise FileNotFoundError("vakya_kujadi_tables.json with ch1_sun_bhupajna is required")
+        bhup = kujadi["ch1_sun_bhupajna"]["deductive_arcmin_per_10_days"]
+        d_mod = days_since_mesa_sankrama % 366.0
+        idx = min(int(d_mod // 10.0), len(bhup) - 2)
+        rem = d_mod - idx * 10.0
+        corr_arcmin = bhup[idx] + (bhup[idx + 1] - bhup[idx]) * (rem / 10.0)
+        true_lon = normalize_deg(d_mod - corr_arcmin / 60.0)
+        daily_motion = (60.0 - (bhup[idx + 1] - bhup[idx]) / 10.0) / 60.0
+        return true_lon, daily_motion
+
+    def compute_vakyakarana_moon(self, kali_days: float) -> Tuple[float, float]:
+        """Compute True Moon longitude & daily motion (deg) via Vakyakarana I.9-14a & 248 Candravakya."""
+        tbl = self.load_chandravakya_248()
+        if not tbl or not isinstance(tbl.get("entries"), list) or len(tbl["entries"]) != 248:
+            raise FileNotFoundError("vararuci_chandravakya_248.json with 248 entries is required")
+        algo = tbl["algorithm_ch1_vv9_14a"]
+        by_day = {int(e["day"]): int(e["arcmin"]) for e in tbl["entries"]}
+
+        whole_day = int(math.floor(kali_days))
+        frac = kali_days - whole_day
+
+        rem0 = whole_day - int(algo["sodhya_kali_days"])
+        q1, rem1 = divmod(rem0, int(algo["kaladi_cycle_days"]))
+        q2, rem2 = divmod(rem1, int(algo["devika_cycle_days"]))
+        q3, rem3 = divmod(rem2, int(algo["anomalistic_cycle_days"]))
+
+        def _sec(d_dict: dict) -> int:
+            return ((int(d_dict["rasi"]) * 30 + int(d_dict["deg"])) * 60 + int(d_dict["min"])) * 60 + int(d_dict["sec"])
+
+        dhruva_sec = (
+            _sec(algo["base_epoch_dhruva"])
+            + q1 * _sec(algo["kaladi_dhruva"])
+            + q2 * _sec(algo["devika_dhruva"])
+            + q3 * _sec(algo["anomalistic_dhruva"])
+        ) % (360 * 3600)
+
+        curr_arcsec = (by_day[rem3] * 60) if rem3 > 0 else 0
+        prev_day = 248 if rem3 <= 1 else rem3 - 1
+        next_day = 1 if rem3 == 0 or rem3 == 248 else rem3 + 1
+        gati_arcsec = ((by_day[rem3] - by_day[prev_day]) % (360 * 60)) * 60 if rem3 > 0 else (by_day[1] * 3600)
+
+        mean_mot_sec = (13 * 60 + 11) * 60
+        vinadis = q3 * 32 - q2 * 8
+        gati_corr_sec = int(round(((gati_arcsec - mean_mot_sec) / 3600.0) * vinadis))
+        moon_sec_at_day = (dhruva_sec + curr_arcsec + gati_corr_sec) % (360 * 3600)
+
+        next_gati_sec = ((by_day[next_day] - by_day[rem3 if rem3 > 0 else 248]) % (360 * 60)) * 60
+        daily_motion_deg = next_gati_sec / 3600.0 if frac > 0 else gati_arcsec / 3600.0
+        lon_deg = normalize_deg(moon_sec_at_day / 3600.0 + frac * (next_gati_sec / 3600.0))
+        return lon_deg, daily_motion_deg
+
+    def compute_vakyakarana_rahu(self, kali_days: float) -> float:
+        """Compute Rahu longitude (deg) via Vakyakarana I.17b-19a."""
+        kujadi = self.load_kujadi_tables()
+        if not kujadi or "ch1_rahu" not in kujadi:
+            raise FileNotFoundError("vakya_kujadi_tables.json with ch1_rahu is required")
+        rc = kujadi["ch1_rahu"]
+        rem = kali_days - float(rc["sodhya_kali_days"])
+        sub_nadis = round(rem * float(rc["bija_numerator"]) * 60.0 / float(rc["bija_denominator"]))
+        rem_nadis = rem * 60.0 - sub_nadis
+        mod_nadis = rem_nadis % (float(rc["cycle_days"]) * 60.0)
+        motion_sec = round((mod_nadis * 360.0 * 3600.0) / (float(rc["cycle_days"]) * 60.0))
+        return normalize_deg(360.0 - motion_sec / 3600.0)
+
+    def compute_vakyakarana_planet(self, planet_key: str, kali_days: float) -> Tuple[float, float, int]:
+        """
+        Compute True Planet (mars/mercury/jupiter/venus/saturn) via Vakyakarana Ch. II.1-11.
+        Returns (longitude_deg, daily_motion_deg, total_dhruva_arcmin).
+        """
+        kujadi = self.load_kujadi_tables()
+        if not kujadi or planet_key not in kujadi.get("planets", {}):
+            raise ValueError(f"Unsupported or missing Kujadi table for {planet_key!r}")
+        p = kujadi["planets"][planet_key]
+        sodhya_nadis = int(p["sodhya"]["days"]) * 60 + int(p["sodhya"]["nadis"])
+        rem_nadis = int(round(kali_days * 60.0)) - sodhya_nadis
+        total_dhruva_min = int(p["sodhya"]["dhruva_arcmin"])
+
+        # Reduce sequentially through Mandalas (any combination reducing below largest remaining)
+        for m_obj in p["mandalas"]:
+            m_nadis = int(m_obj["days"]) * 60 + int(m_obj["nadis"])
+            if m_nadis <= 0:
+                continue
+            q, rem_nadis = divmod(rem_nadis, m_nadis)
+            total_dhruva_min += q * int(m_obj["dhruva_arcmin"])
+
+        khanda_nadis = int(p["khanda_days"]) * 60
+        cycles_gone, cycle_rem_nadis = divmod(rem_nadis, khanda_nadis)
+        cyc_idx = cycles_gone % int(p["cycles_count"])
+        rem_days = cycle_rem_nadis / 60.0
+
+        cycles = p["cycles"]
+        entries = cycles[cyc_idx]["entries"]
+
+        def _corr_deg(entry: dict) -> float:
+            rate_obj = entry["samskara_varna"]
+            if isinstance(rate_obj, dict):
+                rate = float(rate_obj["positive_dhruva"] if total_dhruva_min >= 0 else rate_obj["negative_dhruva"])
+            else:
+                rate = float(rate_obj)
+            # rate (arcmin/deg) * total_dhruva_deg = arcmin; / 60.0 -> deg
+            return float(entry["longitude_deg"]) + (rate * (total_dhruva_min / 60.0)) / 60.0
+
+        if rem_days < float(entries[0]["day"]):
+            t_a = 0.0
+            if cyc_idx > 0:
+                prev_last = cycles[cyc_idx - 1]["entries"][-1]
+                v_a = _corr_deg(prev_last)
+            else:
+                # Cycle 1 Day 0 = planetary Mandocca corrected by final entry of last cycle (II.10-11)
+                last_entry = cycles[-1]["entries"][-1]
+                rate_obj = last_entry["samskara_varna"]
+                if isinstance(rate_obj, dict):
+                    rate0 = float(rate_obj["positive_dhruva"] if total_dhruva_min >= 0 else rate_obj["negative_dhruva"])
+                else:
+                    rate0 = float(rate_obj)
+                v_a = float(p["mandocca_deg"]) + (rate0 * (total_dhruva_min / 60.0)) / 60.0
+            t_b = float(entries[0]["day"])
+            v_b = _corr_deg(entries[0])
+        else:
+            idx_a = 0
+            for idx, item in enumerate(entries):
+                if float(item["day"]) <= rem_days:
+                    idx_a = idx
+                else:
+                    break
+            if idx_a >= len(entries) - 1:
+                idx_a = len(entries) - 2
+            t_a = float(entries[idx_a]["day"])
+            t_b = float(entries[idx_a + 1]["day"])
+            v_a = _corr_deg(entries[idx_a])
+            v_b = _corr_deg(entries[idx_a + 1])
+
+        delta_lon = ((v_b - v_a + 180.0) % 360.0) - 180.0
+        dt = max(1e-9, t_b - t_a)
+        daily_motion = delta_lon / dt
+        lon_uncorrected_dhruva = v_a + delta_lon * ((rem_days - t_a) / dt)
+        true_lon = normalize_deg(lon_uncorrected_dhruva + total_dhruva_min / 60.0)
+        return true_lon, daily_motion, total_dhruva_min
 
     @staticmethod
     def _compute_carakhanda_lagna(
