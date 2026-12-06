@@ -128,8 +128,8 @@ def compute_tamil_panchangam(
 
     # Tamil Year (Prabhava 60-year cycle: 1987-88 = Prabhava index 0)
     solar_year = eff_date.year
-    # Solar year starts in Chithirai (calendar_rasi == 0). Before Mesha Sankranti (Jan-Apr), belongs to previous Tamil year
-    tamil_solar_year = solar_year - 1 if calendar_rasi in (9, 10, 11) and eff_date.month <= 4 else solar_year
+    # Solar year starts in Chithirai (calendar_rasi == 0). Before Mesha Sankranti (Jan-Apr, Margazhi..Panguni), belongs to previous Tamil year
+    tamil_solar_year = solar_year - 1 if calendar_rasi in (8, 9, 10, 11) and eff_date.month <= 4 else solar_year
     cycle_idx = (tamil_solar_year - 1987) % 60
     ty_ta, ty_en = PRABHAVA_60_YEARS[cycle_idx]
 

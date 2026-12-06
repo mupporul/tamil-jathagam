@@ -257,8 +257,11 @@ class VakyaEngine:
 
     def __init__(self, tables_dir: Path = TABLES_DIR):
         self.tables_dir = tables_dir
+        self._tables_cache: Optional[Dict[str, Optional[dict]]] = None
 
-    def inspect_available_tables(self) -> Dict[str, Optional[dict]]:
+    def inspect_available_tables(self, reload: bool = False) -> Dict[str, Optional[dict]]:
+        if self._tables_cache is not None and not reload:
+            return self._tables_cache
         files = {
             "parahita": self.tables_dir / "parahita_sakabda_444_bija.json",
             "manda_sighra": self.tables_dir / "surya_siddhanta_manda_sighra.json",
@@ -274,6 +277,7 @@ class VakyaEngine:
                 loaded[key] = json.loads(path.read_text(encoding="utf-8"))
             else:
                 loaded[key] = None
+        self._tables_cache = loaded
         return loaded
 
     def load_chandravakya_248(self) -> Optional[dict]:
@@ -390,6 +394,85 @@ class VakyaEngine:
 
         return out, sun_mean, vakya_ayanamsa_deg
 
+    @staticmethod
+    def _compute_parahita_sun_and_mean(
+        ahargana: float,
+        tables: Dict[str, Optional[dict]],
+    ) -> Tuple[float, float, float]:
+        parahita = tables.get("parahita") or {}
+        civil_days = float(parahita.get("mahayuga_civil_days", MAHAYUGA_CIVIL_DAYS))
+        revs = parahita.get("revolutions_per_mahayuga", ARYABHATIYA_REVOLUTIONS)
+        mandoccas = parahita.get("mandocca_deg_aryabhata", ARYABHATIYA_MANDOCCA_DEG)
+        manda_ep = parahita.get("manda_epicycle_deg", {})
+        bija_rate = parahita.get("parahita_bija_arcmin_per_year", PARAHITA_BIJA_ARCMIN_PER_YEAR)
+        saka_ref = float(parahita.get("sakabda_reference_year", SAKABDA_REFERENCE_YEAR))
+        ayanamsa_rate_arcsec = float(parahita.get("ayanamsa_saka_444_rate_arcsec_per_yr", 54.0))
+
+        kali_years = (ahargana * MAHAYUGA_SOLAR_YEARS) / civil_days
+        saka_elapsed = kali_years - KALI_TO_SAKA_OFFSET - saka_ref
+        vakya_ayanamsa_deg = (saka_elapsed * ayanamsa_rate_arcsec) / 3600.0
+
+        r_sun = float(revs.get("sun", ARYABHATIYA_REVOLUTIONS["sun"]))
+        b_sun = float(bija_rate.get("sun", PARAHITA_BIJA_ARCMIN_PER_YEAR.get("sun", 0.0))) * saka_elapsed
+        sun_mean = normalize_deg((ahargana * r_sun / civil_days) * 360.0 + b_sun / 60.0)
+        entry = manda_ep.get("sun")
+        if isinstance(entry, dict) and "even" in entry and "odd" in entry:
+            ep_ev, ep_od = float(entry["even"]), float(entry["odd"])
+        else:
+            ep_ev, ep_od = ARYABHATIYA_MANDA_EPICYCLES["sun"]
+        sun_true = normalize_deg(
+            sun_mean
+            + _mandaphala(
+                sun_mean,
+                float(mandoccas.get("sun", ARYABHATIYA_MANDOCCA_DEG["sun"])),
+                ep_ev,
+                ep_od,
+            )
+        )
+        return sun_true, sun_mean, vakya_ayanamsa_deg
+
+    def _find_mesa_sankrama_ahargana(
+        self,
+        target_ahargana: float,
+        tables: Dict[str, Optional[dict]],
+    ) -> float:
+        parahita = tables.get("parahita") or {}
+        civil_days = float(parahita.get("mahayuga_civil_days", MAHAYUGA_CIVIL_DAYS))
+        revs = parahita.get("revolutions_per_mahayuga", ARYABHATIYA_REVOLUTIONS)
+        r_sun = float(revs.get("sun", ARYABHATIYA_REVOLUTIONS["sun"]))
+        year_days = civil_days / r_sun
+        n = math.floor(target_ahargana / year_days)
+        for k in (n, n - 1):
+            a = k * year_days - 4.5
+            b = k * year_days + 1.0
+            for _ in range(36):
+                mid = 0.5 * (a + b)
+                sun_mid, _, _ = self._compute_parahita_sun_and_mean(mid, tables)
+                if sun_mid > 180.0:
+                    a = mid
+                else:
+                    b = mid
+            ms = 0.5 * (a + b)
+            if ms <= target_ahargana:
+                return ms
+        return target_ahargana - (target_ahargana % year_days)
+
+    @staticmethod
+    def _has_full_vakyakarana_tables(tables: Dict[str, Optional[dict]]) -> Tuple[bool, bool, bool]:
+        c248 = tables.get("chandravakya_248") or {}
+        has_vk_moon = (
+            isinstance(c248.get("entries"), list)
+            and len(c248["entries"]) == 248
+            and isinstance(c248.get("algorithm_ch1_vv9_14a"), dict)
+        )
+        kujadi = tables.get("kujadi") or {}
+        planets_obj = kujadi.get("planets") if isinstance(kujadi.get("planets"), dict) else {}
+        has_vk_sun_rahu = isinstance(kujadi.get("ch1_sun_bhupajna"), dict) and isinstance(kujadi.get("ch1_rahu"), dict)
+        has_vk_kujadi = has_vk_sun_rahu and all(
+            pk in planets_obj for pk in ("mars", "mercury", "jupiter", "venus", "saturn")
+        )
+        return has_vk_sun_rahu, has_vk_moon, has_vk_kujadi
+
     def calculate(
         self,
         birth: BirthDetails,
@@ -453,9 +536,47 @@ class VakyaEngine:
                 )
             )
 
-        sphuta, sun_mean, vakya_ayanamsa = self._compute_sphuta_planets(ahargana, tables)
-        sphuta_prev, _, _ = self._compute_sphuta_planets(ahargana - 0.5, tables)
-        sphuta_next, _, _ = self._compute_sphuta_planets(ahargana + 0.5, tables)
+        has_vk_sun_rahu, has_vk_moon, has_vk_kujadi = self._has_full_vakyakarana_tables(tables)
+        use_vakyakarana = has_vk_sun_rahu and has_vk_moon and has_vk_kujadi
+
+        if use_vakyakarana:
+            _, sun_mean, vakya_ayanamsa = self._compute_parahita_sun_and_mean(ahargana, tables)
+            mesa_ah = self._find_mesa_sankrama_ahargana(ahargana, tables)
+            sun_lon, sun_mot = self.compute_vakyakarana_sun(ahargana - mesa_ah)
+            moon_lon, moon_mot = self.compute_vakyakarana_moon(ahargana)
+            rahu_lon = self.compute_vakyakarana_rahu(ahargana)
+            sphuta: Dict[str, float] = {
+                "sun": sun_lon,
+                "moon": moon_lon,
+                "rahu": rahu_lon,
+                "ketu": normalize_deg(rahu_lon + 180.0),
+            }
+            motions: Dict[str, float] = {
+                "sun": sun_mot,
+                "moon": moon_mot,
+                "rahu": -0.05295,
+                "ketu": -0.05295,
+            }
+            for pk in ("mars", "mercury", "jupiter", "venus", "saturn"):
+                p_lon, p_mot, _ = self.compute_vakyakarana_planet(pk, ahargana)
+                sphuta[pk] = p_lon
+                motions[pk] = p_mot
+
+            bija_map = bija_override.get("bija_deg_offsets", {})
+            if isinstance(bija_map, dict) and bija_map:
+                for k, off in bija_map.items():
+                    if k in sphuta:
+                        sphuta[k] = normalize_deg(sphuta[k] + float(off))
+                sphuta["ketu"] = normalize_deg(sphuta["rahu"] + 180.0)
+        else:
+            mesa_ah = 0.0
+            sphuta, sun_mean, vakya_ayanamsa = self._compute_sphuta_planets(ahargana, tables)
+            sphuta_prev, _, _ = self._compute_sphuta_planets(ahargana - 0.5, tables)
+            sphuta_next, _, _ = self._compute_sphuta_planets(ahargana + 0.5, tables)
+            motions = {
+                k: ((sphuta_next[k] - sphuta_prev[k] + 180.0) % 360.0) - 180.0
+                for k in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu")
+            }
 
         # Sunrise / Sunset & Lagna via Sayana Kranti + Bhujantara EoT + pure spherical oblique ascendant
         rasimana_tbl = tables.get("rasimana") or {}
@@ -520,14 +641,15 @@ class VakyaEngine:
 
         for key in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
             lon = sphuta[key]
-            raw_diff = (sphuta_next[key] - sphuta_prev[key] + 180.0) % 360.0 - 180.0
+            raw_diff = motions[key]
             is_node = key in ("rahu", "ketu")
             is_retro = is_node or (raw_diff < 0 and key not in ("sun", "moon"))
-            note = (
-                "Authentic Chandravakya 248 + Publisher Bija applied"
-                if (has_full_248 and has_publisher_bija)
-                else "Aryabhatiya (Audayika) + Haridatta Parahita Sakabda 444 Bija"
-            )
+            if has_full_248 and has_publisher_bija:
+                note = "Authentic Vakyakarana 1962 + Publisher Bija applied"
+            elif use_vakyakarana:
+                note = "Vakyakarana (1962) 248 Candravakya + 2,075 Kujadi Mahavakya tables"
+            else:
+                note = "Aryabhatiya (Audayika) + Haridatta Parahita Sakabda 444 Bija"
             planets[key] = self._build_pos(
                 key,
                 lon,
@@ -566,6 +688,10 @@ class VakyaEngine:
             c_ut = check_loc - timedelta(hours=total_offset)
             c_jd_ujjain = _gregorian_to_jd_ut(c_ut) + (ujjain_lon / 360.0)
             c_ah = c_jd_ujjain - kali_jd
+            if use_vakyakarana:
+                c_ms = mesa_ah if c_ah >= mesa_ah else self._find_mesa_sankrama_ahargana(c_ah, tables)
+                c_sun, _ = self.compute_vakyakarana_sun(c_ah - c_ms)
+                return c_sun
             c_sph, _, _ = self._compute_sphuta_planets(c_ah, tables)
             return c_sph["sun"]
 
@@ -577,7 +703,7 @@ class VakyaEngine:
             sunset_str=f"{_format_clock_hours(sunset_clock_h)} (Carakhanda)",
             verified=bool(has_full_248 and has_publisher_bija),
             notes=(
-                "Derived strictly from independent Aryabhatiya + Parahita Sakabda 444 longitudes and Sunset Sankranti Tamil date."
+                "Derived strictly from independent Vakyakarana (1962) / Parahita longitudes and Sunset Sankranti Tamil date."
             ),
             sun_lon_at_local_dt=_vakya_sun_at_local_dt,
             sunrise_hour=sunrise_clock_h,
@@ -594,7 +720,7 @@ class VakyaEngine:
         return ChartResult(
             system=SystemType.VAKYA,
             system_label_ta="வாக்கிய பஞ்சாங்கம் (Vakya / Parahita)",
-            system_label_en="Vakya Panchangam (Aryabhatiya + Parahita Sakabda 444)",
+            system_label_en="Vakya Panchangam (Vakyakarana 1962 + Parahita Sakabda 444)",
             ayanamsa_name=convention_name,
             ayanamsa_deg=lagna_ayanamsa,
             julian_day_ut=jd_ut,
@@ -603,7 +729,11 @@ class VakyaEngine:
             conventions=[
                 f"Engine: Independent Audayika Kali Ahargana ({ahargana:,.4f} days from JD {kali_jd})",
                 f"Mahayuga Ratio: {MAHAYUGA_CIVIL_DAYS:,.0f} civil days / 4,320,000 years",
-                "Planetary Sphuta: Aryabhatiya Gitikapada epicycles + Haridatta Parahita Sakabda 444 Bija",
+                (
+                    "Planetary Sphuta: Vakyakarana (1962) 248 Candravakya + 2,075 Kujadi-pancagraha Mahavakya + Bhupajna Sun"
+                    if use_vakyakarana
+                    else "Planetary Sphuta: Aryabhatiya Gitikapada epicycles + Haridatta Parahita Sakabda 444 Bija"
+                ),
                 f"Lagna, Mandi & Sunrise: Pure-Python spherical oblique ascendant (eps {obliquity}°) + Bhujantara EoT at lat {birth.latitude:.4f}° (Parahita 54\"/yr ref: {vakya_ayanamsa:.4f}°)",
                 "Zero mixing with Swiss Ephemeris / Thirukanitha",
             ],

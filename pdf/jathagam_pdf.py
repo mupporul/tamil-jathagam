@@ -349,11 +349,7 @@ def generate_patrika_pdf(birth: BirthDetails, chart: ChartResult, lang: str = "t
     c.setFillColor(colors.HexColor("#0B7A2A"))
     c.setFont(font_bold, 12.5)
     c.drawCentredString(width / 2.0, y, str(pdata["sys_title"]))
-    y -= 15
-    c.setFillColor(colors.HexColor("#B22222"))
-    c.setFont(font_bold, 10.5)
-    c.drawCentredString(width / 2.0, y, f"பிறப்பு ஜாதகம் : {birth.name}")
-    y -= 13
+    y -= 14
     c.setFillColor(colors.HexColor("#0D2B6B"))
     c.setFont(font_reg, 8.5)
     c.drawCentredString(width / 2.0, y, f"{pdata['sys_sub']} · {pdata['status_pill']}")
@@ -362,11 +358,13 @@ def generate_patrika_pdf(birth: BirthDetails, chart: ChartResult, lang: str = "t
     c.setLineWidth(1.1)
     c.line(card_x + 12, y, card_x + card_w - 12, y)
 
-    # Sloka bar
-    y -= 14
-    c.setFillColor(colors.HexColor("#0B7A2A"))
-    c.setFont(font_bold, 9.5)
-    c.drawString(card_x + 14, y, "ஜெய் ஸ்ரீ")
+    # Name + Sloka bar
+    y -= 15
+    disp_name = str(pdata.get("display_name") or "").strip()
+    if disp_name:
+        c.setFillColor(colors.HexColor("#0B7A2A"))
+        c.setFont(font_bold, 10.5)
+        c.drawString(card_x + 14, y, disp_name)
     c.setFillColor(colors.HexColor("#0D2B6B"))
     c.setFont(font_reg, 7.3)
     c.drawRightString(

@@ -389,6 +389,7 @@ def build_patrika_data(birth: BirthDetails, chart: ChartResult) -> Dict[str, obj
 
     return {
         "is_thiru": is_thiru,
+        "display_name": (birth.name or "").strip(),
         "sys_title": sys_title,
         "sys_sub": sys_sub,
         "status_pill": status_pill,
@@ -460,17 +461,17 @@ def render_ics_patrika_html(
     rasi_grid = _render_ics_grid_html(chart, navamsa=False, center_label="ராசி", compact=compact)
     navamsa_grid = _render_ics_grid_html(chart, navamsa=True, center_label="நவாம்சம்", compact=compact)
 
+    display_name = str(pdata.get("display_name") or "")
     raw_html = f"""
     <div style="border:2px solid #1b365d; padding:3px; background:#ffffff; margin-bottom:8px;
                 font-family:'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',sans-serif;">
       <div style="border:1px solid #335c9c; padding:10px 12px; background:#ffffff;">
         <div style="text-align:center; border-bottom:1.5px solid #0d2b6b; padding-bottom:6px; margin-bottom:6px;">
           <div style="font-size:15px; font-weight:800; color:#0b7a2a;">{_esc(sys_title)}</div>
-          <div style="font-size:12.5px; font-weight:700; color:#b22222; margin-top:2px;">பிறப்பு ஜாதகம் : {_esc(birth.name)}</div>
           <div style="font-size:11px; color:#0d2b6b; margin-top:2px;">{_esc(sys_sub)} · <span style="font-weight:700;">{_esc(status_pill)}</span></div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
-          <div style="font-size:12px; font-weight:700; color:#0b7a2a;">ஜெய் ஸ்ரீ</div>
+          <div style="font-size:13px; font-weight:700; color:#0b7a2a;">{_esc(display_name) if display_name else ""}</div>
           <div style="font-size:9.5px; color:#0d2b6b; text-align:right; line-height:1.3;">
             ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.
           </div>
@@ -726,30 +727,30 @@ def render_patrika_screenshot_component_html(
       ctx.fillStyle = "#0b7a2a";
       ctx.font = "bold 25px " + ff;
       ctx.fillText(pd.sys_title, w / 2, cy + 44);
-      ctx.fillStyle = "#b22222";
-      ctx.font = "bold 21px " + ff;
-      ctx.fillText("பிறப்பு ஜாதகம் : " + PAYLOAD.birthName, w / 2, cy + 74);
       ctx.fillStyle = "#0d2b6b";
       ctx.font = "16px " + ff;
-      ctx.fillText(pd.sys_sub + " · " + pd.status_pill, w / 2, cy + 100);
+      ctx.fillText(pd.sys_sub + " · " + pd.status_pill, w / 2, cy + 74);
       ctx.beginPath();
-      ctx.moveTo(cx + 24, cy + 114);
-      ctx.lineTo(cx + cw - 24, cy + 114);
+      ctx.moveTo(cx + 24, cy + 92);
+      ctx.lineTo(cx + cw - 24, cy + 92);
       ctx.strokeStyle = "#0d2b6b";
       ctx.lineWidth = 2;
       ctx.stroke();
 
+      const dispName = String(pd.display_name || PAYLOAD.birthName || "").trim();
       ctx.textAlign = "left";
       ctx.fillStyle = "#0b7a2a";
-      ctx.font = "bold 18px " + ff;
-      ctx.fillText("ஜெய் ஸ்ரீ", cx + 26, cy + 142);
+      ctx.font = "bold 20px " + ff;
+      if (dispName) {{
+        ctx.fillText(dispName, cx + 26, cy + 124);
+      }}
       ctx.textAlign = "right";
       ctx.fillStyle = "#0d2b6b";
       ctx.font = "13.5px " + ff;
-      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", cx + cw - 26, cy + 142);
+      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", cx + cw - 26, cy + 124);
 
       ctx.textAlign = "left";
-      let my = cy + 180;
+      let my = cy + 168;
       for (let i = 0; i < pd.left_pairs.length; i++) {{
         const [lk, lv] = pd.left_pairs[i];
         const [rk, rv] = pd.right_pairs[i];

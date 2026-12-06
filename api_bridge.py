@@ -28,7 +28,7 @@ from transit.transit_saturn import compute_transit_saturn
 
 def _birth_from_payload(payload: Dict[str, Any]) -> BirthDetails:
     return BirthDetails(
-        name=str(payload.get("name", "Unnamed")),
+        name=str(payload.get("name") or "").strip(),
         gender=str(payload.get("gender", "")),
         date_of_birth=str(payload["date_of_birth"]),
         time_of_birth=str(payload["time_of_birth"]),

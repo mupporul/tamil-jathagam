@@ -22976,10 +22976,12 @@
         {
           "index": 2,
           "vakya": "नर्मदावर्तमालकैः",
-          "days": 135648,
+          "days": 125648,
+          "printed_days": 135648,
           "nadis": 50,
           "dhruva_vakya": "धनानि",
-          "dhruva_arcmin": -9
+          "dhruva_arcmin": -9,
+          "erratum_note": "Verified against 315 * 398.885161d = 125648.83d (dhruva -9'); printed 135648 (-l- vs -kh-) is +10,000d off."
         },
         {
           "index": 3,

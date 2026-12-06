@@ -426,7 +426,7 @@ def main() -> None:
     if "birth" not in st.session_state:
         default_place = PLACES_CATALOG[0]
         st.session_state["birth"] = BirthDetails(
-            name="Sample Jathagam",
+            name="",
             gender="",
             date_of_birth="1995-05-15",
             time_of_birth="06:30:00",
@@ -492,7 +492,7 @@ def main() -> None:
 
         with st.form("birth_details_form"):
             r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
-            name = r1_c1.text_input("பெயர் / Name", value=active_birth.name)
+            name = r1_c1.text_input("பெயர் / Name", value=active_birth.name, placeholder="பெயர் / Enter name")
             gender_opts = ["", "Male / ஆண்", "Female / பெண்", "Other / பிற"]
             gender = r1_c2.selectbox(
                 "பாலினம் / Gender (Optional)",
@@ -564,7 +564,7 @@ def main() -> None:
             try:
                 clean_dob, clean_tob = _normalize_dob_tob(dob, tob)
                 new_birth = BirthDetails(
-                    name=name.strip() or "Unnamed",
+                    name=name.strip(),
                     gender=gender,
                     date_of_birth=clean_dob,
                     time_of_birth=clean_tob,
@@ -605,8 +605,9 @@ def main() -> None:
 
         if thiru_chart and vakya_chart:
             st.divider()
+            name_suffix = f" — {active_birth.name}" if active_birth.name.strip() else ""
             st.subheader(
-                f"உடனடி ஒப்பீட்டு முடிவுகள் / Calculated Jathagams — {active_birth.name}"
+                f"உடனடி ஒப்பீட்டு முடிவுகள் / Calculated Jathagams{name_suffix}"
             )
             st.caption(
                 f"📍 {active_birth.birthplace}, {active_birth.district} ({active_birth.latitude:.4f}° N, {active_birth.longitude:.4f}° E) | "

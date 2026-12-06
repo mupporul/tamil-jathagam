@@ -320,6 +320,88 @@ class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
         self.assertEqual(res26.panchangam.thithi_ta, "தசமி")  # type: ignore[union-attr]
         self.assertEqual(res26.panchangam.karanam_ta, "கரசை")  # type: ignore[union-attr]
 
+    def test_vakyakarana_1962_six_ics_reconciliation_and_margazhi_year_rollover(self) -> None:
+        ve = VakyaEngine()
+
+        def _bd(name: str, dob: str, tob: str, place: str, lat: float, lon: float) -> BirthDetails:
+            return BirthDetails(
+                name=name,
+                gender="Male",
+                date_of_birth=dob,
+                time_of_birth=tob,
+                country="India",
+                state="Tamil Nadu",
+                district=place,
+                birthplace=place,
+                latitude=lat,
+                longitude=lon,
+                timezone_name="Asia/Kolkata",
+                utc_offset_hours=5.5,
+                dst_hours=0.0,
+            )
+
+        # 1. Sasimalini (1978-01-11 02:55, Jaffna): Margazhi Jan rollover -> Pingala; Mars/Jup/Sat retrograde
+        res78 = ve.calculate(_bd("Sasimalini", "1978-01-11", "02:55:00", "Jaffna", 9.6667, 80.0000))
+        self.assertIsNotNone(res78.panchangam)
+        self.assertEqual(res78.panchangam.tamil_year_ta, "பிங்கள")  # type: ignore[union-attr]
+        self.assertEqual(res78.panchangam.tamil_month_ta, "மார்கழி")  # type: ignore[union-attr]
+        self.assertEqual(res78.planets["lagna"].nakshatra_ta, "அனுஷம்")
+        self.assertEqual(res78.planets["lagna"].pada, 1)
+        self.assertTrue(res78.planets["mars"].retrograde)
+        self.assertTrue(res78.planets["jupiter"].retrograde)
+        self.assertTrue(res78.planets["saturn"].retrograde)
+        self.assertAlmostEqual(res78.planets["jupiter"].longitude_deg or 0.0, 66.048, delta=0.05)
+
+        # 2. Muruanandam (1980-05-10 19:00, Pattukkottai): Vakyakarana Mars/Mercury/Jupiter alignment + Sat (R)
+        res80m = ve.calculate(_bd("Muruanandam", "1980-05-10", "19:00:00", "Pattukkottai", 10.4167, 79.3167))
+        self.assertIsNotNone(res80m.panchangam)
+        self.assertEqual(res80m.panchangam.tamil_year_ta, "ரௌத்ரி")  # type: ignore[union-attr]
+        self.assertEqual(res80m.panchangam.tamil_month_ta, "சித்திரை")  # type: ignore[union-attr]
+        self.assertEqual(res80m.panchangam.tamil_day_approx, 28)  # type: ignore[union-attr]
+        self.assertEqual(res80m.planets["mars"].rasi_ta, "சிம்மம்")
+        self.assertEqual(res80m.planets["mercury"].rasi_ta, "ரிஷபம்")
+        self.assertAlmostEqual(res80m.planets["mars"].longitude_deg or 0.0, 127.265, delta=0.05)
+        self.assertAlmostEqual(res80m.planets["jupiter"].longitude_deg or 0.0, 129.184, delta=0.05)
+        self.assertTrue(res80m.planets["saturn"].retrograde)
+
+        # 3. Dinesh (1990-10-03 13:11, Chennai): no retrogrades, exact Purattasi-17
+        res90 = ve.calculate(_bd("Dinesh", "1990-10-03", "13:11:00", "Chennai", 13.0667, 80.2667))
+        self.assertIsNotNone(res90.panchangam)
+        self.assertEqual(res90.panchangam.tamil_year_ta, "பிரமோதூத")  # type: ignore[union-attr]
+        self.assertEqual(res90.panchangam.tamil_month_ta, "புரட்டாசி")  # type: ignore[union-attr]
+        self.assertEqual(res90.panchangam.tamil_day_approx, 17)  # type: ignore[union-attr]
+        self.assertAlmostEqual(res90.planets["mars"].longitude_deg or 0.0, 50.311, delta=0.05)
+        self.assertAlmostEqual(res90.planets["jupiter"].longitude_deg or 0.0, 106.031, delta=0.05)
+
+        # 4. Harsha vardhini (2004-01-12 11:55, Nagercoil): Margazhi Jan rollover -> Subhanu, Margazhi-28; Jup Direct
+        res04 = ve.calculate(_bd("Harsha", "2004-01-12", "11:55:00", "Nagercoil", 8.1667, 77.4167))
+        self.assertIsNotNone(res04.panchangam)
+        self.assertEqual(res04.panchangam.tamil_year_ta, "சுபானு")  # type: ignore[union-attr]
+        self.assertEqual(res04.panchangam.tamil_month_ta, "மார்கழி")  # type: ignore[union-attr]
+        self.assertEqual(res04.panchangam.tamil_day_approx, 28)  # type: ignore[union-attr]
+        self.assertFalse(res04.planets["jupiter"].retrograde)
+        self.assertAlmostEqual(res04.planets["jupiter"].longitude_deg or 0.0, 146.684, delta=0.05)
+
+        # 5. Prasanam (2026-11-27 11:51, Lalgudi): Karthigai-11, Sat (R)
+        res26n = ve.calculate(_bd("PrasanamNov", "2026-11-27", "11:51:00", "Lalgudi", 10.8667, 78.8167))
+        self.assertIsNotNone(res26n.panchangam)
+        self.assertEqual(res26n.panchangam.tamil_year_ta, "பராபவ")  # type: ignore[union-attr]
+        self.assertEqual(res26n.panchangam.tamil_month_ta, "கார்த்திகை")  # type: ignore[union-attr]
+        self.assertEqual(res26n.panchangam.tamil_day_approx, 11)  # type: ignore[union-attr]
+        self.assertTrue(res26n.planets["saturn"].retrograde)
+        self.assertAlmostEqual(res26n.planets["mars"].longitude_deg or 0.0, 123.522, delta=0.05)
+        self.assertAlmostEqual(res26n.planets["jupiter"].longitude_deg or 0.0, 124.038, delta=0.05)
+
+        # 6. Pune (2026-12-06 17:32, Pune): Karthigai-20, Saturn Direct, Venus 0.00'
+        res26d = ve.calculate(_bd("PuneDec", "2026-12-06", "17:32:00", "Pune", 18.5167, 73.8667))
+        self.assertIsNotNone(res26d.panchangam)
+        self.assertEqual(res26d.panchangam.tamil_year_ta, "பராபவ")  # type: ignore[union-attr]
+        self.assertEqual(res26d.panchangam.tamil_month_ta, "கார்த்திகை")  # type: ignore[union-attr]
+        self.assertEqual(res26d.panchangam.tamil_day_approx, 20)  # type: ignore[union-attr]
+        self.assertFalse(res26d.planets["saturn"].retrograde)
+        self.assertAlmostEqual(res26d.planets["venus"].longitude_deg or 0.0, 188.058, delta=0.05)
+        self.assertAlmostEqual(res26d.planets["saturn"].longitude_deg or 0.0, 335.148, delta=0.05)
+
     def test_thirukanitha_behavior_with_or_without_swisseph(self) -> None:
         res = ThirukanithaEngine().calculate(_sample_birth())
         try:
@@ -399,6 +481,9 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
         patrika = render_ics_patrika_html(birth, vakya_res, compact=True)
         self.assertFalse(any(line.startswith("    ") for line in patrika.splitlines()))
         self.assertNotIn("<script>", patrika)
+        self.assertNotIn("ஜெய் ஸ்ரீ", patrika)
+        self.assertNotIn("பிறப்பு ஜாதகம் :", patrika)
+        self.assertNotIn("Sample Jathagam", patrika)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", patrika)
         for token in (
             "நட்-அதிபதி",
