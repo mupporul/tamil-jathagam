@@ -514,7 +514,9 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         vakya = VakyaEngine().calculate(birth)
         thiru = ThirukanithaEngine().calculate(birth)
         v_data = build_patrika_data(birth, vakya)
-        self.assertEqual(v_data["sys_title"], "வாக்கிய பஞ்சாங்கம் (Vakya / Parahita) — ஜன்ம பத்ரிகா")
+        t_data = build_patrika_data(birth, thiru)
+        self.assertEqual(v_data["sys_title"], "நரசிம்மர் வாக்கிய பஞ்சாங்கம் - ஜன்ம பத்ரிகா")
+        self.assertEqual(t_data["sys_title"], "நரசிம்மர் திருக்கணித பஞ்சாங்கம் - ஜன்ம பத்ரிகா")
         self.assertGreaterEqual(len(v_data["planet_rows"]), 10)  # type: ignore[arg-type]
 
         try:

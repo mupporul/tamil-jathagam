@@ -113,15 +113,15 @@ def _render_patrika_pdf_button(
     is_thiru = chart.system == SystemType.THIRUKANITHA
     if lang == "en":
         btn_label = (
-            "⬇️ Download PDF — திருக்கணிதம் (Drik Ganita)"
+            "⬇️ Download PDF — நரசிம்மர் திருக்கணித பஞ்சாங்கம்"
             if is_thiru
-            else "⬇️ Download PDF — வாக்கிய பஞ்சாங்கம் (Vakya / Parahita)"
+            else "⬇️ Download PDF — நரசிம்மர் வாக்கிய பஞ்சாங்கம்"
         )
     else:
         btn_label = (
-            "⬇️ திருக்கணிதம் (Drik Ganita) — PDF பதிவிறக்கம்"
+            "⬇️ நரசிம்மர் திருக்கணித பஞ்சாங்கம் - ஜன்ம பத்ரிகா (PDF)"
             if is_thiru
-            else "⬇️ வாக்கிய பஞ்சாங்கம் (Vakya / Parahita) — PDF பதிவிறக்கம்"
+            else "⬇️ நரசிம்மர் வாக்கிய பஞ்சாங்கம் - ஜன்ம பத்ரிகா (PDF)"
         )
     sys_slug = "thirukanitha" if is_thiru else "vakya"
     file_name = f"{_safe_filename_slug(birth.name)}_{sys_slug}_patrika.pdf"

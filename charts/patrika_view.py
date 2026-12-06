@@ -250,9 +250,9 @@ def build_patrika_data(birth: BirthDetails, chart: ChartResult) -> Dict[str, obj
     """Build structured Janma Patrika data shared between HTML and PDF renderers."""
     is_thiru = chart.system.value == "thirukanitha"
     sys_title = (
-        "திருக்கணிதம் (Drik Ganita) — ஜன்ம பத்ரிகா"
+        "நரசிம்மர் திருக்கணித பஞ்சாங்கம் - ஜன்ம பத்ரிகா"
         if is_thiru
-        else "வாக்கிய பஞ்சாங்கம் (Vakya / Parahita) — ஜன்ம பத்ரிகா"
+        else "நரசிம்மர் வாக்கிய பஞ்சாங்கம் - ஜன்ம பத்ரிகா"
     )
     sys_sub = (
         f"Swiss Ephemeris · {chart.ayanamsa_name}"
