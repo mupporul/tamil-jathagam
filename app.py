@@ -12,7 +12,10 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from charts.patrika_view import render_ics_patrika_html
+from charts.patrika_view import (
+    render_ics_patrika_html,
+    render_patrika_screenshot_component_html,
+)
 from charts.south_indian import render_south_indian_html
 from comparison.diff_engine import compare_charts
 from engines.constants import PLANET_META
@@ -98,56 +101,39 @@ def _render_planet_table(st, chart: ChartResult) -> None:
     st.dataframe(rows, use_container_width=True, hide_index=True)
 
 
-def _safe_filename_slug(name: str) -> str:
-    cleaned = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in (name or "").strip())
-    return cleaned.strip("_") or "jathagam"
-
-
-def _render_patrika_pdf_button(
+def _render_patrika_with_screenshot_capture(
     st,
     birth: BirthDetails,
     chart: ChartResult,
     lang: str,
-    key_suffix: str,
+    compact: bool,
 ) -> None:
-    is_thiru = chart.system == SystemType.THIRUKANITHA
-    if lang == "en":
-        btn_label = (
-            "⬇️ Download PDF — நரசிம்மர் திருக்கணித பஞ்சாங்கம்"
-            if is_thiru
-            else "⬇️ Download PDF — நரசிம்மர் வாக்கிய பஞ்சாங்கம்"
-        )
-    else:
-        btn_label = (
-            "⬇️ நரசிம்மர் திருக்கணித பஞ்சாங்கம் - ஜன்ம பத்ரிகா (PDF)"
-            if is_thiru
-            else "⬇️ நரசிம்மர் வாக்கிய பஞ்சாங்கம் - ஜன்ம பத்ரிகா (PDF)"
-        )
-    sys_slug = "thirukanitha" if is_thiru else "vakya"
-    file_name = f"{_safe_filename_slug(birth.name)}_{sys_slug}_patrika.pdf"
     try:
-        pdf_bytes = generate_patrika_pdf(birth, chart, lang=lang)
-        st.download_button(
-            btn_label,
-            data=pdf_bytes,
-            file_name=file_name,
-            mime="application/pdf",
-            key=f"dl_patrika_pdf_{sys_slug}_{key_suffix}",
-            use_container_width=True,
+        import streamlit.components.v1 as components_v1  # type: ignore
+
+        comp_html = render_patrika_screenshot_component_html(
+            birth, chart, lang=lang, compact=compact
         )
-    except ImportError:
-        st.caption(
-            "PDF பதிவிறக்கத்திற்கு reportlab தேவை (`pip install reportlab`)."
-            if lang == "ta"
-            else "Install reportlab (`pip install reportlab`) to enable PDF download."
-        )
+        components_v1.html(comp_html, height=880 if compact else 1040, scrolling=True)
+        return
+    except Exception:
+        pass
+    _render_verification_banners(st, chart, lang)
+    st.markdown(
+        render_ics_patrika_html(birth, chart, compact=compact),
+        unsafe_allow_html=True,
+    )
 
 
 def _render_single_chart_page(st, birth: BirthDetails, chart: ChartResult, lang: str) -> None:
     st.subheader(chart.system_label_ta if lang == "ta" else chart.system_label_en)
-    _render_verification_banners(st, chart, lang, show_details=True)
-    _render_patrika_pdf_button(st, birth, chart, lang, key_prefix := f"single_{chart.system.value}")
-    _ = key_prefix
+    _render_patrika_with_screenshot_capture(st, birth, chart, lang, compact=False)
+
+    if chart.flags:
+        with st.expander("📜 கணக்கீட்டு மூலக் குறிப்புகள் / Astronomical Source Notes", expanded=False):
+            for flg in chart.flags:
+                msg = flg.message_ta if lang == "ta" else flg.message_en
+                st.write(f"- {msg}")
 
     with st.expander(
         "கணக்கீட்டு விதிகள் / Astronomical Conventions & Settings",
@@ -159,11 +145,6 @@ def _render_single_chart_page(st, birth: BirthDetails, chart: ChartResult, lang:
             st.write(f"- Ayanamsa Value: `{chart.ayanamsa_deg:.6f}°`")
         if chart.julian_day_ut is not None:
             st.write(f"- Julian Day (UT): `{chart.julian_day_ut:.6f}`")
-
-    st.markdown(
-        render_ics_patrika_html(birth, chart, compact=False),
-        unsafe_allow_html=True,
-    )
 
     with st.expander("விரிவான தரவு அட்டவணை (Raw Data Table)", expanded=False):
         _render_planet_table(st, chart)
@@ -203,32 +184,12 @@ def _render_dual_patrika_section(
     if layout_mode == "side_by_side":
         c_left, c_right = st.columns(2)
         with c_left:
-            _render_verification_banners(st, thiru_chart, lang)
-            _render_patrika_pdf_button(st, birth, thiru_chart, lang, f"{key_prefix}_sbs")
-            st.markdown(
-                render_ics_patrika_html(birth, thiru_chart, compact=True),
-                unsafe_allow_html=True,
-            )
+            _render_patrika_with_screenshot_capture(st, birth, thiru_chart, lang, compact=True)
         with c_right:
-            _render_verification_banners(st, vakya_chart, lang)
-            _render_patrika_pdf_button(st, birth, vakya_chart, lang, f"{key_prefix}_sbs")
-            st.markdown(
-                render_ics_patrika_html(birth, vakya_chart, compact=True),
-                unsafe_allow_html=True,
-            )
+            _render_patrika_with_screenshot_capture(st, birth, vakya_chart, lang, compact=True)
     else:
-        _render_verification_banners(st, thiru_chart, lang)
-        _render_patrika_pdf_button(st, birth, thiru_chart, lang, f"{key_prefix}_stk")
-        st.markdown(
-            render_ics_patrika_html(birth, thiru_chart, compact=False),
-            unsafe_allow_html=True,
-        )
-        _render_verification_banners(st, vakya_chart, lang)
-        _render_patrika_pdf_button(st, birth, vakya_chart, lang, f"{key_prefix}_stk")
-        st.markdown(
-            render_ics_patrika_html(birth, vakya_chart, compact=False),
-            unsafe_allow_html=True,
-        )
+        _render_patrika_with_screenshot_capture(st, birth, thiru_chart, lang, compact=False)
+        _render_patrika_with_screenshot_capture(st, birth, vakya_chart, lang, compact=False)
 
 
 def _render_panchangam_block(st, chart: ChartResult, heading: str) -> None:

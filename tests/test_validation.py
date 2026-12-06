@@ -500,11 +500,39 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
         self.assertIn("கணக்கிடு / Calculate Both Jathagams", app_src)
         self.assertIn("selected_idx = 0", app_src)
-        self.assertIn("generate_patrika_pdf", app_src)
-        self.assertIn("_render_patrika_pdf_button", app_src)
+        self.assertIn("render_patrika_screenshot_component_html", app_src)
+        self.assertIn("_render_patrika_with_screenshot_capture", app_src)
         self.assertNotIn("top_nav_", app_src)
         self.assertNotIn("பட்டியல் / Main Menu", app_src)
         self.assertNotIn("Explore Detailed Sections", app_src)
+
+    def test_patrika_screenshot_component_html_and_shared_data(self) -> None:
+        from charts.patrika_view import (
+            build_patrika_data,
+            render_patrika_screenshot_component_html,
+        )
+
+        birth = _sample_birth()
+        birth.name = "</script><script>alert(1)</script>"
+        vakya = VakyaEngine().calculate(birth)
+        thiru = ThirukanithaEngine().calculate(birth)
+
+        v_data = build_patrika_data(birth, vakya)
+        t_data = build_patrika_data(birth, thiru)
+        self.assertEqual(v_data["sys_title"], "நரசிம்மர் வாக்கிய பஞ்சாங்கம் - ஜன்ம பத்ரிகா")
+        self.assertEqual(t_data["sys_title"], "நரசிம்மர் திருக்கணித பஞ்சாங்கம் - ஜன்ம பத்ரிகா")
+        self.assertGreaterEqual(len(v_data["planet_rows"]), 10)  # type: ignore[arg-type]
+
+        comp_v = render_patrika_screenshot_component_html(birth, vakya, lang="ta", compact=True)
+        comp_t = render_patrika_screenshot_component_html(birth, thiru, lang="ta", compact=True)
+        self.assertIn("நரசிம்மர் வாக்கிய பஞ்சாங்கம் - ஜன்ம பத்ரிகா", comp_v)
+        self.assertIn("நரசிம்மர் திருக்கணித பஞ்சாங்கம் - ஜன்ம பத்ரிகா", comp_t)
+        self.assertIn("_vakya_patrika.png", comp_v)
+        self.assertIn("_thirukanitha_patrika.png", comp_t)
+        self.assertIn("image/png", comp_v)
+        self.assertNotIn("</script><script>alert(1)</script>", comp_v)
+        self.assertNotIn("window.open", comp_v)
+        self.assertNotIn("window.alert", comp_v)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
         from charts.patrika_view import build_patrika_data
