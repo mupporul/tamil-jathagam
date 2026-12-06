@@ -500,9 +500,34 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
         self.assertIn("கணக்கிடு / Calculate Both Jathagams", app_src)
         self.assertIn("selected_idx = 0", app_src)
+        self.assertIn("generate_patrika_pdf", app_src)
+        self.assertIn("_render_patrika_pdf_button", app_src)
         self.assertNotIn("top_nav_", app_src)
         self.assertNotIn("பட்டியல் / Main Menu", app_src)
         self.assertNotIn("Explore Detailed Sections", app_src)
+
+    def test_patrika_pdf_generator_and_shared_data(self) -> None:
+        from charts.patrika_view import build_patrika_data
+        from pdf.jathagam_pdf import generate_patrika_pdf
+
+        birth = _sample_birth()
+        vakya = VakyaEngine().calculate(birth)
+        thiru = ThirukanithaEngine().calculate(birth)
+        v_data = build_patrika_data(birth, vakya)
+        self.assertEqual(v_data["sys_title"], "வாக்கிய பஞ்சாங்கம் (Vakya / Parahita) — ஜன்ம பத்ரிகா")
+        self.assertGreaterEqual(len(v_data["planet_rows"]), 10)  # type: ignore[arg-type]
+
+        try:
+            import reportlab  # type: ignore # noqa: F401
+        except ImportError:
+            self.skipTest("reportlab not installed in this environment")
+
+        pdf_v = generate_patrika_pdf(birth, vakya, lang="ta")
+        pdf_t = generate_patrika_pdf(birth, thiru, lang="ta")
+        self.assertTrue(pdf_v.startswith(b"%PDF-"))
+        self.assertTrue(pdf_t.startswith(b"%PDF-"))
+        self.assertGreater(len(pdf_v), 2000)
+        self.assertGreater(len(pdf_t), 2000)
 
 
 if __name__ == "__main__":

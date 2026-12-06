@@ -246,15 +246,8 @@ def _render_ics_grid_html(
     )
 
 
-def render_ics_patrika_html(
-    birth: BirthDetails,
-    chart: ChartResult,
-    compact: bool = True,
-) -> str:
-    """
-    Render an authentic ICS-style Tamil Janma Patrika HTML card for a single chart
-    (Thirukanitha OR Vakya) using only that chart's own independent data.
-    """
+def build_patrika_data(birth: BirthDetails, chart: ChartResult) -> Dict[str, object]:
+    """Build structured Janma Patrika data shared between HTML and PDF renderers."""
     is_thiru = chart.system.value == "thirukanitha"
     sys_title = (
         "திருக்கணிதம் (Drik Ganita) — ஜன்ம பத்ரிகா"
@@ -277,7 +270,6 @@ def render_ics_patrika_html(
     moon = chart.planets.get("moon")
     d = chart.dasa
 
-    # Header 2-column summary items
     aya_disp = (
         f"{chart.ayanamsa_name.split('/')[0].strip()} ({format_dms(chart.ayanamsa_deg)})"
         if is_thiru and chart.ayanamsa_deg is not None
@@ -331,25 +323,7 @@ def render_ics_patrika_html(
         ("நட்சத்திர எழுத்து", nak_syllables),
     ]
 
-    base_font = "11px" if compact else "13px"
-    tbl_font = "10.5px" if compact else "12.5px"
-    pad_cell = "2px 4px" if compact else "4px 7px"
-
-    meta_rows_html: List[str] = []
-    for (lk, lv), (rk, rv) in zip(left_pairs, right_pairs):
-        meta_rows_html.append(
-            f'<tr>'
-            f'<td style="padding:1px 3px; color:#111827; font-weight:500; white-space:nowrap;">{_esc(lk)}</td>'
-            f'<td style="padding:1px 2px; color:#111827; width:8px;">:</td>'
-            f'<td style="padding:1px 6px 1px 2px; color:#0b3d91; font-weight:600;">{_esc(lv)}</td>'
-            f'<td style="padding:1px 3px; color:#111827; font-weight:500; white-space:nowrap;">{_esc(rk)}</td>'
-            f'<td style="padding:1px 2px; color:#111827; width:8px;">:</td>'
-            f'<td style="padding:1px 2px; color:#0b3d91; font-weight:600;">{_esc(rv)}</td>'
-            f'</tr>'
-        )
-
-    # Planetary Table Rows
-    planet_rows_html: List[str] = []
+    planet_rows: List[Dict[str, str]] = []
     for key in ("lagna", "sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu", "mandi"):
         pos: Optional[PlanetPosition] = chart.planets.get(key)
         if not pos:
@@ -361,21 +335,18 @@ def render_ics_patrika_html(
         if pos.nakshatra_index is not None and 0 <= pos.nakshatra_index < 27:
             lord_key = NAKSHATRAS[pos.nakshatra_index][2]
             nak_lord_ta = PLANET_META_MAP[lord_key][0]
-        deg_360 = _format_ics_deg(pos.longitude_deg)
-        deg_30 = _format_ics_deg(pos.deg_in_rasi)
-        planet_rows_html.append(
-            f'<tr style="border-bottom:1px solid #e5efe5;">'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; font-weight:700; border-right:1px solid #c8decb;">{_esc(abbr)}</td>'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; font-variant-numeric:tabular-nums; border-right:1px solid #c8decb;">{_esc(deg_360)}</td>'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; border-right:1px solid #c8decb;">{_esc(pos.nakshatra_ta)}</td>'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; text-align:center; border-right:1px solid #c8decb;">{_esc(pos.pada if pos.pada else "—")}</td>'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; border-right:1px solid #c8decb;">{_esc(nak_lord_ta)}</td>'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; border-right:1px solid #c8decb;">{_esc(pos.rasi_ta)}</td>'
-            f'<td style="padding:{pad_cell}; color:#0b3d91; font-variant-numeric:tabular-nums;">{_esc(deg_30)}</td>'
-            f'</tr>'
+        planet_rows.append(
+            {
+                "abbr": abbr,
+                "deg_360": _format_ics_deg(pos.longitude_deg),
+                "nakshatra_ta": pos.nakshatra_ta,
+                "pada": str(pos.pada if pos.pada else "—"),
+                "nak_lord_ta": nak_lord_ta,
+                "rasi_ta": pos.rasi_ta,
+                "deg_30": _format_ics_deg(pos.deg_in_rasi),
+            }
         )
 
-    # Footer lines
     retro_list = [
         chart.planets[k].name_ta
         for k in ("mars", "mercury", "jupiter", "venus", "saturn")
@@ -400,6 +371,90 @@ def render_ics_patrika_html(
     else:
         dasa_bal_text = "—"
         cur_maha_line = "—"
+
+    rasi_boxes: Dict[int, List[str]] = {i: [] for i in range(12)}
+    navamsa_boxes: Dict[int, List[str]] = {i: [] for i in range(12)}
+    for key in ("lagna", "sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
+        pos = chart.planets.get(key)
+        if not pos:
+            continue
+        abbr = ICS_ABBR_TA.get(key, pos.abbr_ta)
+        if pos.retrograde and key not in ("rahu", "ketu", "lagna"):
+            abbr = f"{abbr}(வ)"
+        if pos.rasi_index is not None:
+            rasi_boxes[pos.rasi_index].append(abbr)
+        if pos.navamsa_rasi_index is not None:
+            navamsa_boxes[pos.navamsa_rasi_index].append(abbr)
+
+    return {
+        "is_thiru": is_thiru,
+        "sys_title": sys_title,
+        "sys_sub": sys_sub,
+        "status_pill": status_pill,
+        "left_pairs": left_pairs,
+        "right_pairs": right_pairs,
+        "planet_rows": planet_rows,
+        "retro_text": retro_text,
+        "bhava_text": bhava_text,
+        "dasa_bal_text": dasa_bal_text,
+        "cur_maha_line": cur_maha_line,
+        "rasi_boxes": rasi_boxes,
+        "navamsa_boxes": navamsa_boxes,
+    }
+
+
+def render_ics_patrika_html(
+    birth: BirthDetails,
+    chart: ChartResult,
+    compact: bool = True,
+) -> str:
+    """
+    Render an authentic ICS-style Tamil Janma Patrika HTML card for a single chart
+    (Thirukanitha OR Vakya) using only that chart's own independent data.
+    """
+    pdata = build_patrika_data(birth, chart)
+    is_thiru = bool(pdata["is_thiru"])
+    sys_title = str(pdata["sys_title"])
+    sys_sub = str(pdata["sys_sub"])
+    status_pill = str(pdata["status_pill"])
+    left_pairs: List[Tuple[str, str]] = pdata["left_pairs"]  # type: ignore[assignment]
+    right_pairs: List[Tuple[str, str]] = pdata["right_pairs"]  # type: ignore[assignment]
+    planet_rows: List[Dict[str, str]] = pdata["planet_rows"]  # type: ignore[assignment]
+    retro_text = str(pdata["retro_text"])
+    bhava_text = str(pdata["bhava_text"])
+    dasa_bal_text = str(pdata["dasa_bal_text"])
+    cur_maha_line = str(pdata["cur_maha_line"])
+
+    base_font = "11px" if compact else "13px"
+    tbl_font = "10.5px" if compact else "12.5px"
+    pad_cell = "2px 4px" if compact else "4px 7px"
+
+    meta_rows_html: List[str] = []
+    for (lk, lv), (rk, rv) in zip(left_pairs, right_pairs):
+        meta_rows_html.append(
+            f'<tr>'
+            f'<td style="padding:1px 3px; color:#111827; font-weight:500; white-space:nowrap;">{_esc(lk)}</td>'
+            f'<td style="padding:1px 2px; color:#111827; width:8px;">:</td>'
+            f'<td style="padding:1px 6px 1px 2px; color:#0b3d91; font-weight:600;">{_esc(lv)}</td>'
+            f'<td style="padding:1px 3px; color:#111827; font-weight:500; white-space:nowrap;">{_esc(rk)}</td>'
+            f'<td style="padding:1px 2px; color:#111827; width:8px;">:</td>'
+            f'<td style="padding:1px 2px; color:#0b3d91; font-weight:600;">{_esc(rv)}</td>'
+            f'</tr>'
+        )
+
+    planet_rows_html: List[str] = []
+    for row in planet_rows:
+        planet_rows_html.append(
+            f'<tr style="border-bottom:1px solid #e5efe5;">'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; font-weight:700; border-right:1px solid #c8decb;">{_esc(row["abbr"])}</td>'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; font-variant-numeric:tabular-nums; border-right:1px solid #c8decb;">{_esc(row["deg_360"])}</td>'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; border-right:1px solid #c8decb;">{_esc(row["nakshatra_ta"])}</td>'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; text-align:center; border-right:1px solid #c8decb;">{_esc(row["pada"])}</td>'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; border-right:1px solid #c8decb;">{_esc(row["nak_lord_ta"])}</td>'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; border-right:1px solid #c8decb;">{_esc(row["rasi_ta"])}</td>'
+            f'<td style="padding:{pad_cell}; color:#0b3d91; font-variant-numeric:tabular-nums;">{_esc(row["deg_30"])}</td>'
+            f'</tr>'
+        )
 
     rasi_grid = _render_ics_grid_html(chart, navamsa=False, center_label="ராசி", compact=compact)
     navamsa_grid = _render_ics_grid_html(chart, navamsa=True, center_label="நவாம்சம்", compact=compact)

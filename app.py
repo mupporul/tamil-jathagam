@@ -26,8 +26,12 @@ from geo.places import (
     get_places,
     get_states,
 )
-from models.types import BirthDetails, ChartResult, VerificationStatus
-from pdf.jathagam_pdf import generate_comparison_pdf, generate_single_jathagam_pdf
+from models.types import BirthDetails, ChartResult, SystemType, VerificationStatus
+from pdf.jathagam_pdf import (
+    generate_comparison_pdf,
+    generate_patrika_pdf,
+    generate_single_jathagam_pdf,
+)
 from transit.graha_drishti import DEFAULT_PARASHARI_CONVENTIONS, EXPLANATION_GRAHA_VS_RASI_DRISHTI
 from transit.transit_analysis import (
     GocharaInterpretationConfig,
@@ -94,9 +98,56 @@ def _render_planet_table(st, chart: ChartResult) -> None:
     st.dataframe(rows, use_container_width=True, hide_index=True)
 
 
+def _safe_filename_slug(name: str) -> str:
+    cleaned = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in (name or "").strip())
+    return cleaned.strip("_") or "jathagam"
+
+
+def _render_patrika_pdf_button(
+    st,
+    birth: BirthDetails,
+    chart: ChartResult,
+    lang: str,
+    key_suffix: str,
+) -> None:
+    is_thiru = chart.system == SystemType.THIRUKANITHA
+    if lang == "en":
+        btn_label = (
+            "⬇️ Download PDF — திருக்கணிதம் (Drik Ganita)"
+            if is_thiru
+            else "⬇️ Download PDF — வாக்கிய பஞ்சாங்கம் (Vakya / Parahita)"
+        )
+    else:
+        btn_label = (
+            "⬇️ திருக்கணிதம் (Drik Ganita) — PDF பதிவிறக்கம்"
+            if is_thiru
+            else "⬇️ வாக்கிய பஞ்சாங்கம் (Vakya / Parahita) — PDF பதிவிறக்கம்"
+        )
+    sys_slug = "thirukanitha" if is_thiru else "vakya"
+    file_name = f"{_safe_filename_slug(birth.name)}_{sys_slug}_patrika.pdf"
+    try:
+        pdf_bytes = generate_patrika_pdf(birth, chart, lang=lang)
+        st.download_button(
+            btn_label,
+            data=pdf_bytes,
+            file_name=file_name,
+            mime="application/pdf",
+            key=f"dl_patrika_pdf_{sys_slug}_{key_suffix}",
+            use_container_width=True,
+        )
+    except ImportError:
+        st.caption(
+            "PDF பதிவிறக்கத்திற்கு reportlab தேவை (`pip install reportlab`)."
+            if lang == "ta"
+            else "Install reportlab (`pip install reportlab`) to enable PDF download."
+        )
+
+
 def _render_single_chart_page(st, birth: BirthDetails, chart: ChartResult, lang: str) -> None:
     st.subheader(chart.system_label_ta if lang == "ta" else chart.system_label_en)
     _render_verification_banners(st, chart, lang, show_details=True)
+    _render_patrika_pdf_button(st, birth, chart, lang, key_prefix := f"single_{chart.system.value}")
+    _ = key_prefix
 
     with st.expander(
         "கணக்கீட்டு விதிகள் / Astronomical Conventions & Settings",
@@ -153,23 +204,27 @@ def _render_dual_patrika_section(
         c_left, c_right = st.columns(2)
         with c_left:
             _render_verification_banners(st, thiru_chart, lang)
+            _render_patrika_pdf_button(st, birth, thiru_chart, lang, f"{key_prefix}_sbs")
             st.markdown(
                 render_ics_patrika_html(birth, thiru_chart, compact=True),
                 unsafe_allow_html=True,
             )
         with c_right:
             _render_verification_banners(st, vakya_chart, lang)
+            _render_patrika_pdf_button(st, birth, vakya_chart, lang, f"{key_prefix}_sbs")
             st.markdown(
                 render_ics_patrika_html(birth, vakya_chart, compact=True),
                 unsafe_allow_html=True,
             )
     else:
         _render_verification_banners(st, thiru_chart, lang)
+        _render_patrika_pdf_button(st, birth, thiru_chart, lang, f"{key_prefix}_stk")
         st.markdown(
             render_ics_patrika_html(birth, thiru_chart, compact=False),
             unsafe_allow_html=True,
         )
         _render_verification_banners(st, vakya_chart, lang)
+        _render_patrika_pdf_button(st, birth, vakya_chart, lang, f"{key_prefix}_stk")
         st.markdown(
             render_ics_patrika_html(birth, vakya_chart, compact=False),
             unsafe_allow_html=True,
