@@ -698,6 +698,40 @@ def render_patrika_screenshot_component_html(
       }}
     }}
 
+    function trimCanvasBottomWhitespace(canvas, padBottom) {{
+      try {{
+        const w = canvas.width;
+        const h = canvas.height;
+        const ctx = canvas.getContext("2d");
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let lastInkY = -1;
+        for (let y = h - 1; y >= 0; y -= 1) {{
+          const rowOff = y * w * 4;
+          for (let x = 0; x < w; x += 4) {{
+            const i = rowOff + x * 4;
+            if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {{
+              lastInkY = y;
+              break;
+            }}
+          }}
+          if (lastInkY !== -1) break;
+        }}
+        if (lastInkY < 40) return canvas;
+        const outH = Math.min(h, lastInkY + (padBottom || 24));
+        if (outH >= h - 8) return canvas;
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = outH;
+        const octx = out.getContext("2d");
+        octx.fillStyle = "#ffffff";
+        octx.fillRect(0, 0, w, outH);
+        octx.drawImage(canvas, 0, 0, w, outH, 0, 0, w, outH);
+        return out;
+      }} catch (_e) {{
+        return canvas;
+      }}
+    }}
+
     async function captureDomToCanvas(el, targetWidth) {{
       if (document.fonts && document.fonts.ready) {{
         try {{ await document.fonts.ready; }} catch (_e) {{}}
@@ -724,16 +758,17 @@ def render_patrika_screenshot_component_html(
       clone.style.maxHeight = "none";
       clone.style.overflow = "visible";
       clone.style.background = "#ffffff";
-      clone.style.padding = "10px";
+      clone.style.padding = "10px 10px 24px 10px";
       clone.style.boxSizing = "border-box";
       clone.style.fontFamily = "'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',system-ui,sans-serif";
       stage.appendChild(clone);
       document.body.appendChild(stage);
-      let h = 420;
+      let h = 640;
       let xhtml = "";
       try {{
         const cRect = clone.getBoundingClientRect();
-        h = Math.max(420, Math.ceil(Math.max(clone.scrollHeight, cRect.height)) + 4);
+        const measuredH = Math.max(460, Math.ceil(Math.max(clone.scrollHeight, cRect.height)));
+        h = measuredH + 180;
         xhtml = new XMLSerializer().serializeToString(clone);
       }} finally {{
         stage.remove();
@@ -762,7 +797,7 @@ def render_patrika_screenshot_component_html(
       if (!canvasHasVisibleInk(ctx, canvas.width, canvas.height)) {{
         throw new Error("blank_svg_canvas");
       }}
-      return canvas;
+      return trimCanvasBottomWhitespace(canvas, 24);
     }}
 
     async function captureDomPng(el) {{
@@ -1106,6 +1141,40 @@ def render_dual_patrika_screenshot_button_html(
       }}
     }}
 
+    function trimCanvasBottomWhitespace(canvas, padBottom) {{
+      try {{
+        const w = canvas.width;
+        const h = canvas.height;
+        const ctx = canvas.getContext("2d");
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let lastInkY = -1;
+        for (let y = h - 1; y >= 0; y -= 1) {{
+          const rowOff = y * w * 4;
+          for (let x = 0; x < w; x += 4) {{
+            const i = rowOff + x * 4;
+            if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {{
+              lastInkY = y;
+              break;
+            }}
+          }}
+          if (lastInkY !== -1) break;
+        }}
+        if (lastInkY < 40) return canvas;
+        const outH = Math.min(h, lastInkY + (padBottom || 24));
+        if (outH >= h - 8) return canvas;
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = outH;
+        const octx = out.getContext("2d");
+        octx.fillStyle = "#ffffff";
+        octx.fillRect(0, 0, w, outH);
+        octx.drawImage(canvas, 0, 0, w, outH, 0, 0, w, outH);
+        return out;
+      }} catch (_e) {{
+        return canvas;
+      }}
+    }}
+
     async function captureSingleCardDomCanvas(card) {{
       if (document.fonts && document.fonts.ready) {{
         try {{ await document.fonts.ready; }} catch (_e) {{}}
@@ -1126,17 +1195,18 @@ def render_dual_patrika_screenshot_button_html(
       box.style.width = w + "px";
       box.style.height = "auto";
       box.style.background = "#ffffff";
-      box.style.padding = "10px";
+      box.style.padding = "10px 10px 24px 10px";
       box.style.boxSizing = "border-box";
       box.style.fontFamily = "'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',system-ui,sans-serif";
       box.innerHTML = card.patrikaHtml;
       stage.appendChild(box);
       document.body.appendChild(stage);
-      let h = 500;
+      let h = 680;
       let xhtml = "";
       try {{
         const rect = box.getBoundingClientRect();
-        h = Math.max(500, Math.ceil(Math.max(box.scrollHeight, rect.height)) + 4);
+        const measuredH = Math.max(500, Math.ceil(Math.max(box.scrollHeight, rect.height)));
+        h = measuredH + 180;
         xhtml = new XMLSerializer().serializeToString(box);
       }} finally {{
         stage.remove();
@@ -1165,7 +1235,7 @@ def render_dual_patrika_screenshot_button_html(
       if (!canvasHasVisibleInk(ctx, canvas.width, canvas.height)) {{
         throw new Error("blank_svg_canvas");
       }}
-      return canvas;
+      return trimCanvasBottomWhitespace(canvas, 24);
     }}
 
     function renderSingleCardFallbackCanvas(card, birthName) {{
