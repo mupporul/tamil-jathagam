@@ -28,9 +28,11 @@ from geo.places import (
     format_ics_coord,
     format_ics_offset,
     format_place_label,
+    format_place_suggestion,
     parse_ics_coord,
     parse_ics_offset,
     parse_place_text,
+    search_places,
 )
 from models.types import BirthDetails, ChartResult, SystemType, VerificationStatus
 from pdf.jathagam_pdf import (
@@ -476,10 +478,7 @@ def main() -> None:
     thiru_chart: Optional[ChartResult] = st.session_state.get("thiru")
     vakya_chart: Optional[ChartResult] = st.session_state.get("vakya")
 
-    def _on_ics_place_change() -> None:
-        matched = find_place(st.session_state.get("ics_place", ""))
-        if not matched:
-            return
+    def _apply_place_record(matched) -> None:
         st.session_state["ics_lat"] = format_ics_coord(matched.latitude, True)
         st.session_state["ics_lon"] = format_ics_coord(matched.longitude, False)
         st.session_state["ics_tz"] = matched.timezone_name
@@ -499,20 +498,72 @@ def main() -> None:
         st.session_state["ics_utc"] = format_ics_offset(auto_std)
         st.session_state["ics_dst"] = format_ics_offset(auto_dst)
 
+    def _on_ics_place_change() -> None:
+        raw_q = st.session_state.get("ics_place", "").strip()
+        hits = search_places(raw_q, limit=10) if len(raw_q) >= 2 else []
+        st.session_state["ics_place_hits"] = hits
+        matched = find_place(raw_q) or (hits[0] if hits else None)
+        if matched:
+            _apply_place_record(matched)
+
+    def _on_ics_dt_change() -> None:
+        tz = st.session_state.get("ics_tz", "").strip()
+        if not tz:
+            return
+        try:
+            norm_dob, norm_tob = _normalize_dob_tob(
+                st.session_state.get("ics_dob", "15/05/1995"),
+                st.session_state.get("ics_tob", "06:30:00"),
+            )
+            matched = find_place(st.session_state.get("ics_place", ""))
+            fb_std = matched.std_offset_hours if matched else parse_ics_offset(st.session_state.get("ics_utc", "5.30.E"))
+            auto_std, auto_dst = compute_timezone_offsets(tz, norm_dob, norm_tob, fb_std)
+            st.session_state["ics_utc"] = format_ics_offset(auto_std)
+            st.session_state["ics_dst"] = format_ics_offset(auto_dst)
+        except Exception:
+            pass
+
+    def _on_pick_place_match() -> None:
+        sel = st.session_state.get("ics_match_pick")
+        if sel is not None:
+            st.session_state["ics_place"] = format_place_label(sel)
+            _apply_place_record(sel)
+            st.session_state["ics_place_hits"] = []
+
     if selected_idx == 0:
         st.header("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam")
 
         with st.container(border=True):
             r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
             name = r1_c1.text_input("பெயர்", key="ics_name", placeholder="பெயர்")
-            dob = r1_c2.text_input("தேதி (D/M/YYYY)", key="ics_dob", placeholder="7/12/2026")
-            tob = r1_c3.text_input("நேரம் (HH:MM:SS)", key="ics_tob", placeholder="10:50:00")
+            dob = r1_c2.text_input(
+                "தேதி (D/M/YYYY)",
+                key="ics_dob",
+                placeholder="7/12/2026",
+                on_change=_on_ics_dt_change,
+            )
+            tob = r1_c3.text_input(
+                "நேரம் (HH:MM:SS)",
+                key="ics_tob",
+                placeholder="10:50:00",
+                on_change=_on_ics_dt_change,
+            )
             place_text = r1_c4.text_input(
                 "இடம்",
                 key="ics_place",
-                placeholder="Toronto , Canada",
+                placeholder="Type any town/city worldwide (e.g. Lalgudi, Toronto)",
                 on_change=_on_ics_place_change,
             )
+
+            hits = st.session_state.get("ics_place_hits") or []
+            if len(hits) > 1 and "," not in place_text:
+                st.selectbox(
+                    "பொருந்தும் இடங்கள் / Matching Places",
+                    options=hits,
+                    format_func=lambda p: f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
+                    key="ics_match_pick",
+                    on_change=_on_pick_place_match,
+                )
 
             r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
             lat_str = r2_c1.text_input("அட்சாம்சம்", key="ics_lat", placeholder="43.42.N")

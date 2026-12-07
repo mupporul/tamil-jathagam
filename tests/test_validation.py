@@ -35,6 +35,7 @@ from geo.places import (
     parse_ics_coord,
     parse_ics_offset,
     parse_place_text,
+    search_places,
 )
 from models.types import BirthDetails, ChartResult, PlanetPosition, SystemType, VerificationStatus
 from panchangam.tamil_calendar import compute_tamil_panchangam
@@ -109,6 +110,16 @@ class TestGeoAndPanchangam(unittest.TestCase):
         self.assertEqual(format_ics_offset(5.5), "5.30.E")
         self.assertEqual(parse_place_text("Toronto , Canada"), ("Toronto", "Canada"))
         self.assertIsNotNone(find_place("Toronto , Canada"))
+
+        # India & Global GeoNames SQLite search (towns, villages, aliases, world cities)
+        lalgudi_hits = search_places("Lalgudi", limit=5)
+        self.assertTrue(any(p.birthplace == "Lalgudi" and p.country == "India" for p in lalgudi_hits))
+        tk_hits = search_places("Tirukkovilur", limit=5)
+        self.assertTrue(any("Tirukkoyilur" in p.birthplace and p.country == "India" for p in tk_hits))
+        tokyo_hits = search_places("Tokyo", limit=5)
+        self.assertTrue(any(p.birthplace == "Tokyo" and p.country == "Japan" for p in tokyo_hits))
+        paris_hits = search_places("Paris , France", limit=5)
+        self.assertTrue(any(p.birthplace == "Paris" and p.country == "France" for p in paris_hits))
 
     def test_tamil_panchangam_thithi(self) -> None:
         birth = _sample_birth()

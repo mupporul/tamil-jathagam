@@ -1,7 +1,14 @@
 from __future__ import annotations
 
+import gzip
+import os
+import shutil
+import sqlite3
+import tempfile
+import threading
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 
@@ -15,6 +22,55 @@ class PlaceRecord:
     longitude: float
     timezone_name: str
     std_offset_hours: float
+
+
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+_DB_GZ_PATH = _DATA_DIR / "places.sqlite.gz"
+_DB_RAW_PATH = _DATA_DIR / "places.sqlite"
+_DB_CACHE_PATH = Path(tempfile.gettempdir()) / "tamil_jathagam_places_v1.sqlite"
+_DB_LOCK = threading.Lock()
+
+
+def _ensure_places_db_path() -> Optional[Path]:
+    if _DB_RAW_PATH.is_file():
+        return _DB_RAW_PATH
+    if not _DB_GZ_PATH.is_file():
+        return None
+    if _DB_CACHE_PATH.is_file() and _DB_CACHE_PATH.stat().st_size > 1_000_000:
+        return _DB_CACHE_PATH
+    with _DB_LOCK:
+        if _DB_CACHE_PATH.is_file() and _DB_CACHE_PATH.stat().st_size > 1_000_000:
+            return _DB_CACHE_PATH
+        tmp_path = _DB_CACHE_PATH.with_suffix(f".tmp.{os.getpid()}")
+        with gzip.open(_DB_GZ_PATH, "rb") as f_in, open(tmp_path, "wb") as f_out:
+            shutil.copyfileobj(f_in, f_out)
+        os.replace(tmp_path, _DB_CACHE_PATH)
+        return _DB_CACHE_PATH
+
+
+def _open_places_conn() -> Optional[sqlite3.Connection]:
+    db_path = _ensure_places_db_path()
+    if db_path is None:
+        return None
+    con = sqlite3.connect(str(db_path), timeout=5.0)
+    con.execute("PRAGMA query_only = ON")
+    return con
+
+
+def _std_offset_for_tz(tz_name: str) -> float:
+    if not tz_name:
+        return 0.0
+    try:
+        from zoneinfo import ZoneInfo
+
+        dt = datetime(2024, 1, 15, 12, 0, tzinfo=ZoneInfo(tz_name))
+        dst = dt.dst()
+        off = dt.utcoffset()
+        total = off.total_seconds() / 3600.0 if off else 0.0
+        dst_h = dst.total_seconds() / 3600.0 if dst else 0.0
+        return total - dst_h
+    except Exception:
+        return 5.5 if tz_name == "Asia/Kolkata" else 0.0
 
 
 PLACES_CATALOG: List[PlaceRecord] = [
@@ -71,24 +127,44 @@ def get_places(country: str, state: str, district: str) -> List[PlaceRecord]:
 
 
 def find_place(birthplace: str) -> Optional[PlaceRecord]:
-    needle = birthplace.strip().lower()
-    if "," in needle:
-        parts = [part.strip() for part in needle.split(",", 1)]
-        city_part, country_part = parts[0], parts[1]
-        for p in PLACES_CATALOG:
-            if p.birthplace.lower() == city_part and (
-                not country_part or p.country.lower() == country_part
-            ):
-                return p
-        needle = city_part
+    raw = birthplace.strip()
+    if not raw:
+        return None
+    needle = raw.lower()
+    parts = [part.strip() for part in needle.split(",") if part.strip()]
+    city_part = parts[0] if parts else needle
+    country_part = parts[-1] if len(parts) >= 2 else ""
+    state_part = parts[1] if len(parts) >= 3 else ""
+
     for p in PLACES_CATALOG:
-        if p.birthplace.lower() == needle:
+        if p.birthplace.lower() == city_part and (
+            not country_part or p.country.lower() == country_part
+        ):
             return p
-    return None
+    if not country_part:
+        for p in PLACES_CATALOG:
+            if p.birthplace.lower() == needle:
+                return p
+
+    hits = search_places(raw, limit=5)
+    for h in hits:
+        if h.birthplace.lower() == city_part:
+            if country_part and h.country.lower() != country_part:
+                continue
+            if state_part and h.state.lower() != state_part:
+                continue
+            return h
+    return hits[0] if hits else None
 
 
 def format_place_label(place: PlaceRecord) -> str:
     return f"{place.birthplace} , {place.country}" if place.country else place.birthplace
+
+
+def format_place_suggestion(place: PlaceRecord) -> str:
+    if place.state and place.state.lower() != place.birthplace.lower() and place.country:
+        return f"{place.birthplace} , {place.state} , {place.country}"
+    return format_place_label(place)
 
 
 def parse_place_text(raw: str) -> Tuple[str, str]:
@@ -96,23 +172,84 @@ def parse_place_text(raw: str) -> Tuple[str, str]:
     if not text:
         return "", ""
     if "," in text:
-        city, country = text.split(",", 1)
-        return city.strip(), country.strip()
+        parts = [p.strip() for p in text.split(",") if p.strip()]
+        if len(parts) >= 2:
+            return parts[0], parts[-1]
+        return parts[0] if parts else "", ""
     return text, ""
 
 
-def search_places(query: str, limit: int = 25) -> List[PlaceRecord]:
-    q = str(query or "").strip().lower()
-    if not q:
+def search_places(query: str, limit: int = 15) -> List[PlaceRecord]:
+    q_raw = str(query or "").strip()
+    if len(q_raw) < 2:
         return list(PLACES_CATALOG[:limit])
-    out: List[PlaceRecord] = []
+
+    parts = [p.strip().lower() for p in q_raw.split(",") if p.strip()]
+    city_q = parts[0] if parts else q_raw.lower()
+    ctx_parts = parts[1:]
+
+    con = _open_places_conn()
+    if con is not None:
+        try:
+            hi = city_q + "\uffff"
+            sql = """
+                SELECT COALESCE(NULLIF(p.name, ''), p.ascii_name), a.name, c.name, p.lat, p.lon, t.name, p.pop
+                FROM (
+                    SELECT id FROM places WHERE search_name >= ? AND search_name < ?
+                    UNION
+                    SELECT place_id AS id FROM aliases WHERE alt_name >= ? AND alt_name < ?
+                ) hits
+                JOIN places p ON p.id = hits.id
+                JOIN admins a ON a.id = p.admin_id
+                JOIN countries c ON c.id = p.country_id
+                JOIN tzs t ON t.id = p.tz_id
+            """
+            params: List[object] = [city_q, hi, city_q, hi]
+            wheres: List[str] = []
+            for ctx in ctx_parts:
+                wheres.append("(LOWER(c.name) LIKE ? OR LOWER(a.name) LIKE ?)")
+                like_val = ctx + "%"
+                params.extend([like_val, like_val])
+            if wheres:
+                sql += " WHERE " + " AND ".join(wheres)
+            sql += " ORDER BY (p.search_name = ? AND p.pop >= 20000) DESC, p.pop DESC LIMIT ?"
+            params.extend([city_q, max(limit * 2, 20)])
+
+            rows = con.execute(sql, params).fetchall()
+            out: List[PlaceRecord] = []
+            seen: set[tuple[str, str, str]] = set()
+            for name, admin1, country, lat, lon, tz, _pop in rows:
+                key = (name.lower(), admin1.lower(), country.lower())
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(
+                    PlaceRecord(
+                        country=country,
+                        state=admin1 or name,
+                        district=admin1 or name,
+                        birthplace=name,
+                        latitude=float(lat),
+                        longitude=float(lon),
+                        timezone_name=tz,
+                        std_offset_hours=_std_offset_for_tz(tz),
+                    )
+                )
+                if len(out) >= limit:
+                    break
+            if out:
+                return out
+        finally:
+            con.close()
+
+    out_fb: List[PlaceRecord] = []
     for p in PLACES_CATALOG:
         hay = f"{p.birthplace} {p.district} {p.state} {p.country}".lower()
-        if q in hay:
-            out.append(p)
-            if len(out) >= limit:
+        if all(part in hay for part in parts):
+            out_fb.append(p)
+            if len(out_fb) >= limit:
                 break
-    return out
+    return out_fb
 
 
 def format_ics_coord(deg_val: float, is_lat: bool = True) -> str:
