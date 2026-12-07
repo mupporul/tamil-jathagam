@@ -523,6 +523,23 @@ def main() -> None:
         .main { background-color: #FCF9F2; }
         h1, h2, h3 { color: #7C2D12; }
         div[data-testid="stSegmentedControl"] button { white-space: nowrap; font-weight: 600; }
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: flex-end !important;
+            gap: 0.45rem !important;
+        }
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:first-child {
+            flex: 1 1 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: 96px !important;
+        }
         </style>""",
         unsafe_allow_html=True,
     )
@@ -689,30 +706,34 @@ def main() -> None:
                 placeholder="7/12/2026",
                 on_change=_on_ics_dt_change,
             )
-            tob_col, ampm_col = r1_c3.columns([1.35, 1.0])
-            tob = tob_col.text_input(
-                "நேரம் (hh:mm:ss)",
-                key="ics_tob",
-                placeholder="06:30:00",
-                on_change=_on_ics_tob_change,
-            )
-            with ampm_col:
-                if hasattr(st, "segmented_control"):
-                    st.segmented_control(
-                        "AM / PM",
-                        options=["AM", "PM"],
-                        selection_mode="single",
-                        key="ics_ampm",
-                        on_change=_on_ics_ampm_change,
+            with r1_c3:
+                with st.container(key="ics_time_row"):
+                    tob_col, ampm_col = st.columns([1.45, 1.0], gap="small", vertical_alignment="bottom")
+                    tob = tob_col.text_input(
+                        "நேரம் (hh:mm:ss)",
+                        key="ics_tob",
+                        placeholder="06:30:00",
+                        on_change=_on_ics_tob_change,
                     )
-                else:
-                    st.radio(
-                        "AM / PM",
-                        options=["AM", "PM"],
-                        horizontal=True,
-                        key="ics_ampm",
-                        on_change=_on_ics_ampm_change,
-                    )
+                    with ampm_col:
+                        if hasattr(st, "segmented_control"):
+                            st.segmented_control(
+                                "AM / PM",
+                                options=["AM", "PM"],
+                                selection_mode="single",
+                                key="ics_ampm",
+                                label_visibility="collapsed",
+                                on_change=_on_ics_ampm_change,
+                            )
+                        else:
+                            st.radio(
+                                "AM / PM",
+                                options=["AM", "PM"],
+                                horizontal=True,
+                                key="ics_ampm",
+                                label_visibility="collapsed",
+                                on_change=_on_ics_ampm_change,
+                            )
 
             place_text = st.session_state.get("ics_place", format_place_label(PLACES_CATALOG[0]))
             try:
