@@ -470,19 +470,22 @@ def render_ics_patrika_html(
           <div style="font-size:15px; font-weight:800; color:#0b7a2a;">{_esc(sys_title)}</div>
           <div style="font-size:11px; color:#0d2b6b; margin-top:2px;">{_esc(sys_sub)} · <span style="font-weight:700;">{_esc(status_pill)}</span></div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
           <div style="font-size:13px; font-weight:700; color:#0b7a2a;">{_esc(display_name) if display_name else ""}</div>
-          <div style="font-size:9.5px; color:#0d2b6b; text-align:right; line-height:1.3;">
+          <div style="font-size:9.5px; color:#0d2b6b; text-align:right; line-height:1.3; margin-left:auto;">
             ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.
           </div>
         </div>
+        <div style="overflow-x:auto; max-width:100%;">
         <table style="width:100%; border-collapse:collapse; font-size:{base_font}; margin-bottom:8px;">
           {"".join(meta_rows_html)}
         </table>
+        </div>
         <div style="text-align:center; font-size:12px; font-weight:700; color:#0b3d91; margin:4px 0 4px 0;">
           துல்லியமான கிரக நிலைகள் ({'திருக்கணிதம்' if is_thiru else 'வாக்கிய பஞ்சாங்கம்'})
         </div>
-        <table style="width:100%; border-collapse:collapse; border:1.5px solid #1f7a38; font-size:{tbl_font}; margin-bottom:10px;">
+        <div style="overflow-x:auto; max-width:100%; margin-bottom:10px;">
+        <table style="width:100%; border-collapse:collapse; border:1.5px solid #1f7a38; font-size:{tbl_font};">
           <thead>
             <tr style="background:#f6fbf6; border-bottom:1.5px solid #1f7a38;">
               <th style="padding:{pad_cell}; color:#b22222; text-align:left; border-right:1px solid #c8decb;">கிரகம்</th>
@@ -498,6 +501,7 @@ def render_ics_patrika_html(
             {"".join(planet_rows_html)}
           </tbody>
         </table>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
           <div>{rasi_grid}</div>
           <div>{navamsa_grid}</div>
@@ -629,6 +633,13 @@ def render_patrika_screenshot_component_html(
     padding: 4px;
     border-radius: 6px;
   }}
+  @media (max-width: 520px) {{
+    .dl-btn {{
+      font-size: 12px;
+      padding: 7px 10px;
+      line-height: 1.3;
+    }}
+  }}
 </style>
 </head>
 <body>
@@ -646,8 +657,25 @@ def render_patrika_screenshot_component_html(
 
     function syncHeight() {{
       try {{
-        if (window.frameElement) {{
-          window.frameElement.style.height = (document.documentElement.scrollHeight + 10) + "px";
+        if (!window.frameElement) return;
+        const bar = document.querySelector(".dl-bar");
+        const cap = document.getElementById("captureRoot");
+        const contentH = (bar ? bar.offsetHeight + 10 : 44) + (cap ? cap.scrollHeight : document.body.scrollHeight);
+        const rootH = Math.ceil(contentH) + 18;
+        const fr = window.frameElement;
+        fr.height = String(rootH);
+        fr.style.height = rootH + "px";
+        fr.style.minHeight = rootH + "px";
+        let p = fr.parentElement;
+        for (let depth = 0; p && depth < 4; depth += 1) {{
+          if (p.style) {{
+            p.style.height = "auto";
+            p.style.maxHeight = "none";
+            if (depth === 0) {{
+              p.style.minHeight = rootH + "px";
+            }}
+          }}
+          p = p.parentElement;
         }}
       }} catch (_e) {{}}
     }}
@@ -902,8 +930,18 @@ def render_patrika_screenshot_component_html(
     }});
 
     window.addEventListener("load", syncHeight);
-    setTimeout(syncHeight, 120);
-    setTimeout(syncHeight, 450);
+    window.addEventListener("resize", syncHeight);
+    if (typeof ResizeObserver !== "undefined") {{
+      try {{
+        new ResizeObserver(syncHeight).observe(document.body);
+      }} catch (_e) {{}}
+    }}
+    if (document.fonts && document.fonts.ready) {{
+      document.fonts.ready.then(syncHeight).catch(() => {{}});
+    }}
+    setTimeout(syncHeight, 100);
+    setTimeout(syncHeight, 400);
+    setTimeout(syncHeight, 900);
   </script>
 </body>
 </html>"""

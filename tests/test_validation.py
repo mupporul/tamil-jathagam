@@ -518,6 +518,26 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
         self.assertIn("vakya", payload)
         self.assertIn("comparison", payload)
 
+        pm_payload = calculate_jathagam_payload(
+            {
+                "name": "PM Test",
+                "date_of_birth": "5/8/1980",
+                "time_of_birth": "05:20:00",
+                "ampm": "PM",
+                "place": "Tirunelveli , India",
+                "latitude": "8.43.N",
+                "longitude": "77.45.E",
+                "utc_offset_hours": "5.30.E",
+                "dst_hours": "0.0.E",
+            }
+        )
+        self.assertEqual(pm_payload["birth"]["time_of_birth"], "17:20:00")
+        from api_bridge import _normalize_time_24h
+        self.assertEqual(_normalize_time_24h("12:00:00", "AM"), "00:00:00")
+        self.assertEqual(_normalize_time_24h("12:00:00", "PM"), "12:00:00")
+        self.assertEqual(_normalize_time_24h("6:30pm"), "18:30:00")
+        self.assertEqual(_normalize_time_24h("0630", "PM"), "18:30:00")
+
     def test_ics_patrika_html_layout_and_escaping(self) -> None:
         birth = _sample_birth()
         birth.name = "<script>alert(1)</script>"
@@ -630,7 +650,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("st.button(\"ஜாதகம்\"", app_src)
         self.assertIn("st_searchbox", app_src)
         self.assertIn("_warm_places_index", app_src)
-        for lbl in ("பெயர்", "தேதி (D/M/YYYY)", "நேரம் (HH:MM:SS)", "இடம்", "அட்சாம்சம்", "தீர்க்காம்சம்", "பொதுநேரம்", "நேரத்திருத்தம்"):
+        for lbl in ("பெயர்", "தேதி (D/M/YYYY)", "நேரம் (hh:mm:ss)", "AM / PM", "இடம்", "அட்சாம்சம்", "தீர்க்காம்சம்", "பொதுநேரம்", "நேரத்திருத்தம்"):
             self.assertIn(lbl, app_src)
         self.assertIn("selected_idx = 0", app_src)
         self.assertIn("render_patrika_screenshot_component_html", app_src)
@@ -648,11 +668,15 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         ):
             self.assertNotIn(excluded, app_src)
 
-        from app import _search_places_for_box
+        from app import _format_tob_12h_parts, _normalize_dob_tob, _search_places_for_box
 
         self.assertEqual(_search_places_for_box("Ti"), [])
         tirun_hits = _search_places_for_box("Tirun")
         self.assertTrue(any("Tirunelveli" in lbl and val["country"] == "India" for lbl, val in tirun_hits))
+        self.assertEqual(_normalize_dob_tob("7/12/2026", "05:20:00", "PM"), ("2026-12-07", "17:20:00"))
+        self.assertEqual(_normalize_dob_tob("7/12/2026", "12:15:00", "AM"), ("2026-12-07", "00:15:00"))
+        self.assertEqual(_format_tob_12h_parts("17:20:00", "AM"), ("05:20:00", "PM"))
+        self.assertEqual(_format_tob_12h_parts("00:15:00", "PM"), ("12:15:00", "AM"))
 
     def test_patrika_screenshot_component_html_and_shared_data(self) -> None:
         from charts.patrika_view import (
@@ -681,6 +705,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertNotIn("</script><script>alert(1)</script>", comp_v)
         self.assertNotIn("window.open", comp_v)
         self.assertNotIn("window.alert", comp_v)
+        self.assertIn("ResizeObserver", comp_v)
+        self.assertIn("overflow-x:auto", comp_v)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
         from charts.patrika_view import build_patrika_data

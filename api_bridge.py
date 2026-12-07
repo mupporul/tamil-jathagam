@@ -27,22 +27,58 @@ from transit.transit_jupiter import compute_transit_jupiter
 from transit.transit_saturn import compute_transit_saturn
 
 
-def _norm_dob_tob(dob_raw: object, tob_raw: object) -> tuple[str, str]:
+def _normalize_time_24h(tob_raw: object, ampm_raw: object = None) -> str:
+    import re
+
+    s = str(tob_raw or "").strip()
+    m_ap = re.search(r"(AM|PM)\s*$", s, flags=re.IGNORECASE)
+    ampm = m_ap.group(1).upper() if m_ap else (str(ampm_raw).strip().upper() if ampm_raw else "")
+    if ampm not in ("AM", "PM"):
+        ampm = ""
+    core = re.sub(r"\s*(AM|PM)\s*$", "", s, flags=re.IGNORECASE).strip()
+
+    if ":" not in core and core.isdigit():
+        if len(core) == 3:
+            core = f"0{core[0]}:{core[1:3]}:00"
+        elif len(core) == 4:
+            core = f"{core[0:2]}:{core[2:4]}:00"
+        elif len(core) == 6:
+            core = f"{core[0:2]}:{core[2:4]}:{core[4:6]}"
+
+    parts = core.split(":")
+    if len(parts) not in (2, 3):
+        return core
+    h = int(parts[0])
+    m = int(parts[1])
+    sec = int(parts[2]) if len(parts) == 3 and parts[2] != "" else 0
+    if not (0 <= h <= 23 and 0 <= m <= 59 and 0 <= sec <= 59):
+        raise ValueError(f"Invalid time: {tob_raw}")
+
+    if ampm and 1 <= h <= 12:
+        if ampm == "AM":
+            h = 0 if h == 12 else h
+        else:
+            h = 12 if h == 12 else h + 12
+
+    return f"{h:02d}:{m:02d}:{sec:02d}"
+
+
+def _norm_dob_tob(dob_raw: object, tob_raw: object, ampm_raw: object = None) -> tuple[str, str]:
     dob_s = str(dob_raw or "").strip()
     if "/" in dob_s:
         parts = dob_s.split("/")
         if len(parts) == 3 and len(parts[2]) == 4:
             dob_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
-    tob_s = str(tob_raw or "").strip()
-    if len(tob_s) == 5 and tob_s.count(":") == 1:
-        tob_s = f"{tob_s}:00"
-    elif len(tob_s) == 4 and tob_s.count(":") == 1:
-        tob_s = f"0{tob_s}:00"
+    tob_s = _normalize_time_24h(tob_raw, ampm_raw)
     return dob_s, tob_s
 
 
 def _birth_from_payload(payload: Dict[str, Any]) -> BirthDetails:
-    dob_iso, tob_hms = _norm_dob_tob(payload["date_of_birth"], payload["time_of_birth"])
+    dob_iso, tob_hms = _norm_dob_tob(
+        payload["date_of_birth"],
+        payload["time_of_birth"],
+        payload.get("ampm"),
+    )
     place_raw = payload.get("place") or payload.get("birthplace") or "Chennai"
     city, parsed_country = parse_place_text(str(place_raw))
     country = str(payload.get("country") if payload.get("country") is not None else parsed_country).strip()

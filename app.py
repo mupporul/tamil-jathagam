@@ -120,7 +120,7 @@ def _render_patrika_with_screenshot_capture(
         comp_html = render_patrika_screenshot_component_html(
             birth, chart, lang=lang, compact=compact
         )
-        components_v1.html(comp_html, height=880 if compact else 1040, scrolling=True)
+        components_v1.html(comp_html, height=1040 if compact else 1180, scrolling=True)
         return
     except Exception:
         pass
@@ -370,18 +370,96 @@ def _render_transit_impact_tables(st, analysis: TransitAnalysisResult, lang: str
         st.success(f"✨ இரு பார்வை (Double Transit / Joint Saturn + Jupiter Aspect): {joint_txt}")
 
 
-def _normalize_dob_tob(dob_raw: str, tob_raw: str) -> tuple[str, str]:
+def _format_tob_12h_parts(tob_raw: str, current_ampm: str = "AM") -> tuple[str, str]:
+    import re
+
+    s = str(tob_raw or "").strip()
+    ap = current_ampm.strip().upper() if current_ampm and str(current_ampm).strip().upper() in ("AM", "PM") else "AM"
+    m_ap = re.search(r"(AM|PM)\s*$", s, flags=re.IGNORECASE)
+    if m_ap:
+        ap = m_ap.group(1).upper()
+    core = re.sub(r"\s*(AM|PM)\s*$", "", s, flags=re.IGNORECASE).strip()
+
+    if ":" not in core and core.isdigit():
+        if len(core) == 3:
+            core = f"0{core[0]}:{core[1:3]}:00"
+        elif len(core) == 4:
+            core = f"{core[0:2]}:{core[2:4]}:00"
+        elif len(core) == 6:
+            core = f"{core[0:2]}:{core[2:4]}:{core[4:6]}"
+
+    parts = core.split(":")
+    if len(parts) not in (2, 3):
+        return s, ap
+    try:
+        h = int(parts[0])
+        m = int(parts[1])
+        sec = int(parts[2]) if len(parts) == 3 and parts[2] != "" else 0
+    except ValueError:
+        return s, ap
+    if not (0 <= h <= 23 and 0 <= m <= 59 and 0 <= sec <= 59):
+        return s, ap
+
+    if h == 0:
+        h12, ap = 12, "AM"
+    elif h >= 13:
+        h12, ap = h - 12, "PM"
+    else:
+        h12 = h
+    return f"{h12:02d}:{m:02d}:{sec:02d}", ap
+
+
+def _format_birth_time_12h_str(tob_24h: str) -> str:
+    h12_hms, ap = _format_tob_12h_parts(tob_24h, "AM")
+    try:
+        h = int(tob_24h.split(":")[0])
+        if h == 12:
+            ap = "PM"
+    except Exception:
+        pass
+    return f"{h12_hms} {ap}"
+
+
+def _normalize_dob_tob(dob_raw: str, tob_raw: str, ampm_raw: Optional[str] = None) -> tuple[str, str]:
+    import re
+
     dob_s = dob_raw.strip()
     if "/" in dob_s:
         parts = dob_s.split("/")
         if len(parts) == 3 and len(parts[2]) == 4:
             # D/M/YYYY or DD/MM/YYYY -> YYYY-MM-DD
             dob_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
-    tob_s = tob_raw.strip()
-    if len(tob_s) == 5 and tob_s.count(":") == 1:
-        tob_s = f"{tob_s}:00"
-    elif len(tob_s) == 4 and tob_s.count(":") == 1:
-        tob_s = f"0{tob_s}:00"
+
+    s = str(tob_raw or "").strip()
+    m_ap = re.search(r"(AM|PM)\s*$", s, flags=re.IGNORECASE)
+    ampm = m_ap.group(1).upper() if m_ap else (str(ampm_raw).strip().upper() if ampm_raw else "")
+    if ampm not in ("AM", "PM"):
+        ampm = ""
+    core = re.sub(r"\s*(AM|PM)\s*$", "", s, flags=re.IGNORECASE).strip()
+
+    if ":" not in core and core.isdigit():
+        if len(core) == 3:
+            core = f"0{core[0]}:{core[1:3]}:00"
+        elif len(core) == 4:
+            core = f"{core[0:2]}:{core[2:4]}:00"
+        elif len(core) == 6:
+            core = f"{core[0:2]}:{core[2:4]}:{core[4:6]}"
+
+    parts_t = core.split(":")
+    if len(parts_t) in (2, 3):
+        h = int(parts_t[0])
+        m = int(parts_t[1])
+        sec = int(parts_t[2]) if len(parts_t) == 3 and parts_t[2] != "" else 0
+        if not (0 <= h <= 23 and 0 <= m <= 59 and 0 <= sec <= 59):
+            raise ValueError(f"Invalid time: {tob_raw}")
+        if ampm and 1 <= h <= 12:
+            if ampm == "AM":
+                h = 0 if h == 12 else h
+            else:
+                h = 12 if h == 12 else h + 12
+        tob_s = f"{h:02d}:{m:02d}:{sec:02d}"
+    else:
+        tob_s = core
     return dob_s, tob_s
 
 
@@ -441,7 +519,11 @@ def main() -> None:
     _warm_places_index(st)
 
     st.markdown(
-        "<style>.main { background-color: #FCF9F2; } h1, h2, h3 { color: #7C2D12; }</style>",
+        """<style>
+        .main { background-color: #FCF9F2; }
+        h1, h2, h3 { color: #7C2D12; }
+        div[data-testid="stSegmentedControl"] button { white-space: nowrap; font-weight: 600; }
+        </style>""",
         unsafe_allow_html=True,
     )
 
@@ -481,6 +563,8 @@ def main() -> None:
         st.session_state["ics_name"] = ""
         st.session_state["ics_dob"] = "15/05/1995"
         st.session_state["ics_tob"] = "06:30:00"
+        st.session_state["ics_ampm"] = "AM"
+        st.session_state["ics_ampm_last"] = "AM"
         st.session_state["ics_place"] = format_place_label(default_place)
         st.session_state["ics_lat"] = format_ics_coord(default_place.latitude, True)
         st.session_state["ics_lon"] = format_ics_coord(default_place.longitude, False)
@@ -516,6 +600,12 @@ def main() -> None:
     thiru_chart: Optional[ChartResult] = st.session_state.get("thiru")
     vakya_chart: Optional[ChartResult] = st.session_state.get("vakya")
 
+    def _active_ampm() -> str:
+        val = st.session_state.get("ics_ampm")
+        if val in ("AM", "PM"):
+            return str(val)
+        return str(st.session_state.get("ics_ampm_last") or "AM")
+
     def _apply_place_record(matched) -> None:
         st.session_state["ics_lat"] = format_ics_coord(matched.latitude, True)
         st.session_state["ics_lon"] = format_ics_coord(matched.longitude, False)
@@ -524,6 +614,7 @@ def main() -> None:
             norm_dob, norm_tob = _normalize_dob_tob(
                 st.session_state.get("ics_dob", "15/05/1995"),
                 st.session_state.get("ics_tob", "06:30:00"),
+                _active_ampm(),
             )
             auto_std, auto_dst = compute_timezone_offsets(
                 matched.timezone_name,
@@ -552,6 +643,7 @@ def main() -> None:
             norm_dob, norm_tob = _normalize_dob_tob(
                 st.session_state.get("ics_dob", "15/05/1995"),
                 st.session_state.get("ics_tob", "06:30:00"),
+                _active_ampm(),
             )
             matched = find_place(st.session_state.get("ics_place", ""))
             fb_std = matched.std_offset_hours if matched else parse_ics_offset(st.session_state.get("ics_utc", "5.30.E"))
@@ -560,6 +652,23 @@ def main() -> None:
             st.session_state["ics_dst"] = format_ics_offset(auto_dst)
         except Exception:
             pass
+
+    def _on_ics_tob_change() -> None:
+        raw = str(st.session_state.get("ics_tob", "")).strip()
+        disp_12h, norm_ap = _format_tob_12h_parts(raw, _active_ampm())
+        if disp_12h:
+            st.session_state["ics_tob"] = disp_12h
+            st.session_state["ics_ampm"] = norm_ap
+            st.session_state["ics_ampm_last"] = norm_ap
+        _on_ics_dt_change()
+
+    def _on_ics_ampm_change() -> None:
+        cur = st.session_state.get("ics_ampm")
+        if cur not in ("AM", "PM"):
+            st.session_state["ics_ampm"] = st.session_state.get("ics_ampm_last", "AM")
+        else:
+            st.session_state["ics_ampm_last"] = cur
+        _on_ics_dt_change()
 
     def _on_pick_place_match() -> None:
         sel = st.session_state.get("ics_match_pick")
@@ -572,7 +681,7 @@ def main() -> None:
         st.header("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam")
 
         with st.container(border=True):
-            r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
+            r1_c1, r1_c2, r1_c3, r1_c4 = st.columns([1.0, 0.85, 1.35, 1.35])
             name = r1_c1.text_input("பெயர்", key="ics_name", placeholder="பெயர்")
             dob = r1_c2.text_input(
                 "தேதி (D/M/YYYY)",
@@ -580,12 +689,30 @@ def main() -> None:
                 placeholder="7/12/2026",
                 on_change=_on_ics_dt_change,
             )
-            tob = r1_c3.text_input(
-                "நேரம் (HH:MM:SS)",
+            tob_col, ampm_col = r1_c3.columns([1.35, 1.0])
+            tob = tob_col.text_input(
+                "நேரம் (hh:mm:ss)",
                 key="ics_tob",
-                placeholder="10:50:00",
-                on_change=_on_ics_dt_change,
+                placeholder="06:30:00",
+                on_change=_on_ics_tob_change,
             )
+            with ampm_col:
+                if hasattr(st, "segmented_control"):
+                    st.segmented_control(
+                        "AM / PM",
+                        options=["AM", "PM"],
+                        selection_mode="single",
+                        key="ics_ampm",
+                        on_change=_on_ics_ampm_change,
+                    )
+                else:
+                    st.radio(
+                        "AM / PM",
+                        options=["AM", "PM"],
+                        horizontal=True,
+                        key="ics_ampm",
+                        on_change=_on_ics_ampm_change,
+                    )
 
             place_text = st.session_state.get("ics_place", format_place_label(PLACES_CATALOG[0]))
             try:
@@ -666,7 +793,7 @@ def main() -> None:
 
         if submitted:
             try:
-                clean_dob, clean_tob = _normalize_dob_tob(dob, tob)
+                clean_dob, clean_tob = _normalize_dob_tob(dob, tob, _active_ampm())
                 from datetime import datetime as _dt
 
                 _dt.fromisoformat(f"{clean_dob}T{clean_tob}")
@@ -725,7 +852,7 @@ def main() -> None:
             )
             st.caption(
                 f"📍 {place_disp} ({format_ics_coord(active_birth.latitude, True)} / {format_ics_coord(active_birth.longitude, False)}) | "
-                f"📅 {_format_dob_dmy(active_birth.date_of_birth)} ⏰ {active_birth.time_of_birth} | "
+                f"📅 {_format_dob_dmy(active_birth.date_of_birth)} ⏰ {_format_birth_time_12h_str(active_birth.time_of_birth)} | "
                 f"பொதுநேரம் {format_ics_offset(active_birth.utc_offset_hours)} | நேரத்திருத்தம் {format_ics_offset(active_birth.dst_hours)}"
             )
 
