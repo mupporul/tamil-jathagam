@@ -647,7 +647,6 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
     def test_app_ui_restricted_to_create_new_jathagam_only(self) -> None:
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("Narasimmar Panjangam", app_src)
-        self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
         self.assertIn("st.button(\"ஜாதகம்\"", app_src)
         self.assertIn("st_searchbox", app_src)
         self.assertIn("_warm_places_index", app_src)
@@ -655,8 +654,11 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
             self.assertIn(lbl, app_src)
         self.assertIn("selected_idx = 0", app_src)
         self.assertIn("render_patrika_screenshot_component_html", app_src)
+        self.assertIn("render_dual_patrika_screenshot_button_html", app_src)
         self.assertIn("_render_patrika_with_screenshot_capture", app_src)
         for excluded in (
+            "1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam",
+            "திருக்கணிதம் vs வாக்கியம் ஒப்பீடு / Planetary Comparison",
             "தமிழ் ஜாதக உருவாக்கி",
             "இரண்டு சுயாதீன வானியல் கணக்கீட்டு முறைகள்",
             "top_nav_",
@@ -684,6 +686,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
     def test_patrika_screenshot_component_html_and_shared_data(self) -> None:
         from charts.patrika_view import (
             build_patrika_data,
+            render_dual_patrika_screenshot_button_html,
             render_patrika_screenshot_component_html,
         )
 
@@ -710,6 +713,12 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertNotIn("window.alert", comp_v)
         self.assertIn("ResizeObserver", comp_v)
         self.assertIn("overflow-x:auto", comp_v)
+
+        dual_btn = render_dual_patrika_screenshot_button_html(birth, thiru, vakya, lang="ta")
+        self.assertIn("நரசிம்மர் திருக்கணித vs வாக்கியம்", dual_btn)
+        self.assertIn("_narasimmar_thirukanitha_vs_vakya.png", dual_btn)
+        self.assertIn("drawDualFallbackPngBlob", dual_btn)
+        self.assertNotIn("</script><script>alert(1)</script>", dual_btn)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
         from charts.patrika_view import build_patrika_data

@@ -13,6 +13,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from charts.patrika_view import (
+    render_dual_patrika_screenshot_button_html,
     render_ics_patrika_html,
     render_patrika_screenshot_component_html,
 )
@@ -176,6 +177,16 @@ def _render_dual_patrika_section(
     lang: str,
     key_prefix: str,
 ) -> None:
+    try:
+        import streamlit.components.v1 as components_v1  # type: ignore
+
+        dual_btn_html = render_dual_patrika_screenshot_button_html(
+            birth, thiru_chart, vakya_chart, lang=lang
+        )
+        components_v1.html(dual_btn_html, height=54, scrolling=False)
+    except Exception:
+        pass
+
     layout_mode = st.radio(
         "காட்சி அமைப்பு / Patrika Layout" if lang == "ta" else "Patrika Layout",
         options=["side_by_side", "stacked"],
@@ -686,8 +697,6 @@ def main() -> None:
             st.session_state["ics_place_hits"] = []
 
     if selected_idx == 0:
-        st.header("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam")
-
         with st.container(border=True):
             r1_c1, r1_c2, r1_c3, r1_c4 = st.columns([1.0, 0.85, 1.35, 1.35])
             name = r1_c1.text_input("பெயர்", key="ics_name", placeholder="பெயர்")
@@ -869,23 +878,6 @@ def main() -> None:
             )
 
             _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")
-
-            st.markdown("### திருக்கணிதம் vs வாக்கியம் ஒப்பீடு / Planetary Comparison")
-            diff_rows = compare_charts(thiru_chart, vakya_chart)
-            st.dataframe(
-                [
-                    {
-                        "விவரம் / Field": f"{r.label_ta} ({r.label_en})",
-                        "திருக்கணிதம் (Thirukanitha)": r.thirukanitha_val,
-                        "வாக்கியம் (Vakya)": r.vakya_val,
-                        "வித்தியாசம் (Delta)": r.delta_deg_str,
-                        "வேறுபாடு": ("⚠️ " + r.highlight_note) if r.has_difference and r.highlight_note else ("Differs" if r.has_difference else "Same"),
-                    }
-                    for r in diff_rows
-                ],
-                use_container_width=True,
-                hide_index=True,
-            )
 
     elif selected_idx == 1 and thiru_chart:
         _render_single_chart_page(st, active_birth, thiru_chart, lang)

@@ -945,3 +945,370 @@ def render_patrika_screenshot_component_html(
   </script>
 </body>
 </html>"""
+
+
+def render_dual_patrika_screenshot_button_html(
+    birth: BirthDetails,
+    thiru_chart: ChartResult,
+    vakya_chart: ChartResult,
+    lang: str = "ta",
+) -> str:
+    """
+    Render a compact standalone button component ('நரசிம்மர் திருக்கணித vs வாக்கியம்')
+    that exports both Thirukanitha and Vakya Patrikas side-by-side into a single PNG.
+    """
+    t_pdata = build_patrika_data(birth, thiru_chart)
+    v_pdata = build_patrika_data(birth, vakya_chart)
+    t_b_txt, t_b_bg, t_b_br, t_b_fg = _banner_meta(thiru_chart, lang)
+    v_b_txt, v_b_bg, v_b_br, v_b_fg = _banner_meta(vakya_chart, lang)
+    t_html = render_ics_patrika_html(birth, thiru_chart, compact=True)
+    v_html = render_ics_patrika_html(birth, vakya_chart, compact=True)
+
+    safe_slug = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in (birth.name or "").strip()).strip("_") or "jathagam"
+    file_name = f"{safe_slug}_narasimmar_thirukanitha_vs_vakya.png"
+    btn_label = "📸 நரசிம்மர் திருக்கணித vs வாக்கியம்"
+    busy_label = "⏳ Capturing side-by-side PNG..." if lang == "en" else "⏳ இரு பத்ரிகாக்களும் PNG-ஆக எடுக்கப்படுகின்றன..."
+
+    payload_json = json.dumps(
+        {
+            "birthName": birth.name,
+            "fileName": file_name,
+            "btnLabel": btn_label,
+            "busyLabel": busy_label,
+            "thiru": {
+                "pdata": t_pdata,
+                "bannerText": t_b_txt,
+                "bannerBg": t_b_bg,
+                "bannerBorder": t_b_br,
+                "bannerFg": t_b_fg,
+                "patrikaHtml": t_html,
+            },
+            "vakya": {
+                "pdata": v_pdata,
+                "bannerText": v_b_txt,
+                "bannerBg": v_b_bg,
+                "bannerBorder": v_b_br,
+                "bannerFg": v_b_fg,
+                "patrikaHtml": v_html,
+            },
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    return f"""<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0;
+    padding: 2px;
+    background: transparent;
+    font-family: 'Noto Sans Tamil', 'Latha', 'Mukta Malar', 'Segoe UI', system-ui, sans-serif;
+  }}
+  .dual-btn {{
+    width: 100%;
+    background: #7c2d12;
+    color: #ffffff;
+    border: 1.5px solid #7c2d12;
+    border-radius: 7px;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }}
+  .dual-btn:hover:not(:disabled) {{
+    background: #9a3412;
+  }}
+  .dual-btn:disabled {{
+    opacity: 0.7;
+    cursor: wait;
+  }}
+</style>
+</head>
+<body>
+  <button id="dualShotBtn" type="button" class="dual-btn">{_esc(btn_label)}</button>
+  <script>
+    const DUAL_PAYLOAD = {payload_json};
+
+    function bannerDiv(card) {{
+      return '<div style="background:' + card.bannerBg + '; border:1px solid ' + card.bannerBorder + '; color:' + card.bannerFg + '; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:10px; line-height:1.45;">' +
+        String(card.bannerText || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;") +
+        '</div>';
+    }}
+
+    async function captureDualDomPng() {{
+      const host = document.createElement("div");
+      host.style.position = "fixed";
+      host.style.left = "-9999px";
+      host.style.top = "0";
+      host.style.width = "1460px";
+      host.style.background = "#ffffff";
+      host.style.padding = "18px";
+      host.style.boxSizing = "border-box";
+      host.style.fontFamily = "'Noto Sans Tamil','Latha',system-ui,sans-serif";
+      host.innerHTML =
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start;">' +
+          '<div>' + bannerDiv(DUAL_PAYLOAD.thiru) + DUAL_PAYLOAD.thiru.patrikaHtml + '</div>' +
+          '<div>' + bannerDiv(DUAL_PAYLOAD.vakya) + DUAL_PAYLOAD.vakya.patrikaHtml + '</div>' +
+        '</div>';
+      document.body.appendChild(host);
+      try {{
+        const rect = host.getBoundingClientRect();
+        const w = Math.max(1460, Math.ceil(rect.width));
+        const h = Math.max(700, Math.ceil(rect.height));
+        const xhtml = new XMLSerializer().serializeToString(host);
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+          '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + xhtml + '</div></foreignObject></svg>';
+        const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        const img = await new Promise((resolve, reject) => {{
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("svg_load_error"));
+          im.src = svgUrl;
+        }});
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        return await new Promise((resolve, reject) => {{
+          try {{
+            canvas.toBlob((blob) => {{
+              if (blob && blob.size > 2500) resolve(blob);
+              else reject(new Error("empty_blob"));
+            }}, "image/png");
+          }} catch (err) {{
+            reject(err);
+          }}
+        }});
+      }} finally {{
+        host.remove();
+      }}
+    }}
+
+    function drawSingleCardOnCtx(ctx, ox, cardW, cardH, card, birthName) {{
+      const pd = card.pdata;
+      const ff = "'Noto Sans Tamil','Latha',system-ui,sans-serif";
+      const midX = ox + cardW / 2;
+
+      ctx.fillStyle = card.bannerBg;
+      ctx.strokeStyle = card.bannerBorder;
+      ctx.lineWidth = 2;
+      ctx.fillRect(ox + 20, 24, cardW - 40, 54);
+      ctx.strokeRect(ox + 20, 24, cardW - 40, 54);
+      ctx.textAlign = "left";
+      ctx.fillStyle = card.bannerFg;
+      ctx.font = "bold 17px " + ff;
+      ctx.fillText(String(card.bannerText || "").slice(0, 95), ox + 36, 57);
+
+      const cx = ox + 20, cy = 94, cw = cardW - 40, ch = cardH - 124;
+      ctx.strokeStyle = "#1b365d";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(cx, cy, cw, ch);
+      ctx.strokeStyle = "#335c9c";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx + 6, cy + 6, cw - 12, ch - 12);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0b7a2a";
+      ctx.font = "bold 25px " + ff;
+      ctx.fillText(pd.sys_title, midX, cy + 44);
+      ctx.fillStyle = "#0d2b6b";
+      ctx.font = "16px " + ff;
+      ctx.fillText(pd.sys_sub + " · " + pd.status_pill, midX, cy + 74);
+      ctx.beginPath();
+      ctx.moveTo(cx + 24, cy + 92);
+      ctx.lineTo(cx + cw - 24, cy + 92);
+      ctx.strokeStyle = "#0d2b6b";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const dispName = String(pd.display_name || birthName || "").trim();
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#0b7a2a";
+      ctx.font = "bold 20px " + ff;
+      if (dispName) {{
+        ctx.fillText(dispName, cx + 26, cy + 124);
+      }}
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0d2b6b";
+      ctx.font = "13.5px " + ff;
+      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", cx + cw - 26, cy + 124);
+
+      ctx.textAlign = "left";
+      let my = cy + 168;
+      for (let i = 0; i < pd.left_pairs.length; i++) {{
+        const [lk, lv] = pd.left_pairs[i];
+        const [rk, rv] = pd.right_pairs[i];
+        ctx.fillStyle = "#111827";
+        ctx.font = "16px " + ff;
+        ctx.fillText(lk, cx + 26, my);
+        ctx.fillText(":", cx + 190, my);
+        ctx.fillText(rk, midX + 12, my);
+        ctx.fillText(":", midX + 178, my);
+        ctx.fillStyle = "#0b3d91";
+        ctx.font = "bold 16px " + ff;
+        ctx.fillText(String(lv).slice(0, 26), cx + 206, my);
+        ctx.fillText(String(rv).slice(0, 28), midX + 194, my);
+        my += 27;
+      }}
+
+      my += 14;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0b3d91";
+      ctx.font = "bold 19px " + ff;
+      ctx.fillText("துல்லியமான கிரக நிலைகள் (" + (pd.is_thiru ? "திருக்கணிதம்" : "வாக்கிய பஞ்சாங்கம்") + ")", midX, my);
+      my += 16;
+      const tx = cx + 26, tw = cw - 52;
+      const colW = [100, 128, 186, 68, 134, 152, tw - (100 + 128 + 186 + 68 + 134 + 152)];
+      const headers = ["கிரகம்", "பாகை", "நட்சத்திரம்", "பாதம்", "நட்-அதிபதி", "ராசி", "பாகை"];
+      const rowH = 31;
+      const th = (1 + pd.planet_rows.length) * rowH;
+
+      ctx.fillStyle = "#f6fbf6";
+      ctx.fillRect(tx, my, tw, rowH);
+      ctx.strokeStyle = "#1f7a38";
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(tx, my, tw, th);
+      ctx.beginPath();
+      ctx.moveTo(tx, my + rowH);
+      ctx.lineTo(tx + tw, my + rowH);
+      ctx.stroke();
+
+      let vx = tx;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#b22222";
+      ctx.font = "bold 15.5px " + ff;
+      for (let i = 0; i < headers.length; i++) {{
+        ctx.fillText(headers[i], vx + 8, my + 21);
+        vx += colW[i];
+      }}
+
+      let ry = my + rowH;
+      for (const r of pd.planet_rows) {{
+        ctx.strokeStyle = "#e5efe5";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tx, ry + rowH);
+        ctx.lineTo(tx + tw, ry + rowH);
+        ctx.stroke();
+        const vals = [r.abbr, r.deg_360, r.nakshatra_ta, r.pada, r.nak_lord_ta, r.rasi_ta, r.deg_30];
+        vx = tx;
+        ctx.fillStyle = "#0b3d91";
+        for (let i = 0; i < vals.length; i++) {{
+          ctx.font = (i === 0 ? "bold " : "") + "15.5px " + ff;
+          ctx.fillText(String(vals[i]), vx + 8, ry + 21);
+          vx += colW[i];
+        }}
+        ry += rowH;
+      }}
+
+      const cells = [[0,0,11],[0,1,0],[0,2,1],[0,3,2],[1,0,10],[1,3,3],[2,0,9],[2,3,4],[3,0,8],[3,1,7],[3,2,6],[3,3,5]];
+      const gSize = 400;
+      const gTop = ry + 26;
+      function drawGrid(gx, gy, boxes, label) {{
+        const cs = gSize / 4;
+        ctx.fillStyle = "#b89c14";
+        ctx.fillRect(gx - 2, gy - 2, gSize + 4, gSize + 4);
+        for (const [rr, cc, rIdx] of cells) {{
+          const x0 = gx + cc * cs, y0 = gy + rr * cs;
+          ctx.fillStyle = "#fff9c4";
+          ctx.fillRect(x0, y0, cs, cs);
+          ctx.strokeStyle = "#b89c14";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x0, y0, cs, cs);
+          const items = boxes[String(rIdx)] || boxes[rIdx] || [];
+          ctx.fillStyle = "#0b3d91";
+          ctx.font = "bold 16px " + ff;
+          ctx.textAlign = "left";
+          for (let k = 0; k < items.length; k += 2) {{
+            ctx.fillText(items.slice(k, k + 2).join(" "), x0 + 8, y0 + 24 + (k / 2) * 20);
+          }}
+        }}
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(gx + cs, gy + cs, cs * 2, cs * 2);
+        ctx.strokeStyle = "#b89c14";
+        ctx.strokeRect(gx + cs, gy + cs, cs * 2, cs * 2);
+        ctx.fillStyle = "#0b3d91";
+        ctx.font = "bold 22px " + ff;
+        ctx.textAlign = "center";
+        ctx.fillText(label, gx + gSize / 2, gy + gSize / 2 + 8);
+      }}
+      drawGrid(midX - gSize - 26, gTop, pd.rasi_boxes, "ராசி");
+      drawGrid(midX + 26, gTop, pd.navamsa_boxes, "நவாம்சம்");
+
+      let fy = gTop + gSize + 36;
+      ctx.textAlign = "left";
+      const footer = [
+        ["கிரக வக்ர நிலை :", pd.retro_text],
+        ["பாவக மாற்றம் :", pd.bhava_text],
+        ["திசை இருப்பு :", pd.dasa_bal_text],
+        ["நடப்பு திசை புத்தி :", pd.cur_maha_line],
+      ];
+      for (const [lbl, val] of footer) {{
+        ctx.fillStyle = "#111827";
+        ctx.font = "bold 16px " + ff;
+        ctx.fillText(lbl, cx + 26, fy);
+        ctx.fillStyle = "#0b3d91";
+        ctx.fillText(String(val).slice(0, 72), cx + 220, fy);
+        fy += 27;
+      }}
+    }}
+
+    function drawDualFallbackPngBlob() {{
+      const cardW = 1120;
+      const cardH = 1600;
+      const gap = 24;
+      const totalW = cardW * 2 + gap * 3;
+      const canvas = document.createElement("canvas");
+      canvas.width = totalW;
+      canvas.height = cardH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, totalW, cardH);
+
+      drawSingleCardOnCtx(ctx, gap, cardW, cardH, DUAL_PAYLOAD.thiru, DUAL_PAYLOAD.birthName);
+      drawSingleCardOnCtx(ctx, gap * 2 + cardW, cardW, cardH, DUAL_PAYLOAD.vakya, DUAL_PAYLOAD.birthName);
+      return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
+    }}
+
+    document.getElementById("dualShotBtn").addEventListener("click", async () => {{
+      const btn = document.getElementById("dualShotBtn");
+      btn.disabled = true;
+      btn.textContent = DUAL_PAYLOAD.busyLabel;
+      try {{
+        let blob = null;
+        try {{
+          blob = await captureDualDomPng();
+        }} catch (_e) {{
+          blob = null;
+        }}
+        if (!blob) {{
+          blob = await drawDualFallbackPngBlob();
+        }}
+        if (blob) {{
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = DUAL_PAYLOAD.fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }}
+      }} finally {{
+        btn.disabled = false;
+        btn.textContent = DUAL_PAYLOAD.btnLabel;
+      }}
+    }});
+  </script>
+</body>
+</html>"""
