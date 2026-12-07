@@ -512,7 +512,7 @@ def main() -> None:
     import streamlit as st  # type: ignore
 
     st.set_page_config(
-        page_title="தமிழ் ஜாதகம் | திருக்கணிதம் & வாக்கிய பஞ்சாங்கம்",
+        page_title="Narasimmar Panjangam",
         layout="wide",
     )
 
@@ -562,16 +562,7 @@ def main() -> None:
             else "🔒 Zero-Storage Mode: Client birth details are processed in memory only and never saved to disk or database."
         )
 
-    st.title(
-        "தமிழ் ஜாதக உருவாக்கி — திருக்கணிதம் & வாக்கிய பஞ்சாங்கம்"
-        if lang == "ta"
-        else "Tamil Jathagam Generator — Thirukanitha & Vakya Panchangam"
-    )
-    st.caption(
-        "இரண்டு சுயாதீன வானியல் கணக்கீட்டு முறைகள் — தரவு கலப்பில்லாத ஒப்பீடு"
-        if lang == "ta"
-        else "Two strictly independent calculation engines with transparent verification and zero client data retention"
-    )
+    st.title("Narasimmar Panjangam")
 
     selected_idx = 0
 

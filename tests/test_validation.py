@@ -646,6 +646,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
 
     def test_app_ui_restricted_to_create_new_jathagam_only(self) -> None:
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
+        self.assertIn("Narasimmar Panjangam", app_src)
         self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
         self.assertIn("st.button(\"ஜாதகம்\"", app_src)
         self.assertIn("st_searchbox", app_src)
@@ -656,6 +657,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("render_patrika_screenshot_component_html", app_src)
         self.assertIn("_render_patrika_with_screenshot_capture", app_src)
         for excluded in (
+            "தமிழ் ஜாதக உருவாக்கி",
+            "இரண்டு சுயாதீன வானியல் கணக்கீட்டு முறைகள்",
             "top_nav_",
             "பட்டியல் / Main Menu",
             "Explore Detailed Sections",
