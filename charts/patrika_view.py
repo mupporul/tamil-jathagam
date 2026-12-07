@@ -680,19 +680,65 @@ def render_patrika_screenshot_component_html(
       }} catch (_e) {{}}
     }}
 
-    async function captureDomPng(el) {{
+    function canvasHasVisibleInk(ctx, w, h) {{
+      try {{
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let nonWhite = 0;
+        const step = Math.max(4, Math.floor((w * h) / 4500)) * 4;
+        for (let i = 0; i < data.length; i += step) {{
+          if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {{
+            nonWhite += 1;
+            if (nonWhite >= 25) return true;
+          }}
+        }}
+        return false;
+      }} catch (_e) {{
+        return false;
+      }}
+    }}
+
+    async function captureDomToCanvas(el, targetWidth) {{
+      if (document.fonts && document.fonts.ready) {{
+        try {{ await document.fonts.ready; }} catch (_e) {{}}
+      }}
       const rect = el.getBoundingClientRect();
-      const w = Math.max(640, Math.ceil(rect.width));
-      const h = Math.max(420, Math.ceil(rect.height));
+      const w = Math.max(targetWidth || 680, Math.ceil(rect.width));
+      const stage = document.createElement("div");
+      stage.style.position = "fixed";
+      stage.style.left = "-9999px";
+      stage.style.top = "0";
+      stage.style.width = w + "px";
+      stage.style.pointerEvents = "none";
+      stage.style.zIndex = "-1";
       const clone = el.cloneNode(true);
+      clone.style.position = "static";
+      clone.style.left = "0";
+      clone.style.top = "0";
+      clone.style.right = "auto";
+      clone.style.bottom = "auto";
+      clone.style.margin = "0";
+      clone.style.transform = "none";
       clone.style.width = w + "px";
+      clone.style.height = "auto";
+      clone.style.maxHeight = "none";
+      clone.style.overflow = "visible";
       clone.style.background = "#ffffff";
-      clone.style.padding = "8px";
+      clone.style.padding = "10px";
       clone.style.boxSizing = "border-box";
-      clone.style.fontFamily = "'Noto Sans Tamil','Latha',system-ui,sans-serif";
-      const xhtml = new XMLSerializer().serializeToString(clone);
+      clone.style.fontFamily = "'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',system-ui,sans-serif";
+      stage.appendChild(clone);
+      document.body.appendChild(stage);
+      let h = 420;
+      let xhtml = "";
+      try {{
+        const cRect = clone.getBoundingClientRect();
+        h = Math.max(420, Math.ceil(Math.max(clone.scrollHeight, cRect.height)) + 4);
+        xhtml = new XMLSerializer().serializeToString(clone);
+      }} finally {{
+        stage.remove();
+      }}
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
-        '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + xhtml + '</div></foreignObject></svg>';
+        '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '"><div xmlns="http://www.w3.org/1999/xhtml">' + xhtml + '</div></foreignObject></svg>';
       const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       const img = await new Promise((resolve, reject) => {{
         const im = new Image();
@@ -700,6 +746,9 @@ def render_patrika_screenshot_component_html(
         im.onerror = () => reject(new Error("svg_load_error"));
         im.src = svgUrl;
       }});
+      if (typeof img.decode === "function") {{
+        try {{ await img.decode(); }} catch (_e) {{}}
+      }}
       const scale = 2;
       const canvas = document.createElement("canvas");
       canvas.width = w * scale;
@@ -709,6 +758,14 @@ def render_patrika_screenshot_component_html(
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.scale(scale, scale);
       ctx.drawImage(img, 0, 0);
+      if (!canvasHasVisibleInk(ctx, canvas.width, canvas.height)) {{
+        throw new Error("blank_svg_canvas");
+      }}
+      return canvas;
+    }}
+
+    async function captureDomPng(el) {{
+      const canvas = await captureDomToCanvas(el, 680);
       return await new Promise((resolve, reject) => {{
         try {{
           canvas.toBlob((blob) => {{
@@ -1040,58 +1097,136 @@ def render_dual_patrika_screenshot_button_html(
         '</div>';
     }}
 
-    async function captureDualDomPng() {{
-      const host = document.createElement("div");
-      host.style.position = "fixed";
-      host.style.left = "-9999px";
-      host.style.top = "0";
-      host.style.width = "1460px";
-      host.style.background = "#ffffff";
-      host.style.padding = "18px";
-      host.style.boxSizing = "border-box";
-      host.style.fontFamily = "'Noto Sans Tamil','Latha',system-ui,sans-serif";
-      host.innerHTML =
-        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start;">' +
-          '<div>' + bannerDiv(DUAL_PAYLOAD.thiru) + DUAL_PAYLOAD.thiru.patrikaHtml + '</div>' +
-          '<div>' + bannerDiv(DUAL_PAYLOAD.vakya) + DUAL_PAYLOAD.vakya.patrikaHtml + '</div>' +
-        '</div>';
-      document.body.appendChild(host);
+    function canvasHasVisibleInk(ctx, w, h) {{
       try {{
-        const rect = host.getBoundingClientRect();
-        const w = Math.max(1460, Math.ceil(rect.width));
-        const h = Math.max(700, Math.ceil(rect.height));
-        const xhtml = new XMLSerializer().serializeToString(host);
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
-          '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + xhtml + '</div></foreignObject></svg>';
-        const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-        const img = await new Promise((resolve, reject) => {{
-          const im = new Image();
-          im.onload = () => resolve(im);
-          im.onerror = () => reject(new Error("svg_load_error"));
-          im.src = svgUrl;
-        }});
-        const scale = 2;
-        const canvas = document.createElement("canvas");
-        canvas.width = w * scale;
-        canvas.height = h * scale;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.scale(scale, scale);
-        ctx.drawImage(img, 0, 0);
-        return await new Promise((resolve, reject) => {{
-          try {{
-            canvas.toBlob((blob) => {{
-              if (blob && blob.size > 2500) resolve(blob);
-              else reject(new Error("empty_blob"));
-            }}, "image/png");
-          }} catch (err) {{
-            reject(err);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let nonWhite = 0;
+        const step = Math.max(4, Math.floor((w * h) / 4500)) * 4;
+        for (let i = 0; i < data.length; i += step) {{
+          if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {{
+            nonWhite += 1;
+            if (nonWhite >= 25) return true;
           }}
-        }});
-      }} finally {{
-        host.remove();
+        }}
+        return false;
+      }} catch (_e) {{
+        return false;
       }}
+    }}
+
+    async function captureSingleCardDomCanvas(card) {{
+      if (document.fonts && document.fonts.ready) {{
+        try {{ await document.fonts.ready; }} catch (_e) {{}}
+      }}
+      const w = 700;
+      const stage = document.createElement("div");
+      stage.style.position = "fixed";
+      stage.style.left = "-9999px";
+      stage.style.top = "0";
+      stage.style.width = w + "px";
+      stage.style.pointerEvents = "none";
+      stage.style.zIndex = "-1";
+      const box = document.createElement("div");
+      box.style.position = "static";
+      box.style.left = "0";
+      box.style.top = "0";
+      box.style.margin = "0";
+      box.style.width = w + "px";
+      box.style.height = "auto";
+      box.style.background = "#ffffff";
+      box.style.padding = "10px";
+      box.style.boxSizing = "border-box";
+      box.style.fontFamily = "'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',system-ui,sans-serif";
+      box.innerHTML = bannerDiv(card) + card.patrikaHtml;
+      stage.appendChild(box);
+      document.body.appendChild(stage);
+      let h = 500;
+      let xhtml = "";
+      try {{
+        const rect = box.getBoundingClientRect();
+        h = Math.max(500, Math.ceil(Math.max(box.scrollHeight, rect.height)) + 4);
+        xhtml = new XMLSerializer().serializeToString(box);
+      }} finally {{
+        stage.remove();
+      }}
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+        '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '"><div xmlns="http://www.w3.org/1999/xhtml">' + xhtml + '</div></foreignObject></svg>';
+      const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      const img = await new Promise((resolve, reject) => {{
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("svg_load_error"));
+        im.src = svgUrl;
+      }});
+      if (typeof img.decode === "function") {{
+        try {{ await img.decode(); }} catch (_e) {{}}
+      }}
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0);
+      if (!canvasHasVisibleInk(ctx, canvas.width, canvas.height)) {{
+        throw new Error("blank_svg_canvas");
+      }}
+      return canvas;
+    }}
+
+    function renderSingleCardFallbackCanvas(card, birthName) {{
+      const cardW = 1120;
+      const cardH = 1600;
+      const canvas = document.createElement("canvas");
+      canvas.width = cardW;
+      canvas.height = cardH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cardW, cardH);
+      drawSingleCardOnCtx(ctx, 0, cardW, cardH, card, birthName);
+      return canvas;
+    }}
+
+    async function captureSingleCardCanvas(card, birthName) {{
+      try {{
+        return await captureSingleCardDomCanvas(card);
+      }} catch (_e) {{
+        return renderSingleCardFallbackCanvas(card, birthName);
+      }}
+    }}
+
+    async function captureDualDomPng() {{
+      const [c1, c2] = await Promise.all([
+        captureSingleCardCanvas(DUAL_PAYLOAD.thiru, DUAL_PAYLOAD.birthName),
+        captureSingleCardCanvas(DUAL_PAYLOAD.vakya, DUAL_PAYLOAD.birthName),
+      ]);
+      const pad = 28;
+      const gap = 28;
+      const outW = pad * 2 + c1.width + gap + c2.width;
+      const outH = pad * 2 + Math.max(c1.height, c2.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(c1, pad, pad);
+      ctx.drawImage(c2, pad + c1.width + gap, pad);
+      if (!canvasHasVisibleInk(ctx, outW, outH)) {{
+        throw new Error("blank_dual_canvas");
+      }}
+      return await new Promise((resolve, reject) => {{
+        try {{
+          canvas.toBlob((blob) => {{
+            if (blob && blob.size > 2500) resolve(blob);
+            else reject(new Error("empty_blob"));
+          }}, "image/png");
+        }} catch (err) {{
+          reject(err);
+        }}
+      }});
     }}
 
     function drawSingleCardOnCtx(ctx, ox, cardW, cardH, card, birthName) {{

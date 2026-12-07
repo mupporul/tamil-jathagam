@@ -713,11 +713,16 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertNotIn("window.alert", comp_v)
         self.assertIn("ResizeObserver", comp_v)
         self.assertIn("overflow-x:auto", comp_v)
+        self.assertIn("canvasHasVisibleInk", comp_v)
+        self.assertIn('clone.style.position = "static"', comp_v)
 
         dual_btn = render_dual_patrika_screenshot_button_html(birth, thiru, vakya, lang="ta")
         self.assertIn("நரசிம்மர் திருக்கணித vs வாக்கியம்", dual_btn)
         self.assertIn("_narasimmar_thirukanitha_vs_vakya.png", dual_btn)
         self.assertIn("drawDualFallbackPngBlob", dual_btn)
+        self.assertIn("canvasHasVisibleInk", dual_btn)
+        self.assertIn("captureSingleCardCanvas", dual_btn)
+        self.assertIn('box.style.position = "static"', dual_btn)
         self.assertNotIn("</script><script>alert(1)</script>", dual_btn)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
