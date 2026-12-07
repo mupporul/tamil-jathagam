@@ -646,10 +646,10 @@ def render_patrika_screenshot_component_html(
   <div class="dl-bar">
     <button id="shotBtn" type="button" class="dl-btn">{_esc(btn_label)}</button>
   </div>
+  <div id="statusBanner" style="background:{b_bg}; border:1px solid {b_border}; color:{b_fg}; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:10px; line-height:1.45;">
+    {_esc(banner_txt)}
+  </div>
   <div id="captureRoot" class="capture-wrap">
-    <div style="background:{b_bg}; border:1px solid {b_border}; color:{b_fg}; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:10px; line-height:1.45;">
-      {_esc(banner_txt)}
-    </div>
     {patrika_html}
   </div>
   <script>
@@ -659,8 +659,9 @@ def render_patrika_screenshot_component_html(
       try {{
         if (!window.frameElement) return;
         const bar = document.querySelector(".dl-bar");
+        const banner = document.getElementById("statusBanner");
         const cap = document.getElementById("captureRoot");
-        const contentH = (bar ? bar.offsetHeight + 10 : 44) + (cap ? cap.scrollHeight : document.body.scrollHeight);
+        const contentH = (bar ? bar.offsetHeight + 10 : 44) + (banner ? banner.offsetHeight + 12 : 0) + (cap ? cap.scrollHeight : document.body.scrollHeight);
         const rootH = Math.ceil(contentH) + 18;
         const fr = window.frameElement;
         fr.height = String(rootH);
@@ -781,7 +782,7 @@ def render_patrika_screenshot_component_html(
     function drawFallbackPngBlob() {{
       const pd = PAYLOAD.pdata;
       const w = 1120;
-      const h = 1600;
+      const h = 1530;
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
@@ -791,16 +792,7 @@ def render_patrika_screenshot_component_html(
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = PAYLOAD.bannerBg;
-      ctx.strokeStyle = PAYLOAD.bannerBorder;
-      ctx.lineWidth = 2;
-      ctx.fillRect(32, 24, w - 64, 54);
-      ctx.strokeRect(32, 24, w - 64, 54);
-      ctx.fillStyle = PAYLOAD.bannerFg;
-      ctx.font = "bold 17px " + ff;
-      ctx.fillText(String(PAYLOAD.bannerText || "").slice(0, 95), 48, 57);
-
-      const cx = 32, cy = 94, cw = w - 64, ch = h - 124;
+      const cx = 32, cy = 24, cw = w - 64, ch = h - 48;
       ctx.strokeStyle = "#1b365d";
       ctx.lineWidth = 4;
       ctx.strokeRect(cx, cy, cw, ch);
@@ -1137,7 +1129,7 @@ def render_dual_patrika_screenshot_button_html(
       box.style.padding = "10px";
       box.style.boxSizing = "border-box";
       box.style.fontFamily = "'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',system-ui,sans-serif";
-      box.innerHTML = bannerDiv(card) + card.patrikaHtml;
+      box.innerHTML = card.patrikaHtml;
       stage.appendChild(box);
       document.body.appendChild(stage);
       let h = 500;
@@ -1178,7 +1170,7 @@ def render_dual_patrika_screenshot_button_html(
 
     function renderSingleCardFallbackCanvas(card, birthName) {{
       const cardW = 1120;
-      const cardH = 1600;
+      const cardH = 1530;
       const canvas = document.createElement("canvas");
       canvas.width = cardW;
       canvas.height = cardH;
@@ -1234,17 +1226,7 @@ def render_dual_patrika_screenshot_button_html(
       const ff = "'Noto Sans Tamil','Latha',system-ui,sans-serif";
       const midX = ox + cardW / 2;
 
-      ctx.fillStyle = card.bannerBg;
-      ctx.strokeStyle = card.bannerBorder;
-      ctx.lineWidth = 2;
-      ctx.fillRect(ox + 20, 24, cardW - 40, 54);
-      ctx.strokeRect(ox + 20, 24, cardW - 40, 54);
-      ctx.textAlign = "left";
-      ctx.fillStyle = card.bannerFg;
-      ctx.font = "bold 17px " + ff;
-      ctx.fillText(String(card.bannerText || "").slice(0, 95), ox + 36, 57);
-
-      const cx = ox + 20, cy = 94, cw = cardW - 40, ch = cardH - 124;
+      const cx = ox + 20, cy = 24, cw = cardW - 40, ch = cardH - 48;
       ctx.strokeStyle = "#1b365d";
       ctx.lineWidth = 4;
       ctx.strokeRect(cx, cy, cw, ch);
@@ -1400,7 +1382,7 @@ def render_dual_patrika_screenshot_button_html(
 
     function drawDualFallbackPngBlob() {{
       const cardW = 1120;
-      const cardH = 1600;
+      const cardH = 1530;
       const gap = 24;
       const totalW = cardW * 2 + gap * 3;
       const canvas = document.createElement("canvas");

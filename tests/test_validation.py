@@ -715,6 +715,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("overflow-x:auto", comp_v)
         self.assertIn("canvasHasVisibleInk", comp_v)
         self.assertIn('clone.style.position = "static"', comp_v)
+        self.assertIn('<div id="statusBanner"', comp_v)
+        self.assertLess(comp_v.index('id="statusBanner"'), comp_v.index('id="captureRoot"'))
 
         dual_btn = render_dual_patrika_screenshot_button_html(birth, thiru, vakya, lang="ta")
         self.assertIn("நரசிம்மர் திருக்கணித vs வாக்கியம்", dual_btn)
@@ -723,6 +725,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("canvasHasVisibleInk", dual_btn)
         self.assertIn("captureSingleCardCanvas", dual_btn)
         self.assertIn('box.style.position = "static"', dual_btn)
+        self.assertIn("box.innerHTML = card.patrikaHtml;", dual_btn)
+        self.assertNotIn("box.innerHTML = bannerDiv", dual_btn)
         self.assertNotIn("</script><script>alert(1)</script>", dual_btn)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
