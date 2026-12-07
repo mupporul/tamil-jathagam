@@ -23,6 +23,7 @@ from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
 from geo.places import (
     PLACES_CATALOG,
+    PlaceRecord,
     compute_timezone_offsets,
     find_place,
     format_ics_coord,
@@ -394,6 +395,41 @@ def _format_dob_dmy(dob_iso: str) -> str:
     return dob_iso
 
 
+def _warm_places_index(st) -> None:
+    @st.cache_resource(show_spinner="இடங்கள் தரவுத்தளம் தயாராகிறது... / Loading global places index...")
+    def _extract_once() -> str:
+        from geo.places import _ensure_places_db_path
+
+        p = _ensure_places_db_path()
+        return str(p) if p else ""
+
+    _extract_once()
+
+
+def _search_places_for_box(query: str) -> list[tuple[str, dict]]:
+    q = str(query or "").strip()
+    if len(q) < 3:
+        return []
+    hits = search_places(q, limit=12)
+    return [
+        (
+            f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
+            {
+                "place": format_place_label(p),
+                "country": p.country,
+                "state": p.state,
+                "district": p.district,
+                "birthplace": p.birthplace,
+                "latitude": p.latitude,
+                "longitude": p.longitude,
+                "timezone_name": p.timezone_name,
+                "std_offset_hours": p.std_offset_hours,
+            },
+        )
+        for p in hits
+    ]
+
+
 def main() -> None:
     import streamlit as st  # type: ignore
 
@@ -401,6 +437,8 @@ def main() -> None:
         page_title="தமிழ் ஜாதகம் | திருக்கணிதம் & வாக்கிய பஞ்சாங்கம்",
         layout="wide",
     )
+
+    _warm_places_index(st)
 
     st.markdown(
         "<style>.main { background-color: #FCF9F2; } h1, h2, h3 { color: #7C2D12; }</style>",
@@ -548,22 +586,75 @@ def main() -> None:
                 placeholder="10:50:00",
                 on_change=_on_ics_dt_change,
             )
-            place_text = r1_c4.text_input(
-                "இடம்",
-                key="ics_place",
-                placeholder="Type any town/city worldwide (e.g. Lalgudi, Toronto)",
-                on_change=_on_ics_place_change,
-            )
 
-            hits = st.session_state.get("ics_place_hits") or []
-            if len(hits) > 1 and "," not in place_text:
-                st.selectbox(
-                    "பொருந்தும் இடங்கள் / Matching Places",
-                    options=hits,
-                    format_func=lambda p: f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
-                    key="ics_match_pick",
-                    on_change=_on_pick_place_match,
+            place_text = st.session_state.get("ics_place", format_place_label(PLACES_CATALOG[0]))
+            try:
+                from streamlit_searchbox import st_searchbox  # type: ignore
+
+                default_opts = [
+                    (
+                        f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
+                        {
+                            "place": format_place_label(p),
+                            "country": p.country,
+                            "state": p.state,
+                            "district": p.district,
+                            "birthplace": p.birthplace,
+                            "latitude": p.latitude,
+                            "longitude": p.longitude,
+                            "timezone_name": p.timezone_name,
+                            "std_offset_hours": p.std_offset_hours,
+                        },
+                    )
+                    for p in PLACES_CATALOG[:8]
+                ]
+                with r1_c4:
+                    picked_dict = st_searchbox(
+                        _search_places_for_box,
+                        label="இடம்",
+                        placeholder="Type 3+ chars (e.g. Tirunelveli, Toronto)",
+                        default_searchterm=place_text,
+                        default_options=default_opts,
+                        debounce=200,
+                        key="ics_place_searchbox",
+                    )
+                if isinstance(picked_dict, dict):
+                    if picked_dict != st.session_state.get("ics_last_picked_place"):
+                        st.session_state["ics_last_picked_place"] = picked_dict
+                        st.session_state["ics_place"] = str(picked_dict.get("place") or place_text)
+                        _apply_place_record(
+                            PlaceRecord(
+                                country=str(picked_dict.get("country") or ""),
+                                state=str(picked_dict.get("state") or ""),
+                                district=str(picked_dict.get("district") or ""),
+                                birthplace=str(picked_dict.get("birthplace") or "Chennai"),
+                                latitude=float(picked_dict.get("latitude", 13.0827)),
+                                longitude=float(picked_dict.get("longitude", 80.2707)),
+                                timezone_name=str(picked_dict.get("timezone_name") or ""),
+                                std_offset_hours=float(picked_dict.get("std_offset_hours", 5.5)),
+                            )
+                        )
+                    place_text = st.session_state.get("ics_place", place_text)
+                else:
+                    sb_state = st.session_state.get("ics_place_searchbox")
+                    if isinstance(sb_state, dict) and sb_state.get("search"):
+                        place_text = str(sb_state["search"]).strip() or place_text
+            except ImportError:
+                place_text = r1_c4.text_input(
+                    "இடம்",
+                    key="ics_place",
+                    placeholder="Type 3+ chars (e.g. Tirunelveli, Toronto)",
+                    on_change=_on_ics_place_change,
                 )
+                hits = st.session_state.get("ics_place_hits") or []
+                if len(hits) > 1 and "," not in place_text:
+                    st.selectbox(
+                        "பொருந்தும் இடங்கள் / Matching Places",
+                        options=hits,
+                        format_func=lambda p: f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
+                        key="ics_match_pick",
+                        on_change=_on_pick_place_match,
+                    )
 
             r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
             lat_str = r2_c1.text_input("அட்சாம்சம்", key="ics_lat", placeholder="43.42.N")

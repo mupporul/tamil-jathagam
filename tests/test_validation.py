@@ -628,6 +628,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
         self.assertIn("st.button(\"ஜாதகம்\"", app_src)
+        self.assertIn("st_searchbox", app_src)
+        self.assertIn("_warm_places_index", app_src)
         for lbl in ("பெயர்", "தேதி (D/M/YYYY)", "நேரம் (HH:MM:SS)", "இடம்", "அட்சாம்சம்", "தீர்க்காம்சம்", "பொதுநேரம்", "நேரத்திருத்தம்"):
             self.assertIn(lbl, app_src)
         self.assertIn("selected_idx = 0", app_src)
@@ -645,6 +647,12 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
             "மாவட்டம் / District",
         ):
             self.assertNotIn(excluded, app_src)
+
+        from app import _search_places_for_box
+
+        self.assertEqual(_search_places_for_box("Ti"), [])
+        tirun_hits = _search_places_for_box("Tirun")
+        self.assertTrue(any("Tirunelveli" in lbl and val["country"] == "India" for lbl, val in tirun_hits))
 
     def test_patrika_screenshot_component_html_and_shared_data(self) -> None:
         from charts.patrika_view import (
