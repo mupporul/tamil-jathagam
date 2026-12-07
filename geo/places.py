@@ -46,6 +46,7 @@ PLACES_CATALOG: List[PlaceRecord] = [
     PlaceRecord("United Kingdom", "England", "Greater London", "London", 51.5072, -0.1276, "Europe/London", 0.0),
     PlaceRecord("United States", "New York", "New York", "New York", 40.7128, -74.0060, "America/New_York", -5.0),
     PlaceRecord("United States", "California", "Santa Clara", "San Jose", 37.3382, -121.8863, "America/Los_Angeles", -8.0),
+    PlaceRecord("Canada", "Ontario", "Toronto", "Toronto", 43.7000, -79.4000, "America/Toronto", -5.0),
 ]
 
 
@@ -71,10 +72,118 @@ def get_places(country: str, state: str, district: str) -> List[PlaceRecord]:
 
 def find_place(birthplace: str) -> Optional[PlaceRecord]:
     needle = birthplace.strip().lower()
+    if "," in needle:
+        parts = [part.strip() for part in needle.split(",", 1)]
+        city_part, country_part = parts[0], parts[1]
+        for p in PLACES_CATALOG:
+            if p.birthplace.lower() == city_part and (
+                not country_part or p.country.lower() == country_part
+            ):
+                return p
+        needle = city_part
     for p in PLACES_CATALOG:
         if p.birthplace.lower() == needle:
             return p
     return None
+
+
+def format_place_label(place: PlaceRecord) -> str:
+    return f"{place.birthplace} , {place.country}" if place.country else place.birthplace
+
+
+def parse_place_text(raw: str) -> Tuple[str, str]:
+    text = str(raw or "").strip()
+    if not text:
+        return "", ""
+    if "," in text:
+        city, country = text.split(",", 1)
+        return city.strip(), country.strip()
+    return text, ""
+
+
+def search_places(query: str, limit: int = 25) -> List[PlaceRecord]:
+    q = str(query or "").strip().lower()
+    if not q:
+        return list(PLACES_CATALOG[:limit])
+    out: List[PlaceRecord] = []
+    for p in PLACES_CATALOG:
+        hay = f"{p.birthplace} {p.district} {p.state} {p.country}".lower()
+        if q in hay:
+            out.append(p)
+            if len(out) >= limit:
+                break
+    return out
+
+
+def format_ics_coord(deg_val: float, is_lat: bool = True) -> str:
+    hemi = ("N" if deg_val >= 0 else "S") if is_lat else ("E" if deg_val >= 0 else "W")
+    abs_val = abs(float(deg_val))
+    d = int(abs_val)
+    m = int(round((abs_val - d) * 60.0))
+    if m == 60:
+        d += 1
+        m = 0
+    return f"{d}.{m}.{hemi}"
+
+
+def parse_ics_coord(raw: object, is_lat: bool = True) -> float:
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    s = str(raw or "").strip().upper()
+    if not s:
+        raise ValueError("Empty coordinate")
+    hemi = None
+    for ch in ("N", "S", "E", "W"):
+        if ch in s:
+            hemi = ch
+            break
+    sign = -1.0 if (hemi in ("S", "W") or s.startswith("-")) else 1.0
+    cleaned = s
+    for ch in ("N", "S", "E", "W", "+", "-", "°", "'", '"', "′", "″"):
+        cleaned = cleaned.replace(ch, " ")
+    tokens = [tok for tok in cleaned.replace(":", ".").replace(" ", ".").split(".") if tok]
+    if not tokens:
+        raise ValueError(f"Invalid coordinate: {raw}")
+    if hemi is None and len(tokens) <= 2 and "." in s and ":" not in s and " " not in s.strip():
+        return float(s)
+    if len(tokens) == 1:
+        return sign * float(tokens[0])
+    deg = float(tokens[0])
+    mins = float(tokens[1]) if len(tokens) > 1 else 0.0
+    secs = float(tokens[2]) if len(tokens) > 2 else 0.0
+    return sign * (deg + mins / 60.0 + secs / 3600.0)
+
+
+def format_ics_offset(hours_val: float) -> str:
+    hemi = "E" if hours_val >= 0 else "W"
+    abs_h = abs(float(hours_val))
+    hh = int(abs_h)
+    mm = int(round((abs_h - hh) * 60.0))
+    if mm == 60:
+        hh += 1
+        mm = 0
+    return f"{hh}.{mm:02d}.{hemi}" if mm else f"{hh}.0.{hemi}"
+
+
+def parse_ics_offset(raw: object) -> float:
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    s = str(raw or "").strip().upper()
+    if not s:
+        return 0.0
+    hemi = "W" if "W" in s else ("E" if "E" in s else None)
+    sign = -1.0 if (hemi == "W" or s.startswith("-")) else 1.0
+    cleaned = s
+    for ch in ("E", "W", "+", "-"):
+        cleaned = cleaned.replace(ch, " ")
+    tokens = [tok for tok in cleaned.replace(":", ".").replace(" ", ".").split(".") if tok]
+    if not tokens:
+        raise ValueError(f"Invalid offset: {raw}")
+    if hemi is None and len(tokens) <= 2 and "." in s and ":" not in s:
+        return float(s)
+    hh = float(tokens[0])
+    mm = float(tokens[1]) if len(tokens) > 1 else 0.0
+    return sign * (hh + mm / 60.0)
 
 
 def compute_timezone_offsets(

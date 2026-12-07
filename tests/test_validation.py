@@ -26,7 +26,16 @@ from engines.vakya import (
     VakyaEngine,
     compute_rasimana_asus_for_latitude,
 )
-from geo.places import compute_timezone_offsets, find_place, get_districts
+from geo.places import (
+    compute_timezone_offsets,
+    find_place,
+    format_ics_coord,
+    format_ics_offset,
+    get_districts,
+    parse_ics_coord,
+    parse_ics_offset,
+    parse_place_text,
+)
 from models.types import BirthDetails, ChartResult, PlanetPosition, SystemType, VerificationStatus
 from panchangam.tamil_calendar import compute_tamil_panchangam
 
@@ -88,6 +97,18 @@ class TestGeoAndPanchangam(unittest.TestCase):
         std, dst = compute_timezone_offsets("America/New_York", "2024-07-04", "12:00:00", -5.0)
         self.assertEqual(std, -5.0)
         self.assertEqual(dst, 1.0)
+
+        # ICS D.M.N/S/E/W, H.M.E/W, and Place parsing
+        self.assertAlmostEqual(parse_ics_coord("43.42.N", is_lat=True), 43.7, places=4)
+        self.assertAlmostEqual(parse_ics_coord("79.24.W", is_lat=False), -79.4, places=4)
+        self.assertEqual(format_ics_coord(43.7, is_lat=True), "43.42.N")
+        self.assertEqual(format_ics_coord(-79.4, is_lat=False), "79.24.W")
+        self.assertEqual(parse_ics_offset("5.0.W"), -5.0)
+        self.assertEqual(parse_ics_offset("5.30.E"), 5.5)
+        self.assertEqual(format_ics_offset(-5.0), "5.0.W")
+        self.assertEqual(format_ics_offset(5.5), "5.30.E")
+        self.assertEqual(parse_place_text("Toronto , Canada"), ("Toronto", "Canada"))
+        self.assertIsNotNone(find_place("Toronto , Canada"))
 
     def test_tamil_panchangam_thithi(self) -> None:
         birth = _sample_birth()
@@ -466,10 +487,22 @@ class TestComparisonChartsAndStatelessBridge(unittest.TestCase):
         payload = calculate_jathagam_payload(
             {
                 "name": "Stateless Bridge Test",
-                "date_of_birth": "1995-05-15",
-                "time_of_birth": "06:30:00",
+                "date_of_birth": "7/12/2026",
+                "time_of_birth": "10:50:00",
+                "place": "Toronto , Canada",
+                "latitude": "43.42.N",
+                "longitude": "79.24.W",
+                "utc_offset_hours": "5.0.W",
+                "dst_hours": "0.0.E",
             }
         )
+        self.assertEqual(payload["birth"]["date_of_birth"], "2026-12-07")
+        self.assertAlmostEqual(payload["birth"]["latitude"], 43.7, places=4)
+        self.assertAlmostEqual(payload["birth"]["longitude"], -79.4, places=4)
+        self.assertEqual(payload["birth"]["utc_offset_hours"], -5.0)
+        self.assertEqual(payload["birth"]["dst_hours"], 0.0)
+        self.assertEqual(payload["birth"]["birthplace"], "Toronto")
+        self.assertEqual(payload["birth"]["country"], "Canada")
         self.assertIn("thirukanitha", payload)
         self.assertIn("vakya", payload)
         self.assertIn("comparison", payload)
@@ -583,13 +616,24 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
     def test_app_ui_restricted_to_create_new_jathagam_only(self) -> None:
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam", app_src)
-        self.assertIn("கணக்கிடு / Calculate Both Jathagams", app_src)
+        self.assertIn("st.button(\"ஜாதகம்\"", app_src)
+        for lbl in ("பெயர்", "தேதி (D/M/YYYY)", "நேரம் (HH:MM:SS)", "இடம்", "அட்சாம்சம்", "தீர்க்காம்சம்", "பொதுநேரம்", "நேரத்திருத்தம்"):
+            self.assertIn(lbl, app_src)
         self.assertIn("selected_idx = 0", app_src)
         self.assertIn("render_patrika_screenshot_component_html", app_src)
         self.assertIn("_render_patrika_with_screenshot_capture", app_src)
-        self.assertNotIn("top_nav_", app_src)
-        self.assertNotIn("பட்டியல் / Main Menu", app_src)
-        self.assertNotIn("Explore Detailed Sections", app_src)
+        for excluded in (
+            "top_nav_",
+            "பட்டியல் / Main Menu",
+            "Explore Detailed Sections",
+            "பாலினம் / Gender",
+            "Thirukanitha Ayanamsa",
+            "Rahu / Ketu Mode",
+            "நாடு / Country",
+            "மாநிலம் / State",
+            "மாவட்டம் / District",
+        ):
+            self.assertNotIn(excluded, app_src)
 
     def test_patrika_screenshot_component_html_and_shared_data(self) -> None:
         from charts.patrika_view import (

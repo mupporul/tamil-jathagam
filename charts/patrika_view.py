@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from engines.constants import NAKSHATRAS, PLANET_META_MAP, RASIS, format_dms, normalize_deg
+from geo.places import format_ics_coord
 from models.types import BirthDetails, ChartResult, PlanetPosition, VerificationStatus
 
 # ICS-style 2-3 letter Tamil planet labels for grid & table presentation
@@ -303,21 +304,20 @@ def build_patrika_data(birth: BirthDetails, chart: ChartResult) -> Dict[str, obj
         else (f"{p.tamil_year_ta}, {p.tamil_month_ta}" if p else "—")
     )
     udaya_nazhigai = _compute_udaya_nazhigai(birth.time_of_birth, sunrise_clean)
-    lat_hemi = "N" if birth.latitude >= 0 else "S"
-    lon_hemi = "E" if birth.longitude >= 0 else "W"
-    coords_str = f"{abs(birth.latitude):.2f}.{lat_hemi}/{abs(birth.longitude):.2f}.{lon_hemi}"
+    coords_str = f"{format_ics_coord(birth.latitude, True)}/{format_ics_coord(birth.longitude, False)}"
     nak_syllables = (
         NAKSHATRA_SYLLABLES_TA[moon.nakshatra_index]
         if moon and moon.nakshatra_index is not None and 0 <= moon.nakshatra_index < 27
         else "—"
     )
+    city_label = f"{birth.birthplace} , {birth.country}" if birth.country else birth.birthplace
 
     right_pairs: List[Tuple[str, str]] = [
         ("பிறந்த தேதி", _format_birth_date(birth.date_of_birth, p.weekday_ta if p else "")),
         ("பிறந்த நேரம்", _format_birth_time_12h(birth.time_of_birth)),
         ("தமிழ் தேதி", tamil_date_str),
         ("உதய நாழிகை", udaya_nazhigai),
-        ("பிறந்த நகரம்", f"{birth.birthplace}, {birth.country}"),
+        ("பிறந்த நகரம்", city_label),
         ("அட்ச தீர்க்கம்", coords_str),
         ("பொது நேரம்", _format_offset_ew(birth.utc_offset_hours)),
         ("நேரத்திருத்தம்", _format_offset_ew(birth.dst_hours)),

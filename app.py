@@ -24,10 +24,13 @@ from engines.vakya import VakyaEngine
 from geo.places import (
     PLACES_CATALOG,
     compute_timezone_offsets,
-    get_countries,
-    get_districts,
-    get_places,
-    get_states,
+    find_place,
+    format_ics_coord,
+    format_ics_offset,
+    format_place_label,
+    parse_ics_coord,
+    parse_ics_offset,
+    parse_place_text,
 )
 from models.types import BirthDetails, ChartResult, SystemType, VerificationStatus
 from pdf.jathagam_pdf import (
@@ -369,7 +372,7 @@ def _normalize_dob_tob(dob_raw: str, tob_raw: str) -> tuple[str, str]:
     if "/" in dob_s:
         parts = dob_s.split("/")
         if len(parts) == 3 and len(parts[2]) == 4:
-            # DD/MM/YYYY -> YYYY-MM-DD
+            # D/M/YYYY or DD/MM/YYYY -> YYYY-MM-DD
             dob_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
     tob_s = tob_raw.strip()
     if len(tob_s) == 5 and tob_s.count(":") == 1:
@@ -377,6 +380,16 @@ def _normalize_dob_tob(dob_raw: str, tob_raw: str) -> tuple[str, str]:
     elif len(tob_s) == 4 and tob_s.count(":") == 1:
         tob_s = f"0{tob_s}:00"
     return dob_s, tob_s
+
+
+def _format_dob_dmy(dob_iso: str) -> str:
+    try:
+        parts = dob_iso.split("-")
+        if len(parts) == 3:
+            return f"{int(parts[2])}/{int(parts[1])}/{parts[0]}"
+    except Exception:
+        pass
+    return dob_iso
 
 
 def main() -> None:
@@ -425,6 +438,15 @@ def main() -> None:
 
     if "birth" not in st.session_state:
         default_place = PLACES_CATALOG[0]
+        st.session_state["ics_name"] = ""
+        st.session_state["ics_dob"] = "15/05/1995"
+        st.session_state["ics_tob"] = "06:30:00"
+        st.session_state["ics_place"] = format_place_label(default_place)
+        st.session_state["ics_lat"] = format_ics_coord(default_place.latitude, True)
+        st.session_state["ics_lon"] = format_ics_coord(default_place.longitude, False)
+        st.session_state["ics_utc"] = format_ics_offset(default_place.std_offset_hours)
+        st.session_state["ics_dst"] = format_ics_offset(0.0)
+        st.session_state["ics_tz"] = default_place.timezone_name
         st.session_state["birth"] = BirthDetails(
             name="",
             gender="",
@@ -454,142 +476,87 @@ def main() -> None:
     thiru_chart: Optional[ChartResult] = st.session_state.get("thiru")
     vakya_chart: Optional[ChartResult] = st.session_state.get("vakya")
 
+    def _on_ics_place_change() -> None:
+        matched = find_place(st.session_state.get("ics_place", ""))
+        if not matched:
+            return
+        st.session_state["ics_lat"] = format_ics_coord(matched.latitude, True)
+        st.session_state["ics_lon"] = format_ics_coord(matched.longitude, False)
+        st.session_state["ics_tz"] = matched.timezone_name
+        try:
+            norm_dob, norm_tob = _normalize_dob_tob(
+                st.session_state.get("ics_dob", "15/05/1995"),
+                st.session_state.get("ics_tob", "06:30:00"),
+            )
+            auto_std, auto_dst = compute_timezone_offsets(
+                matched.timezone_name,
+                norm_dob,
+                norm_tob,
+                matched.std_offset_hours,
+            )
+        except Exception:
+            auto_std, auto_dst = matched.std_offset_hours, 0.0
+        st.session_state["ics_utc"] = format_ics_offset(auto_std)
+        st.session_state["ics_dst"] = format_ics_offset(auto_dst)
+
     if selected_idx == 0:
         st.header("1. புதிய ஜாதகம் உருவாக்கு / Create New Jathagam")
 
-        countries = get_countries()
-        c_col1, c_col2, c_col3, c_col4 = st.columns(4)
-        with c_col1:
-            country = st.selectbox(
-                "நாடு / Country",
-                options=countries,
-                index=countries.index(active_birth.country) if active_birth.country in countries else 0,
-            )
-        states = get_states(country)
-        with c_col2:
-            state = st.selectbox(
-                "மாநிலம் / State",
-                options=states,
-                index=states.index(active_birth.state) if active_birth.state in states else 0,
-            )
-        districts = get_districts(country, state)
-        with c_col3:
-            district = st.selectbox(
-                "மாவட்டம் / District",
-                options=districts,
-                index=districts.index(active_birth.district) if active_birth.district in districts else 0,
-            )
-        places = get_places(country, state, district)
-        place_names = [p.birthplace for p in places]
-        with c_col4:
-            place_name = st.selectbox(
-                "பிறந்த ஊர் / Birthplace",
-                options=place_names,
-                index=place_names.index(active_birth.birthplace) if active_birth.birthplace in place_names else 0,
-            )
-        matched_place = next((p for p in places if p.birthplace == place_name), PLACES_CATALOG[0])
-        place_key_suffix = f"{country}_{state}_{district}_{place_name}"
-
-        with st.form("birth_details_form"):
+        with st.container(border=True):
             r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
-            name = r1_c1.text_input("பெயர் / Name", value=active_birth.name, placeholder="பெயர் / Enter name")
-            gender_opts = ["", "Male / ஆண்", "Female / பெண்", "Other / பிற"]
-            gender = r1_c2.selectbox(
-                "பாலினம் / Gender (Optional)",
-                options=gender_opts,
-                index=gender_opts.index(active_birth.gender) if active_birth.gender in gender_opts else 0,
+            name = r1_c1.text_input("பெயர்", key="ics_name", placeholder="பெயர்")
+            dob = r1_c2.text_input("தேதி (D/M/YYYY)", key="ics_dob", placeholder="7/12/2026")
+            tob = r1_c3.text_input("நேரம் (HH:MM:SS)", key="ics_tob", placeholder="10:50:00")
+            place_text = r1_c4.text_input(
+                "இடம்",
+                key="ics_place",
+                placeholder="Toronto , Canada",
+                on_change=_on_ics_place_change,
             )
-            dob = r1_c3.text_input("பிறந்த தேதி (YYYY-MM-DD or DD/MM/YYYY)", value=active_birth.date_of_birth)
-            tob = r1_c4.text_input("பிறந்த நேரம் (HH:MM or HH:MM:SS 24h)", value=active_birth.time_of_birth)
-
-            try:
-                norm_dob, norm_tob = _normalize_dob_tob(dob, tob)
-                auto_std, auto_dst = compute_timezone_offsets(
-                    matched_place.timezone_name,
-                    norm_dob,
-                    norm_tob,
-                    matched_place.std_offset_hours,
-                )
-            except Exception:
-                auto_std, auto_dst = matched_place.std_offset_hours, 0.0
 
             r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
-            lat = r2_c1.number_input(
-                "அட்சரேகை / Latitude",
-                value=float(matched_place.latitude),
-                format="%.4f",
-                key=f"lat_{place_key_suffix}",
-            )
-            lon = r2_c2.number_input(
-                "தீர்க்கரேகை / Longitude",
-                value=float(matched_place.longitude),
-                format="%.4f",
-                key=f"lon_{place_key_suffix}",
-            )
-            tz_name = r2_c3.text_input(
-                "நேர மண்டலம் / Timezone",
-                value=matched_place.timezone_name,
-                key=f"tz_{place_key_suffix}",
-            )
-            utc_off = r2_c4.number_input(
-                "UTC Offset (Hours)",
-                value=float(auto_std),
-                step=0.5,
-                format="%.2f",
-                key=f"utc_{place_key_suffix}",
-            )
+            lat_str = r2_c1.text_input("அட்சாம்சம்", key="ics_lat", placeholder="43.42.N")
+            lon_str = r2_c2.text_input("தீர்க்காம்சம்", key="ics_lon", placeholder="79.24.W")
+            utc_str = r2_c3.text_input("பொதுநேரம்", key="ics_utc", placeholder="5.0.W")
+            dst_str = r2_c4.text_input("நேரத்திருத்தம்", key="ics_dst", placeholder="0.0.E")
 
-            r3_c1, r3_c2, r3_c3 = st.columns(3)
-            dst_hrs = r3_c1.number_input(
-                "DST Adjustment (Hours)",
-                value=float(auto_dst),
-                step=0.5,
-                format="%.2f",
-                key=f"dst_{place_key_suffix}",
-            )
-            ayanamsa = r3_c2.selectbox(
-                "Thirukanitha Ayanamsa",
-                options=list(ThirukanithaEngine.AYANAMSA_MODES.keys()),
-                index=0,
-            )
-            node_mode = r3_c3.radio(
-                "Rahu / Ketu Mode (Thirukanitha)",
-                options=["True Node", "Mean Node"],
-                horizontal=True,
-            )
-
-            submitted = st.form_submit_button("கணக்கிடு / Calculate Both Jathagams", type="primary")
+            submitted = st.button("ஜாதகம்", type="primary")
 
         if submitted:
             try:
                 clean_dob, clean_tob = _normalize_dob_tob(dob, tob)
+                from datetime import datetime as _dt
+
+                _dt.fromisoformat(f"{clean_dob}T{clean_tob}")
+                city, country = parse_place_text(place_text)
+                matched = find_place(place_text)
+                tz_name = matched.timezone_name if matched else st.session_state.get("ics_tz", "")
                 new_birth = BirthDetails(
                     name=name.strip(),
-                    gender=gender,
+                    gender="",
                     date_of_birth=clean_dob,
                     time_of_birth=clean_tob,
-                    country=country,
-                    state=state,
-                    district=district,
-                    birthplace=place_name,
-                    latitude=float(lat),
-                    longitude=float(lon),
-                    timezone_name=tz_name.strip(),
-                    utc_offset_hours=float(utc_off),
-                    dst_hours=float(dst_hrs),
+                    country=country or (matched.country if matched else ""),
+                    state=matched.state if matched else "",
+                    district=matched.district if matched else city,
+                    birthplace=city or "Chennai",
+                    latitude=parse_ics_coord(lat_str, is_lat=True),
+                    longitude=parse_ics_coord(lon_str, is_lat=False),
+                    timezone_name=tz_name,
+                    utc_offset_hours=parse_ics_offset(utc_str),
+                    dst_hours=parse_ics_offset(dst_str),
                 )
-                use_true = node_mode == "True Node"
                 spinner_msg = (
                     "திருக்கணிதம் & வாக்கியம் இரண்டும் கணக்கிடப்படுகின்றன..."
                     if lang == "ta"
                     else "Calculating Thirukanitha & Vakya Jathagams independently..."
                 )
                 with st.spinner(spinner_msg):
-                    thiru_res, vakya_res = _compute_both(new_birth, ayanamsa, use_true)
+                    thiru_res, vakya_res = _compute_both(new_birth, "Lahiri / Chitrapaksha", True)
 
                 st.session_state["birth"] = new_birth
-                st.session_state["ayanamsa"] = ayanamsa
-                st.session_state["true_node"] = use_true
+                st.session_state["ayanamsa"] = "Lahiri / Chitrapaksha"
+                st.session_state["true_node"] = True
                 st.session_state["thiru"] = thiru_res
                 st.session_state["vakya"] = vakya_res
                 active_birth = new_birth
@@ -601,7 +568,7 @@ def main() -> None:
                     else "Computed Thirukanitha and Vakya charts independently in memory (nothing stored on server)."
                 )
             except Exception as exc:
-                st.error(f"தேதி அல்லது நேரம் தவறாக உள்ளது (Use YYYY-MM-DD & HH:MM:SS): {exc}")
+                st.error(f"தேதி, நேரம் அல்லது அட்ச/தீர்க்க விவரம் தவறாக உள்ளது (Use DD/MM/YYYY, HH:MM:SS, 43.42.N): {exc}")
 
         if thiru_chart and vakya_chart:
             st.divider()
@@ -609,9 +576,15 @@ def main() -> None:
             st.subheader(
                 f"உடனடி ஒப்பீட்டு முடிவுகள் / Calculated Jathagams{name_suffix}"
             )
+            place_disp = (
+                f"{active_birth.birthplace} , {active_birth.country}"
+                if active_birth.country
+                else active_birth.birthplace
+            )
             st.caption(
-                f"📍 {active_birth.birthplace}, {active_birth.district} ({active_birth.latitude:.4f}° N, {active_birth.longitude:.4f}° E) | "
-                f"📅 {active_birth.date_of_birth} ⏰ {active_birth.time_of_birth} | UTC+{active_birth.utc_offset_hours + active_birth.dst_hours:.2f}"
+                f"📍 {place_disp} ({format_ics_coord(active_birth.latitude, True)} / {format_ics_coord(active_birth.longitude, False)}) | "
+                f"📅 {_format_dob_dmy(active_birth.date_of_birth)} ⏰ {active_birth.time_of_birth} | "
+                f"பொதுநேரம் {format_ics_offset(active_birth.utc_offset_hours)} | நேரத்திருத்தம் {format_ics_offset(active_birth.dst_hours)}"
             )
 
             _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")

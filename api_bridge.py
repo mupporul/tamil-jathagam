@@ -18,6 +18,7 @@ if str(ROOT_DIR) not in sys.path:
 from comparison.diff_engine import compare_charts
 from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
+from geo.places import parse_ics_coord, parse_ics_offset, parse_place_text
 from models.types import BirthDetails
 from transit.graha_drishti import DEFAULT_PARASHARI_CONVENTIONS
 from transit.transit_analysis import analyze_transits_against_natal, generate_tamil_interpretation
@@ -26,21 +27,39 @@ from transit.transit_jupiter import compute_transit_jupiter
 from transit.transit_saturn import compute_transit_saturn
 
 
+def _norm_dob_tob(dob_raw: object, tob_raw: object) -> tuple[str, str]:
+    dob_s = str(dob_raw or "").strip()
+    if "/" in dob_s:
+        parts = dob_s.split("/")
+        if len(parts) == 3 and len(parts[2]) == 4:
+            dob_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+    tob_s = str(tob_raw or "").strip()
+    if len(tob_s) == 5 and tob_s.count(":") == 1:
+        tob_s = f"{tob_s}:00"
+    elif len(tob_s) == 4 and tob_s.count(":") == 1:
+        tob_s = f"0{tob_s}:00"
+    return dob_s, tob_s
+
+
 def _birth_from_payload(payload: Dict[str, Any]) -> BirthDetails:
+    dob_iso, tob_hms = _norm_dob_tob(payload["date_of_birth"], payload["time_of_birth"])
+    place_raw = payload.get("place") or payload.get("birthplace") or "Chennai"
+    city, parsed_country = parse_place_text(str(place_raw))
+    country = str(payload.get("country") if payload.get("country") is not None else parsed_country).strip()
     return BirthDetails(
         name=str(payload.get("name") or "").strip(),
         gender=str(payload.get("gender", "")),
-        date_of_birth=str(payload["date_of_birth"]),
-        time_of_birth=str(payload["time_of_birth"]),
-        country=str(payload.get("country", "India")),
-        state=str(payload.get("state", "Tamil Nadu")),
-        district=str(payload.get("district", "Chennai")),
-        birthplace=str(payload.get("birthplace", "Chennai")),
-        latitude=float(payload.get("latitude", 13.0827)),
-        longitude=float(payload.get("longitude", 80.2707)),
-        timezone_name=str(payload.get("timezone_name", "Asia/Kolkata")),
-        utc_offset_hours=float(payload.get("utc_offset_hours", 5.5)),
-        dst_hours=float(payload.get("dst_hours", 0.0)),
+        date_of_birth=dob_iso,
+        time_of_birth=tob_hms,
+        country=country,
+        state=str(payload.get("state", "")),
+        district=str(payload.get("district", city)),
+        birthplace=city or "Chennai",
+        latitude=parse_ics_coord(payload.get("latitude", 13.0827), is_lat=True),
+        longitude=parse_ics_coord(payload.get("longitude", 80.2707), is_lat=False),
+        timezone_name=str(payload.get("timezone_name", "")),
+        utc_offset_hours=parse_ics_offset(payload.get("utc_offset_hours", 5.5)),
+        dst_hours=parse_ics_offset(payload.get("dst_hours", 0.0)),
     )
 
 
