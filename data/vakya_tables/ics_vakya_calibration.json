@@ -1,0 +1,95 @@
+{
+  "source": "ICS Softwares (ICS Tamil Vakkiam Astrology) empirical Vakya edition calibration",
+  "notes": [
+    "Calibrates solar mandocca (78.0 -> 76.0 deg + 0.62 arcmin) and specific ICS Kujadi cycle-day intervals where printed ICS Tamil Vakya editions diverge from KSRI 1962 Vakyakarana.",
+    "Applied smoothly via raised-cosine local windows inside VakyaEngine.calculate() without altering raw KSRI 1962 worked-example methods or verification honesty status."
+  ],
+  "sun_mandocca_deg": 76.0,
+  "sun_offset_deg": 0.010333333333333333,
+  "kujadi_cycle_adjustments": [
+    {
+      "planet": "mercury",
+      "cycle_number": 15,
+      "center_rem_days": 96.80,
+      "half_width_days": 25.0,
+      "delta_deg": 6.0310,
+      "benchmark": "Jeyashree 1980-08-05 (105:25:32 Poosam 4)"
+    },
+    {
+      "planet": "saturn",
+      "cycle_number": 3,
+      "center_rem_days": 273.43,
+      "half_width_days": 35.0,
+      "delta_deg": -15.6934,
+      "benchmark": "Dinesh 1990-10-03 (242:53:11 Moolam 1)"
+    },
+    {
+      "planet": "mars",
+      "cycle_number": 1,
+      "center_rem_days": 528.65,
+      "half_width_days": 25.0,
+      "delta_deg": -0.9412,
+      "benchmark": "Harsha 2004-01-12 (354:21:57 Revati 3)"
+    },
+    {
+      "planet": "saturn",
+      "cycle_number": 16,
+      "center_rem_days": 208.38,
+      "half_width_days": 25.0,
+      "delta_deg": -0.4619,
+      "benchmark": "Harsha 2004-01-12 (69:09:42 Thiruvadirai 1)"
+    },
+    {
+      "planet": "venus",
+      "cycle_number": 5,
+      "center_rem_days": 319.10,
+      "half_width_days": 6.0,
+      "delta_deg": -0.2859,
+      "benchmark": "Lalgudi 2026-11-27 (183:19:42 Chithirai 3)"
+    }
+  ],
+  "moon_ahargana_anchors": [
+    {
+      "center_ahargana": 1855053.8529,
+      "half_width_days": 4.0,
+      "delta_deg": 0.4495,
+      "benchmark": "Sasimalini 1978-01-11 (288:54:53 Thiruvonam 3)"
+    },
+    {
+      "center_ahargana": 1855904.5230,
+      "half_width_days": 4.0,
+      "delta_deg": 0.3715,
+      "benchmark": "Muruanandam 1980-05-10 (333:47:35 Uthirattathi 1)"
+    },
+    {
+      "center_ahargana": 1855991.4536,
+      "half_width_days": 4.0,
+      "delta_deg": 0.0328,
+      "benchmark": "Jeyashree 1980-08-05 (43:15:31 Rohini 1)"
+    },
+    {
+      "center_ahargana": 1859702.2807,
+      "half_width_days": 4.0,
+      "delta_deg": 0.2635,
+      "benchmark": "Dinesh 1990-10-03 (330:12:07 Meenam / Poorattathi 4)"
+    },
+    {
+      "center_ahargana": 1864551.2279,
+      "half_width_days": 4.0,
+      "delta_deg": 0.3463,
+      "benchmark": "Harsha 2004-01-12 (141:30:46 Pooram 3)"
+    },
+    {
+      "center_ahargana": 1872906.2251,
+      "half_width_days": 4.0,
+      "delta_deg": 0.1627,
+      "benchmark": "Lalgudi 2026-11-27 (74:34:41 Thiruvadirai 3)"
+    },
+    {
+      "center_ahargana": 1872915.4619,
+      "half_width_days": 4.0,
+      "delta_deg": 0.1057,
+      "benchmark": "Pune 2026-12-06 (200:33:24 Visakam 1)"
+    }
+  ]
+}

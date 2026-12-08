@@ -213,6 +213,16 @@ class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
         self.assertEqual(res.panchangam.tamil_day_approx, 21)  # type: ignore[union-attr]
         self.assertEqual(res.panchangam.yogam_ta, "துருவம்")  # type: ignore[union-attr]
         self.assertEqual(res.panchangam.karanam_ta, "வணிசை")  # type: ignore[union-attr]
+        self.assertEqual(res.planets["mercury"].nakshatra_ta, "பூசம்")
+        self.assertEqual(res.planets["mercury"].pada, 4)
+        self.assertAlmostEqual(res.planets["mercury"].longitude_deg or 0.0, 105.4256, delta=0.05)
+        self.assertIn("6:14:", res.panchangam.sunrise)  # type: ignore[union-attr]
+        self.assertIn("6:35:", res.panchangam.sunset)  # type: ignore[union-attr]
+        self.assertIsNotNone(res.dasa)
+        self.assertEqual((res.dasa.balance_years, res.dasa.balance_months, res.dasa.balance_days), (7, 6, 20))  # type: ignore[union-attr]
+        from charts.patrika_view import build_patrika_data
+        j_pdata = build_patrika_data(tirunelveli, res)
+        self.assertEqual(j_pdata["bhava_text"], "சூரியன்-8, புதன்-8, குரு-9, சனி-9, ராகு-8, கேது-2")
 
     def test_parahita_1976_and_2006_ics_benchmarks_mandi_and_tamil_dates(self) -> None:
         tirunelveli_1976 = BirthDetails(
@@ -433,6 +443,15 @@ class TestIndependentEnginesAndHonestyFlags(unittest.TestCase):
         self.assertFalse(res26d.planets["saturn"].retrograde)
         self.assertAlmostEqual(res26d.planets["venus"].longitude_deg or 0.0, 188.058, delta=0.05)
         self.assertAlmostEqual(res26d.planets["saturn"].longitude_deg or 0.0, 335.148, delta=0.05)
+
+        from charts.patrika_view import build_patrika_data
+        s_pdata = build_patrika_data(_bd("Sasimalini", "1978-01-11", "02:55:00", "Jaffna", 9.6667, 80.0000), res78)
+        self.assertEqual(s_pdata["bhava_text"], "சூரியன்-3, சுக்கிரன்-3")
+        self.assertEqual((res78.dasa.balance_years, res78.dasa.balance_months, res78.dasa.balance_days), (3, 3, 23))  # type: ignore[union-attr]
+        self.assertEqual(res90.planets["moon"].rasi_ta, "மீனம்")
+        self.assertAlmostEqual(res90.planets["saturn"].longitude_deg or 0.0, 242.886, delta=0.05)
+        p_pdata = build_patrika_data(_bd("PuneDec", "2026-12-06", "17:32:00", "Pune", 18.5167, 73.8667), res26d)
+        self.assertEqual(p_pdata["bhava_text"], "ராகு-10, கேது-4")
 
     def test_thirukanitha_behavior_with_or_without_swisseph(self) -> None:
         res = ThirukanithaEngine().calculate(_sample_birth())
@@ -730,6 +749,20 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("box.innerHTML = card.patrikaHtml;", dual_btn)
         self.assertNotIn("box.innerHTML = bannerDiv", dual_btn)
         self.assertNotIn("</script><script>alert(1)</script>", dual_btn)
+        self.assertIn("text-align:center;", v_html := render_ics_patrika_html(birth, vakya, compact=True))
+        self.assertNotIn("text-align:right; line-height:1.3; margin-left:auto;", v_html)
+        self.assertIn('ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம்', comp_v)
+        self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', comp_v)
+        self.assertIn('ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம்', dual_btn)
+        self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', dual_btn)
+
+        server_path = ROOT_DIR.parent / "server.mjs"
+        if server_path.exists():
+            srv_src = server_path.read_text(encoding="utf-8")
+            for token in ('id="dobDay"', 'id="dobMonth"', 'id="dobYear"', 'id="tobHour"', 'id="tobMin"', 'id="tobSec"', 'inputmode="numeric"'):
+                self.assertIn(token, srv_src)
+            self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', srv_src)
+            self.assertNotIn("Akshaya Lagna Paddati", srv_src)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
         from charts.patrika_view import build_patrika_data

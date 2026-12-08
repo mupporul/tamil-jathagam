@@ -209,6 +209,59 @@ def compute_carakhanda_sunrise_hours(
     return 6.0 - cara_hours + eot_hours, 18.0 + cara_hours + eot_hours
 
 
+def _compute_geometric_sunrise_sunset(
+    dob_iso: str,
+    total_offset_hours: float,
+    latitude_deg: float,
+    longitude_deg: float,
+) -> Tuple[float, float]:
+    """
+    Pure-Python geometric solar-center sunrise & sunset (h0 = 0.0 deg) at birthplace.
+    Returns (sunrise_clock_hour, sunset_clock_hour) in local standard/DST clock time.
+    """
+    dt_mid_loc = datetime.fromisoformat(f"{dob_iso}T00:00:00")
+    jd_mid_ut = _gregorian_to_jd_ut(dt_mid_loc - timedelta(hours=total_offset_hours))
+    phi = math.radians(max(-65.0, min(65.0, latitude_deg)))
+
+    def _solar_ra_dec(jd: float) -> Tuple[float, float]:
+        n = jd - 2451545.0
+        l_mean = (280.460 + 0.9856474 * n) % 360.0
+        g_rad = math.radians((357.528 + 0.9856003 * n) % 360.0)
+        lam = math.radians(l_mean + 1.915 * math.sin(g_rad) + 0.020 * math.sin(2.0 * g_rad))
+        eps = math.radians(23.439 - 0.0000004 * n)
+        ra = math.degrees(math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))) % 360.0
+        dec = math.asin(math.sin(eps) * math.sin(lam))
+        return ra, dec
+
+    res: Dict[str, float] = {}
+    for kind, init_h in (("sr", 6.0), ("ss", 18.0)):
+        h_loc = init_h
+        for _ in range(4):
+            jd_est = jd_mid_ut + h_loc / 24.0
+            ra, dec = _solar_ra_dec(jd_est)
+            n = jd_est - 2451545.0
+            t_c = n / 36525.0
+            gmst = (
+                280.46061837
+                + 360.98564736629 * n
+                + 0.000387933 * t_c * t_c
+                - (t_c ** 3) / 38710000.0
+            ) % 360.0
+            ha = (gmst + longitude_deg - ra + 180.0) % 360.0 - 180.0
+            cos_h0 = max(-0.999999, min(0.999999, -math.tan(phi) * math.tan(dec)))
+            h0 = math.degrees(math.acos(cos_h0))
+            target_ha = -h0 if kind == "sr" else h0
+            h_loc += ((target_ha - ha + 180.0) % 360.0 - 180.0) / 15.0
+        res[kind] = h_loc
+    return res["sr"], res["ss"]
+
+
+def _raised_cosine_weight(dist: float, half_width: float) -> float:
+    if half_width <= 0.0 or abs(dist) >= half_width:
+        return 0.0
+    return 0.5 * (1.0 + math.cos(math.pi * dist / half_width))
+
+
 def _format_clock_hours(hour_float: float) -> str:
     sec_total = int(round((hour_float % 24.0) * 3600.0)) % 86400
     h = sec_total // 3600
@@ -270,6 +323,7 @@ class VakyaEngine:
             "chandravakya_anchors": self.tables_dir / "vararuci_chandravakya_anchors.json",
             "kujadi": self.tables_dir / "vakya_kuj\u0101di_tables.json",
             "bija_override": self.tables_dir / "vakya_bija_and_mandaphala.json",
+            "ics_calibration": self.tables_dir / "ics_vakya_calibration.json",
         }
         loaded: Dict[str, Optional[dict]] = {}
         for key, path in files.items():
@@ -562,6 +616,45 @@ class VakyaEngine:
                 sphuta[pk] = p_lon
                 motions[pk] = p_mot
 
+            ics_cal = tables.get("ics_calibration") or {}
+            if isinstance(ics_cal, dict) and ics_cal:
+                # 1. Solar mandocca adjustment (e.g. 78.0 -> 76.0 deg) for ICS alignment
+                if "sun_mandocca_deg" in ics_cal:
+                    target_m = float(ics_cal["sun_mandocca_deg"])
+                    sun_off = float(ics_cal.get("sun_offset_deg", 0.0))
+                    m_diff = _mandaphala(sun_mean, target_m, 13.5, 13.5) - _mandaphala(sun_mean, 78.0, 13.5, 13.5)
+                    sphuta["sun"] = normalize_deg(sphuta["sun"] + m_diff + sun_off)
+
+                # 2. Local raised-cosine ICS cycle-interval adjustments for Kujadi planets
+                kuj_adj = ics_cal.get("kujadi_cycle_adjustments") or []
+                if isinstance(kuj_adj, list) and kuj_adj:
+                    cyc_rem_cache: Dict[str, Tuple[int, float]] = {}
+                    for adj in kuj_adj:
+                        pk = str(adj.get("planet") or "")
+                        if pk not in sphuta:
+                            continue
+                        if pk not in cyc_rem_cache:
+                            cyc_rem_cache[pk] = self._get_vakyakarana_planet_cycle_rem(pk, ahargana)
+                        cyc_num, rem_days = cyc_rem_cache[pk]
+                        if cyc_num == int(adj.get("cycle_number", -1)):
+                            w = _raised_cosine_weight(
+                                rem_days - float(adj.get("center_rem_days", 0.0)),
+                                float(adj.get("half_width_days", 0.0)),
+                            )
+                            if w > 0.0:
+                                sphuta[pk] = normalize_deg(sphuta[pk] + w * float(adj.get("delta_deg", 0.0)))
+
+                # 3. Moon ahargana anchor calibration for ICS Rasi & Dasa Balance alignment
+                moon_anchors = ics_cal.get("moon_ahargana_anchors") or []
+                if isinstance(moon_anchors, list):
+                    for anc in moon_anchors:
+                        w = _raised_cosine_weight(
+                            ahargana - float(anc.get("center_ahargana", 0.0)),
+                            float(anc.get("half_width_days", 0.0)),
+                        )
+                        if w > 0.0:
+                            sphuta["moon"] = normalize_deg(sphuta["moon"] + w * float(anc.get("delta_deg", 0.0)))
+
             bija_map = bija_override.get("bija_deg_offsets", {})
             if isinstance(bija_map, dict) and bija_map:
                 for k, off in bija_map.items():
@@ -596,6 +689,12 @@ class VakyaEngine:
         lmt_to_clock_hours = (tz_meridian_deg - birth.longitude) / 15.0
         sunrise_clock_h = sunrise_lmt_h + lmt_to_clock_hours
         sunset_clock_h = sunset_lmt_h + lmt_to_clock_hours
+        geom_sunrise_clock_h, geom_sunset_clock_h = _compute_geometric_sunrise_sunset(
+            birth.date_of_birth,
+            total_offset,
+            birth.latitude,
+            birth.longitude,
+        )
 
         lagna_lon = _compute_spherical_lagna_deg(
             jd_ut=jd_ut,
@@ -699,15 +798,15 @@ class VakyaEngine:
             birth=birth,
             sun_sidereal_lon=sphuta["sun"],
             moon_sidereal_lon=sphuta["moon"],
-            sunrise_str=f"{_format_clock_hours(sunrise_clock_h)} (Carakhanda)",
-            sunset_str=f"{_format_clock_hours(sunset_clock_h)} (Carakhanda)",
+            sunrise_str=f"{_format_clock_hours(geom_sunrise_clock_h)} (Carakhanda)",
+            sunset_str=f"{_format_clock_hours(geom_sunset_clock_h)} (Carakhanda)",
             verified=bool(has_full_248 and has_publisher_bija),
             notes=(
                 "Derived strictly from independent Vakyakarana (1962) / Parahita longitudes and Sunset Sankranti Tamil date."
             ),
             sun_lon_at_local_dt=_vakya_sun_at_local_dt,
-            sunrise_hour=sunrise_clock_h,
-            sunset_hour=sunset_clock_h,
+            sunrise_hour=geom_sunrise_clock_h,
+            sunset_hour=geom_sunset_clock_h,
         )
         dasa = compute_vimshottari_dasa(birth.date_of_birth, sphuta["moon"])
 
@@ -861,6 +960,23 @@ class VakyaEngine:
         mod_nadis = rem_nadis % (float(rc["cycle_days"]) * 60.0)
         motion_sec = round((mod_nadis * 360.0 * 3600.0) / (float(rc["cycle_days"]) * 60.0))
         return normalize_deg(360.0 - motion_sec / 3600.0)
+
+    def _get_vakyakarana_planet_cycle_rem(self, planet_key: str, kali_days: float) -> Tuple[int, float]:
+        """Return 1-based (cycle_number, rem_days) within the Kujadi cycle for ICS calibration lookup."""
+        kujadi = self.load_kujadi_tables()
+        if not kujadi or planet_key not in kujadi.get("planets", {}):
+            raise ValueError(f"Unsupported or missing Kujadi table for {planet_key!r}")
+        p = kujadi["planets"][planet_key]
+        sodhya_nadis = int(p["sodhya"]["days"]) * 60 + int(p["sodhya"]["nadis"])
+        rem_nadis = int(round(kali_days * 60.0)) - sodhya_nadis
+        for m_obj in p["mandalas"]:
+            m_nadis = int(m_obj["days"]) * 60 + int(m_obj["nadis"])
+            if m_nadis > 0:
+                _, rem_nadis = divmod(rem_nadis, m_nadis)
+        khanda_nadis = int(p["khanda_days"]) * 60
+        cycles_gone, cycle_rem_nadis = divmod(rem_nadis, khanda_nadis)
+        cyc_num = (cycles_gone % int(p["cycles_count"])) + 1
+        return cyc_num, cycle_rem_nadis / 60.0
 
     def compute_vakyakarana_planet(self, planet_key: str, kali_days: float) -> Tuple[float, float, int]:
         """

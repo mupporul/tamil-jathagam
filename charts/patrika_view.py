@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import re
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
@@ -159,11 +160,71 @@ def _compute_udaya_nazhigai(tob_str: str, sunrise_str: str) -> str:
         return "—"
 
 
-def _compute_bhava_shifts(chart: ChartResult) -> str:
-    """Identify planets whose Equal-Bhava-Madhya house (+/-15 deg around Lagna) differs from whole-sign Rasi house."""
+def _regiomontanus_bhava_sandhis(
+    jd_ut: float,
+    latitude_deg: float,
+    longitude_deg: float,
+    ayanamsa_deg: float,
+    obliquity_deg: float = 24.0,
+) -> Dict[int, float]:
+    """Compute sidereal Regiomontanus Bhava Arambha (starting Sandhi) longitudes for houses 1..12."""
+    t_cent = (jd_ut - 2451545.0) / 36525.0
+    gmst = (
+        280.46061837
+        + 360.98564736629 * (jd_ut - 2451545.0)
+        + 0.000387933 * t_cent * t_cent
+        - (t_cent ** 3) / 38710000.0
+    ) % 360.0
+    ramc = (gmst + longitude_deg) % 360.0
+    eps = math.radians(obliquity_deg)
+    phi = math.radians(max(-65.0, min(65.0, latitude_deg)))
+    r_mc = math.radians(ramc)
+    north_vec = (-math.sin(phi) * math.cos(r_mc), -math.sin(phi) * math.sin(r_mc), math.cos(phi))
+
+    def _reg_pt(h_deg: float) -> float:
+        a = math.radians(ramc + h_deg)
+        q_vec = (math.cos(a), math.sin(a), 0.0)
+        nx = north_vec[1] * q_vec[2] - north_vec[2] * q_vec[1]
+        ny = north_vec[2] * q_vec[0] - north_vec[0] * q_vec[2]
+        nz = north_vec[0] * q_vec[1] - north_vec[1] * q_vec[0]
+        lam1 = math.degrees(math.atan2(-nx, ny * math.cos(eps) + nz * math.sin(eps))) % 360.0
+        r1 = math.radians(lam1)
+        v1 = (math.cos(r1), math.sin(r1) * math.cos(eps), math.sin(r1) * math.sin(eps))
+        lam = lam1 if (v1[0] * q_vec[0] + v1[1] * q_vec[1] + v1[2] * q_vec[2]) > 0.0 else (lam1 + 180.0) % 360.0
+        return normalize_deg(lam - ayanamsa_deg)
+
+    house_h_starts = {1: 75.0, 2: 105.0, 3: 135.0, 4: 165.0, 5: 195.0, 6: 225.0, 7: 255.0, 8: 285.0, 9: 315.0, 10: 345.0, 11: 15.0, 12: 45.0}
+    return {h: _reg_pt(hd) for h, hd in house_h_starts.items()}
+
+
+def _compute_bhava_shifts(chart: ChartResult, birth: Optional[BirthDetails] = None) -> str:
+    """
+    Identify planets whose Bhava Chalit house differs from whole-sign Rasi house.
+    Uses classical Regiomontanus spherical Bhava Sandhis (obliquity 24.0 deg) for Vakya,
+    Placidus Bhava Sandhis when available for Thirukanitha, and Equal (+/-15 deg) fallback.
+    """
     lagna = chart.planets.get("lagna")
     if not lagna or lagna.longitude_deg is None or lagna.rasi_index is None:
         return "இல்லை"
+
+    sandhis: Optional[Dict[int, float]] = None
+    if chart.system.value == "thirukanitha" and len(chart.bhavas) == 12:
+        cusps = {b.bhava_num: b.cusp_deg for b in chart.bhavas}
+        if all(h in cusps for h in range(1, 13)):
+            sandhis = {}
+            for h in range(1, 13):
+                prev_h = 12 if h == 1 else h - 1
+                span = (cusps[h] - cusps[prev_h]) % 360.0
+                sandhis[h] = normalize_deg(cusps[prev_h] + 0.5 * span)
+    elif birth is not None and chart.julian_day_ut is not None and chart.ayanamsa_deg is not None:
+        sandhis = _regiomontanus_bhava_sandhis(
+            chart.julian_day_ut,
+            birth.latitude,
+            birth.longitude,
+            chart.ayanamsa_deg,
+            obliquity_deg=24.2,
+        )
+
     bhava1_start = normalize_deg(lagna.longitude_deg - 15.0)
     shifts: List[str] = []
     for key in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
@@ -171,7 +232,15 @@ def _compute_bhava_shifts(chart: ChartResult) -> str:
         if not pos or pos.longitude_deg is None or pos.rasi_index is None:
             continue
         whole_house = ((pos.rasi_index - lagna.rasi_index) % 12) + 1
-        bhava_house = int(normalize_deg(pos.longitude_deg - bhava1_start) // 30.0) + 1
+        if sandhis is not None:
+            bhava_house = whole_house
+            for h in range(1, 13):
+                nh = 1 if h == 12 else h + 1
+                if ((pos.longitude_deg - sandhis[h]) % 360.0) < ((sandhis[nh] - sandhis[h]) % 360.0):
+                    bhava_house = h
+                    break
+        else:
+            bhava_house = int(normalize_deg(pos.longitude_deg - bhava1_start) // 30.0) + 1
         if bhava_house != whole_house:
             shifts.append(f"{pos.name_ta}-{bhava_house}")
     return ", ".join(shifts) if shifts else "இல்லை"
@@ -354,7 +423,7 @@ def build_patrika_data(birth: BirthDetails, chart: ChartResult) -> Dict[str, obj
         if k in chart.planets and chart.planets[k].retrograde
     ]
     retro_text = ", ".join(retro_list) if retro_list else "இல்லை"
-    bhava_text = _compute_bhava_shifts(chart)
+    bhava_text = _compute_bhava_shifts(chart, birth)
 
     if d:
         dasa_bal_text = f"{d.dasa_lord_ta} திசை {d.balance_years} வருடம் {d.balance_months} மாதம் {d.balance_days} நாள்"
@@ -462,6 +531,11 @@ def render_ics_patrika_html(
     navamsa_grid = _render_ics_grid_html(chart, navamsa=True, center_label="நவாம்சம்", compact=compact)
 
     display_name = str(pdata.get("display_name") or "")
+    name_block_html = (
+        f'<div style="font-size:13px; font-weight:700; color:#0b7a2a; margin-top:4px;">{_esc(display_name)}</div>'
+        if display_name
+        else ""
+    )
     raw_html = f"""
     <div style="border:2px solid #1b365d; padding:3px; background:#ffffff; margin-bottom:8px;
                 font-family:'Noto Sans Tamil','Latha','Mukta Malar','Segoe UI',sans-serif;">
@@ -470,11 +544,11 @@ def render_ics_patrika_html(
           <div style="font-size:15px; font-weight:800; color:#0b7a2a;">{_esc(sys_title)}</div>
           <div style="font-size:11px; color:#0d2b6b; margin-top:2px;">{_esc(sys_sub)} · <span style="font-weight:700;">{_esc(status_pill)}</span></div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-          <div style="font-size:13px; font-weight:700; color:#0b7a2a;">{_esc(display_name) if display_name else ""}</div>
-          <div style="font-size:9.5px; color:#0d2b6b; text-align:right; line-height:1.3; margin-left:auto;">
+        <div style="margin-bottom:6px;">
+          <div style="font-size:9.5px; color:#0d2b6b; text-align:center; line-height:1.35; width:100%;">
             ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.
           </div>
+          {name_block_html}
         </div>
         <div style="overflow-x:auto; max-width:100%;">
         <table style="width:100%; border-collapse:collapse; font-size:{base_font}; margin-bottom:8px;">
@@ -850,19 +924,19 @@ def render_patrika_screenshot_component_html(
       ctx.stroke();
 
       const dispName = String(pd.display_name || PAYLOAD.birthName || "").trim();
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#0b7a2a";
-      ctx.font = "bold 20px " + ff;
-      if (dispName) {{
-        ctx.fillText(dispName, cx + 26, cy + 124);
-      }}
-      ctx.textAlign = "right";
+      ctx.textAlign = "center";
       ctx.fillStyle = "#0d2b6b";
       ctx.font = "13.5px " + ff;
-      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", cx + cw - 26, cy + 124);
+      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", w / 2, cy + 118);
+      if (dispName) {{
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#0b7a2a";
+        ctx.font = "bold 20px " + ff;
+        ctx.fillText(dispName, cx + 26, cy + 146);
+      }}
 
       ctx.textAlign = "left";
-      let my = cy + 168;
+      let my = dispName ? cy + 180 : cy + 158;
       for (let i = 0; i < pd.left_pairs.length; i++) {{
         const [lk, lv] = pd.left_pairs[i];
         const [rk, rv] = pd.right_pairs[i];
@@ -1319,19 +1393,19 @@ def render_dual_patrika_screenshot_button_html(
       ctx.stroke();
 
       const dispName = String(pd.display_name || birthName || "").trim();
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#0b7a2a";
-      ctx.font = "bold 20px " + ff;
-      if (dispName) {{
-        ctx.fillText(dispName, cx + 26, cy + 124);
-      }}
-      ctx.textAlign = "right";
+      ctx.textAlign = "center";
       ctx.fillStyle = "#0d2b6b";
       ctx.font = "13.5px " + ff;
-      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", cx + cw - 26, cy + 124);
+      ctx.fillText("ஜனனீ ஜன்ம ஸௌக்யானாம் வர்த்தனீ குலஸம்பதாம் | பதவீ பூர்வ புண்யானாம் லிக்யதே ஜன்ம பத்ரிகா.", midX, cy + 118);
+      if (dispName) {{
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#0b7a2a";
+        ctx.font = "bold 20px " + ff;
+        ctx.fillText(dispName, cx + 26, cy + 146);
+      }}
 
       ctx.textAlign = "left";
-      let my = cy + 168;
+      let my = dispName ? cy + 180 : cy + 158;
       for (let i = 0; i < pd.left_pairs.length; i++) {{
         const [lk, lv] = pd.left_pairs[i];
         const [rk, rv] = pd.right_pairs[i];

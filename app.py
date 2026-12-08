@@ -811,6 +811,56 @@ def main() -> None:
             dst_str = r2_c4.text_input("நேரத்திருத்தம்", key="ics_dst", placeholder="0.0.E")
 
             submitted = st.button("ஜாதகம்", type="primary")
+            st.components.v1.html(
+                """<script>
+                (function() {
+                  const doc = window.parent && window.parent.document;
+                  if (!doc) return;
+                  function attach() {
+                    const dobEl = doc.querySelector('input[aria-label="தேதி (D/M/YYYY)"]');
+                    const tobEl = doc.querySelector('input[aria-label="நேரம் (hh:mm:ss)"]');
+                    if (dobEl && !dobEl.dataset.mobileSegBound) {
+                      dobEl.dataset.mobileSegBound = "1";
+                      dobEl.setAttribute("inputmode", "numeric");
+                      dobEl.addEventListener("focus", () => setTimeout(() => { try { dobEl.select(); } catch (e) {} }, 0));
+                      dobEl.addEventListener("input", (ev) => {
+                        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                        const d = dobEl.value.replace(/\\D+/g, "").slice(0, 8);
+                        let fmt = d;
+                        if (d.length > 4) fmt = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4);
+                        else if (d.length >= 2) fmt = d.slice(0, 2) + "/" + d.slice(2);
+                        if (dobEl.value !== fmt) {
+                          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                          setter.call(dobEl, fmt);
+                          dobEl.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        if (d.length === 8 && tobEl) setTimeout(() => tobEl.focus(), 0);
+                      });
+                    }
+                    if (tobEl && !tobEl.dataset.mobileSegBound) {
+                      tobEl.dataset.mobileSegBound = "1";
+                      tobEl.setAttribute("inputmode", "numeric");
+                      tobEl.addEventListener("focus", () => setTimeout(() => { try { tobEl.select(); } catch (e) {} }, 0));
+                      tobEl.addEventListener("input", (ev) => {
+                        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                        const d = tobEl.value.replace(/\\D+/g, "").slice(0, 6);
+                        let fmt = d;
+                        if (d.length > 4) fmt = d.slice(0, 2) + ":" + d.slice(2, 4) + ":" + d.slice(4);
+                        else if (d.length >= 2) fmt = d.slice(0, 2) + ":" + d.slice(2);
+                        if (tobEl.value !== fmt) {
+                          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                          setter.call(tobEl, fmt);
+                          tobEl.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                      });
+                    }
+                  }
+                  attach();
+                  setTimeout(attach, 250);
+                })();
+                </script>""",
+                height=0,
+            )
 
         if submitted:
             try:
