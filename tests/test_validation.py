@@ -778,6 +778,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 '"/api/calendar"',
                 "இன்றைய கோச்சாரம்",
                 "கோச்சார கட்டம்",
+                "கோச்சார கிரக & நட்சத்திர நிலை",
+                "goc-planet-table",
                 "#f42f7e",
                 "தமிழ் கேலண்டர்",
                 "புதிய ஜாதகம்",
@@ -788,6 +790,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
 
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("கோச்சார கட்டம்", app_src)
+        self.assertIn("கோச்சார கிரக & நட்சத்திர நிலை", app_src)
         self.assertIn("#f42f7e", app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:

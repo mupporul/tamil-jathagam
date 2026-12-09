@@ -1059,42 +1059,62 @@ def main() -> None:
                 f"{cells_html}</div></div></div>"
             )
 
+        def _render_gocharam_nak_table_html(sys_key: str, sub_lbl: str) -> str:
+            hdr = "Planetary Nakshatra Positions" if lang == "en" else "கோச்சார கிரக & நட்சத்திர நிலை"
+            col_p = "Planet" if lang == "en" else "கிரகம்"
+            col_r = "Rasi" if lang == "en" else "ராசி"
+            col_n = "Nakshatra" if lang == "en" else "நட்சத்திரம்"
+            col_d = "Deg" if lang == "en" else "பாகை"
+            rows_html = []
+            for row in goc.get("planet_comparison", []):
+                pos = row.get(sys_key)
+                if not pos:
+                    continue
+                p_name = row["name_en"] if lang == "en" else row["name_ta"]
+                ret = (" (R)" if lang == "en" else " (வ)") if pos.get("retrograde") else ""
+                rasi = pos["rasi_en"] if lang == "en" else pos["rasi_ta"]
+                nak = pos["nakshatra_en"] if lang == "en" else pos["nakshatra_ta"]
+                pada = pos.get("pada", 1)
+                deg = pos.get("deg_30", "")
+                row_bg = "#fff7ed" if row.get("differs") else "#ffffff"
+                rows_html.append(
+                    f'<tr style="background:{row_bg};">'
+                    f'<td style="padding:8px 10px;border-bottom:1px solid #f5e2ec;color:#1f2937;"><strong>{html.escape(p_name)}</strong>{html.escape(ret)}</td>'
+                    f'<td style="padding:8px 10px;border-bottom:1px solid #f5e2ec;color:#1f2937;">{html.escape(rasi)}</td>'
+                    f'<td style="padding:8px 10px;border-bottom:1px solid #f5e2ec;color:#1f2937;">{html.escape(nak)} - {pada}</td>'
+                    f'<td style="padding:8px 10px;border-bottom:1px solid #f5e2ec;color:#4b5563;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;">{html.escape(deg)}</td>'
+                    "</tr>"
+                )
+            return (
+                '<div style="background:#fff;border:1px solid #f2dce7;border-radius:14px;overflow:hidden;'
+                'box-shadow:0 4px 16px rgba(17,24,39,0.08);margin-bottom:16px;">'
+                '<div style="background:#f42f7e;color:#fff;text-align:center;padding:12px 16px;font-weight:700;font-size:1.12rem;">'
+                f"{html.escape(hdr)}"
+                f'<div style="font-size:0.78rem;font-weight:600;opacity:0.92;margin-top:2px;">{html.escape(sub_lbl)}</div>'
+                "</div>"
+                '<table style="width:100%;border-collapse:collapse;font-size:0.86rem;">'
+                '<thead><tr style="background:#fff1f7;color:#9d174d;border-bottom:1.5px solid #f42f7e;">'
+                f'<th style="text-align:left;padding:9px 10px;font-weight:700;">{col_p}</th>'
+                f'<th style="text-align:left;padding:9px 10px;font-weight:700;">{col_r}</th>'
+                f'<th style="text-align:left;padding:9px 10px;font-weight:700;">{col_n}</th>'
+                f'<th style="text-align:right;padding:9px 10px;font-weight:700;">{col_d}</th>'
+                "</tr></thead>"
+                f'<tbody>{"".join(rows_html)}</tbody>'
+                "</table></div>"
+            )
+
         k_col1, k_col2 = st.columns(2)
         with k_col1:
+            t_lbl = "Thirukanitham" if lang == "en" else "திருக்கணிதம்"
             if goc["thirukanitha"]["available"]:
-                st.markdown(
-                    _render_gocharam_kattam_html(goc["thirukanitha"], "Thirukanitham" if lang == "en" else "திருக்கணிதம்"),
-                    unsafe_allow_html=True,
-                )
+                st.markdown(_render_gocharam_kattam_html(goc["thirukanitha"], t_lbl), unsafe_allow_html=True)
+                st.markdown(_render_gocharam_nak_table_html("thirukanitha", t_lbl), unsafe_allow_html=True)
             else:
                 st.info("திருக்கணித கோச்சார கட்டத்திற்கு pyswisseph தேவை.")
         with k_col2:
-            st.markdown(
-                _render_gocharam_kattam_html(goc["vakya"], "Vaakiyam" if lang == "en" else "வாக்கியம்"),
-                unsafe_allow_html=True,
-            )
-
-        st.dataframe(
-            [
-                {
-                    "கிரகம் / Planet": f"{r['name_ta']} ({r['name_en']})",
-                    "திருக்கணிதம்": (
-                        f"{r['thirukanitha']['rasi_ta']} · {r['thirukanitha']['nakshatra_ta']}-{r['thirukanitha']['pada']} ({r['thirukanitha']['deg_30']})"
-                        if r["thirukanitha"]
-                        else "—"
-                    ),
-                    "வாக்கியம்": (
-                        f"{r['vakya']['rasi_ta']} · {r['vakya']['nakshatra_ta']}-{r['vakya']['pada']} ({r['vakya']['deg_30']})"
-                        if r["vakya"]
-                        else "—"
-                    ),
-                    "வேறுபாடு": "⚠️ Differs" if r["differs"] else "Same",
-                }
-                for r in goc["planet_comparison"]
-            ],
-            use_container_width=True,
-            hide_index=True,
-        )
+            v_lbl = "Vaakiyam" if lang == "en" else "வாக்கியம்"
+            st.markdown(_render_gocharam_kattam_html(goc["vakya"], v_lbl), unsafe_allow_html=True)
+            st.markdown(_render_gocharam_nak_table_html("vakya", v_lbl), unsafe_allow_html=True)
 
     elif cur_view in ("calendar", "panchangam"):
         today_d = date.today()
