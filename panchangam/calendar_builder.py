@@ -250,19 +250,153 @@ def _extract_planet_snapshot(chart: ChartResult) -> Dict[str, Dict[str, Any]]:
     return rows
 
 
-def _build_gocharam_boxes(chart: ChartResult) -> Dict[int, List[Dict[str, str]]]:
-    boxes: Dict[int, List[Dict[str, str]]] = {i: [] for i in range(12)}
+GOCHARAM_ABBR_TA: Dict[str, str] = {
+    "sun": "சூரி",
+    "moon": "சந்",
+    "mars": "செவ்",
+    "mercury": "புதன்",
+    "jupiter": "குரு",
+    "venus": "சுக்",
+    "saturn": "சனி",
+    "rahu": "ராகு",
+    "ketu": "கேது",
+}
+
+GOCHARAM_ABBR_EN: Dict[str, str] = {
+    "sun": "Sun",
+    "moon": "Moon",
+    "mars": "Mars",
+    "mercury": "Merc",
+    "jupiter": "Jup",
+    "venus": "Ven",
+    "saturn": "Sat",
+    "rahu": "Rahu",
+    "ketu": "Ketu",
+}
+
+RASI_SHORT_TA: Tuple[str, ...] = (
+    "மேஷ", "ரிஷ", "மிது", "கட", "சிம்", "கன்",
+    "துலா", "விரு", "தனு", "மக", "கும்", "மீன",
+)
+
+RASI_SHORT_EN: Tuple[str, ...] = (
+    "Ari", "Tau", "Gem", "Can", "Leo", "Vir",
+    "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis",
+)
+
+
+def _build_gocharam_boxes(chart: ChartResult) -> Dict[int, List[Dict[str, Any]]]:
+    boxes: Dict[int, List[Dict[str, Any]]] = {i: [] for i in range(12)}
     for key in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
         pos = chart.planets.get(key)
         if not pos or pos.rasi_index is None:
             continue
-        abbr_ta = ICS_ABBR_TA.get(key, pos.abbr_ta)
-        abbr_en = key[:2].capitalize() if key not in ("mars", "mercury") else ("Ma" if key == "mars" else "Me")
-        if pos.retrograde and key not in ("rahu", "ketu"):
-            abbr_ta = f"{abbr_ta}(வ)"
-            abbr_en = f"{abbr_en}(R)"
-        boxes[pos.rasi_index].append({"key": key, "ta": abbr_ta, "en": abbr_en})
+        boxes[pos.rasi_index].append(
+            {
+                "key": key,
+                "ta": GOCHARAM_ABBR_TA.get(key, pos.abbr_ta),
+                "en": GOCHARAM_ABBR_EN.get(key, key.title()),
+                "retrograde": bool(pos.retrograde and key not in ("rahu", "ketu")),
+            }
+        )
     return boxes
+
+
+def _compute_month_transits(
+    birth: BirthDetails,
+    chart: ChartResult,
+    engine: Any,
+    is_thiru: bool,
+) -> List[Dict[str, Any]]:
+    """
+    Scan the current Tamil month around `birth.date_of_birth` using ONLY `engine`
+    and detect non-Moon planetary Rasi entries (பெயர்ச்சி) formatted like `02 - சிம் - செவ்`.
+    """
+    from datetime import timedelta
+
+    p = chart.panchangam
+    if not p or not chart.planets:
+        return []
+
+    target_month = p.tamil_month_ta
+    target_day = p.tamil_day_approx if p.tamil_day_approx is not None else 1
+    anchor_date = date.fromisoformat(birth.date_of_birth)
+
+    def _eval_day(d_obj: date, hms: str) -> ChartResult:
+        b = _make_birth_for_place(
+            iso_date=d_obj.isoformat(),
+            hms_time=hms,
+            place=birth.birthplace,
+            country=birth.country,
+            latitude=birth.latitude,
+            longitude=birth.longitude,
+            timezone_name=birth.timezone_name,
+            utc_offset_hours=birth.utc_offset_hours,
+            dst_hours=birth.dst_hours,
+        )
+        if is_thiru:
+            return engine.calculate(b, ayanamsa_label="Lahiri / Chitrapaksha", use_true_node=True)
+        return engine.calculate(b)
+
+    # Walk backward from anchor_date to locate Tamil day 1 of `target_month`
+    probe = anchor_date
+    start_date = anchor_date
+    for _ in range(max(target_day + 3, 35)):
+        prev_d = probe - timedelta(days=1)
+        prev_chart = _eval_day(prev_d, birth.time_of_birth)
+        prev_p = prev_chart.panchangam
+        if not prev_p or prev_p.tamil_month_ta != target_month:
+            start_date = probe
+            break
+        start_date = prev_d
+        probe = prev_d
+
+    # Establish baseline positions on the day just before the Tamil month starts
+    transit_keys = ("sun", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu")
+    day_before = start_date - timedelta(days=1)
+    prev_chart = _eval_day(day_before, "23:55:00")
+    prev_rasi: Dict[str, int] = {}
+    for k in transit_keys:
+        pos = prev_chart.planets.get(k)
+        if pos and pos.rasi_index is not None:
+            prev_rasi[k] = pos.rasi_index
+
+    transits: List[Dict[str, Any]] = []
+    for offset in range(34):
+        cur_d = start_date + timedelta(days=offset)
+        cur_chart = _eval_day(cur_d, "23:55:00")
+        cur_p = cur_chart.panchangam
+        if not cur_p or cur_p.tamil_month_ta != target_month:
+            if offset > 0:
+                break
+            continue
+        t_day = cur_p.tamil_day_approx if cur_p.tamil_day_approx is not None else (offset + 1)
+        for k in transit_keys:
+            pos = cur_chart.planets.get(k)
+            if not pos or pos.rasi_index is None:
+                continue
+            r_idx = pos.rasi_index
+            old_r = prev_rasi.get(k)
+            if old_r is not None and r_idx != old_r:
+                # Skip Sun on Tamil day 1 (Solar Sankranti defines the Tamil month start itself)
+                if not (k == "sun" and t_day <= 1):
+                    r_short_ta = RASI_SHORT_TA[r_idx]
+                    r_short_en = RASI_SHORT_EN[r_idx]
+                    p_ta = GOCHARAM_ABBR_TA[k]
+                    p_en = GOCHARAM_ABBR_EN[k]
+                    transits.append(
+                        {
+                            "date": cur_d.isoformat(),
+                            "tamil_day": t_day,
+                            "planet_key": k,
+                            "rasi_index": r_idx,
+                            "label_ta": f"{t_day:02d} - {r_short_ta} - {p_ta}",
+                            "label_en": f"{t_day:02d} - {r_short_en} - {p_en}",
+                        }
+                    )
+            prev_rasi[k] = r_idx
+    return transits
+
 
 
 def _make_birth_for_place(
@@ -345,6 +479,8 @@ def compute_gocharam_payload(
     v_planets = _extract_planet_snapshot(vakya)
     t_boxes = _build_gocharam_boxes(thiru)
     v_boxes = _build_gocharam_boxes(vakya)
+    t_transits = _compute_month_transits(birth, thiru, te, is_thiru=True) if t_planets else []
+    v_transits = _compute_month_transits(birth, vakya, ve, is_thiru=False) if v_planets else []
 
     comparison_rows: List[Dict[str, Any]] = []
     for key, ta_lbl, en_lbl, abbr in PLANET_META:
@@ -371,7 +507,17 @@ def compute_gocharam_payload(
             }
         )
 
-    panchangam = compute_daily_dual_panchangam(birth, thiru_engine=te, vakya_engine=ve)
+    t_snap = _extract_panchangam_snapshot(birth, thiru)
+    v_snap = _extract_panchangam_snapshot(birth, vakya)
+    both_avail = t_snap["available"] and v_snap["available"]
+    diffs = {
+        "tamil_date": both_avail and ((t_snap["tamil_month_ta"], t_snap["tamil_day"]) != (v_snap["tamil_month_ta"], v_snap["tamil_day"])),
+        "thithi": both_avail and (t_snap["thithi_ta"] != v_snap["thithi_ta"]),
+        "nakshatra": both_avail and ((t_snap["nakshatra_ta"], t_snap["pada"]) != (v_snap["nakshatra_ta"], v_snap["pada"])),
+        "yogam": both_avail and (t_snap["yogam_ta"] != v_snap["yogam_ta"]),
+        "karanam": both_avail and (t_snap["karanam_ta"] != v_snap["karanam_ta"]),
+        "sunrise": both_avail and (t_snap["sunrise"] != v_snap["sunrise"]),
+    }
     return {
         "birth": {
             "date_of_birth": birth.date_of_birth,
@@ -388,19 +534,21 @@ def compute_gocharam_payload(
             "verification_status": thiru.verification_status.value,
             "flags": [{"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en} for f in thiru.flags],
             "rasi_boxes": t_boxes,
+            "month_transits": t_transits,
             "planets": t_planets,
-            "panchangam": panchangam["thirukanitha"],
+            "panchangam": t_snap,
         },
         "vakya": {
             "available": bool(v_planets),
             "verification_status": vakya.verification_status.value,
             "flags": [{"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en} for f in vakya.flags],
             "rasi_boxes": v_boxes,
+            "month_transits": v_transits,
             "planets": v_planets,
-            "panchangam": panchangam["vakya"],
+            "panchangam": v_snap,
         },
         "planet_comparison": comparison_rows,
-        "panchangam_diffs": panchangam["diffs"],
+        "panchangam_diffs": diffs,
     }
 
 

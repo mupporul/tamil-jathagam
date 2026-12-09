@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import sys
 from dataclasses import asdict
@@ -1004,6 +1005,75 @@ def main() -> None:
         g_date = gc1.date_input("தேதி / Date", value=date.today(), key="np_goc_date")
         g_time = gc2.text_input("நேரம் / Time (HH:MM:SS)", value=__import__("datetime").datetime.now().strftime("%H:%M:%S"), key="np_goc_time")
         goc = compute_gocharam_payload(_make_birth_for_place(g_date.isoformat(), g_time.strip() or "06:30:00"))
+
+        def _render_gocharam_kattam_html(sys_obj: dict, sub_lbl: str) -> str:
+            boxes = sys_obj.get("rasi_boxes", {})
+            transits = sys_obj.get("month_transits", [])
+            if transits:
+                c_lines = [t["label_en"] if lang == "en" else t["label_ta"] for t in transits]
+            else:
+                p_info = sys_obj.get("panchangam", {})
+                if p_info.get("tamil_month_ta") and p_info.get("tamil_day"):
+                    c_lines = [
+                        f"{p_info['tamil_month_en']} {p_info['tamil_day']}"
+                        if lang == "en"
+                        else f"{p_info['tamil_month_ta']} - {int(p_info['tamil_day']):02d}",
+                        "No Rasi transit this month" if lang == "en" else "இம்மாத பெயர்ச்சி இல்லை",
+                    ]
+                else:
+                    c_lines = ["Gocharam" if lang == "en" else "கோச்சாரம்"]
+            center_html = "".join(f"<div>{html.escape(str(ln))}</div>" for ln in c_lines)
+            layout = [11, 0, 1, 2, 10, None, None, 3, 9, None, None, 4, 8, 7, 6, 5]
+            cells_html = ""
+            center_done = False
+            for r_idx in layout:
+                if r_idx is None:
+                    if not center_done:
+                        cells_html += (
+                            '<div style="grid-column:2/4;grid-row:2/4;background:#fff;'
+                            'display:flex;flex-direction:column;align-items:center;justify-content:center;'
+                            'text-align:center;padding:8px;font-weight:700;color:#1f2937;font-size:0.95rem;line-height:1.5;">'
+                            f"{center_html}</div>"
+                        )
+                        center_done = True
+                    continue
+                items = boxes.get(r_idx) or boxes.get(str(r_idx)) or []
+                txt = " ".join(html.escape(str(it["en"] if lang == "en" else it["ta"])) for it in items)
+                cells_html += (
+                    '<div style="background:#fff;padding:6px 4px;min-height:68px;display:flex;flex-wrap:wrap;'
+                    'align-items:center;justify-content:center;align-content:center;text-align:center;'
+                    'gap:4px 8px;font-weight:700;color:#1f2937;font-size:0.95rem;">'
+                    f"{txt}</div>"
+                )
+            hdr = "Gocharam Kattam" if lang == "en" else "கோச்சார கட்டம்"
+            return (
+                '<div style="background:#fff;border:1px solid #f2dce7;border-radius:14px;overflow:hidden;'
+                'box-shadow:0 4px 16px rgba(17,24,39,0.08);margin-bottom:14px;">'
+                '<div style="background:#f42f7e;color:#fff;text-align:center;padding:12px 16px;font-weight:700;font-size:1.15rem;">'
+                f"{html.escape(hdr)}"
+                f'<div style="font-size:0.78rem;font-weight:600;opacity:0.92;margin-top:2px;">{html.escape(sub_lbl)}</div>'
+                "</div>"
+                '<div style="padding:14px;background:#fff;">'
+                '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(68px,1fr));'
+                'border:1.5px solid #f42f7e;background:#f42f7e;gap:1.5px;max-width:440px;margin:0 auto;">'
+                f"{cells_html}</div></div></div>"
+            )
+
+        k_col1, k_col2 = st.columns(2)
+        with k_col1:
+            if goc["thirukanitha"]["available"]:
+                st.markdown(
+                    _render_gocharam_kattam_html(goc["thirukanitha"], "Thirukanitham" if lang == "en" else "திருக்கணிதம்"),
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.info("திருக்கணித கோச்சார கட்டத்திற்கு pyswisseph தேவை.")
+        with k_col2:
+            st.markdown(
+                _render_gocharam_kattam_html(goc["vakya"], "Vaakiyam" if lang == "en" else "வாக்கியம்"),
+                unsafe_allow_html=True,
+            )
+
         st.dataframe(
             [
                 {

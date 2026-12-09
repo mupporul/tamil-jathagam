@@ -777,12 +777,18 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 '"/api/gocharam"',
                 '"/api/calendar"',
                 "இன்றைய கோச்சாரம்",
+                "கோச்சார கட்டம்",
+                "#f42f7e",
                 "தமிழ் கேலண்டர்",
                 "புதிய ஜாதகம்",
             ):
                 self.assertIn(token, srv_src)
             self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', srv_src)
             self.assertNotIn("Akshaya Lagna Paddati", srv_src)
+
+        app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
+        self.assertIn("கோச்சார கட்டம்", app_src)
+        self.assertIn("#f42f7e", app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:
         from panchangam.calendar_builder import (
@@ -797,6 +803,13 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("rahukalam", goc["vakya"]["panchangam"])
         self.assertIn("nalla_neram", goc["vakya"]["panchangam"])
         self.assertEqual(len(goc["vakya"]["rasi_boxes"]), 12)
+        self.assertIn("month_transits", goc["vakya"])
+        self.assertIn("month_transits", goc["thirukanitha"])
+        all_v_labels = [it["ta"] for items in goc["vakya"]["rasi_boxes"].values() for it in items]
+        self.assertIn("சூரி", all_v_labels)
+        self.assertIn("புதன்", all_v_labels)
+        for tr in goc["vakya"]["month_transits"]:
+            self.assertRegex(tr["label_ta"], r"^\d{2} - .+ - .+$")
 
         cal = compute_monthly_dual_calendar(2026, 12)
         self.assertEqual(cal["num_days"], 31)
