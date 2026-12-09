@@ -20,6 +20,10 @@ from engines.thirukanitha import ThirukanithaEngine
 from engines.vakya import VakyaEngine
 from geo.places import parse_ics_coord, parse_ics_offset, parse_place_text
 from models.types import BirthDetails
+from panchangam.calendar_builder import (
+    compute_gocharam_payload,
+    compute_monthly_dual_calendar,
+)
 from transit.graha_drishti import DEFAULT_PARASHARI_CONVENTIONS
 from transit.transit_analysis import analyze_transits_against_natal, generate_tamil_interpretation
 from transit.transit_comparison import compare_transit_analyses
@@ -195,9 +199,41 @@ def calculate_transit_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def calculate_gocharam_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    birth = _birth_from_payload(payload)
+    return compute_gocharam_payload(birth)
+
+
+def calculate_calendar_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    from datetime import date as _date
+
+    today = _date.today()
+    year = int(payload.get("year") or today.year)
+    month = int(payload.get("month") or today.month)
+    place_raw = payload.get("place") or payload.get("birthplace") or "Chennai"
+    city, parsed_country = parse_place_text(str(place_raw))
+    country = str(payload.get("country") if payload.get("country") is not None else parsed_country).strip()
+    return compute_monthly_dual_calendar(
+        year=year,
+        month=month,
+        place=city or "Chennai",
+        country=country,
+        latitude=parse_ics_coord(payload.get("latitude", 13.0827), is_lat=True),
+        longitude=parse_ics_coord(payload.get("longitude", 80.2707), is_lat=False),
+        timezone_name=str(payload.get("timezone_name", "Asia/Kolkata")),
+        utc_offset_hours=parse_ics_offset(payload.get("utc_offset_hours", 5.5)),
+        dst_hours=parse_ics_offset(payload.get("dst_hours", 0.0)),
+    )
+
+
 class _BridgeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
-        if self.path not in ("/api/jathagam/calculate", "/api/jathagam/transit"):
+        if self.path not in (
+            "/api/jathagam/calculate",
+            "/api/jathagam/transit",
+            "/api/jathagam/gocharam",
+            "/api/jathagam/calendar",
+        ):
             self.send_response(404)
             self.end_headers()
             return
@@ -207,6 +243,10 @@ class _BridgeHandler(BaseHTTPRequestHandler):
             body = json.loads(raw.decode("utf-8"))
             if self.path == "/api/jathagam/transit":
                 result = calculate_transit_payload(body)
+            elif self.path == "/api/jathagam/gocharam":
+                result = calculate_gocharam_payload(body)
+            elif self.path == "/api/jathagam/calendar":
+                result = calculate_calendar_payload(body)
             else:
                 result = calculate_jathagam_payload(body)
             data = json.dumps(result, default=lambda o: o.value if hasattr(o, "value") else str(o), ensure_ascii=False).encode("utf-8")

@@ -671,7 +671,10 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("_warm_places_index", app_src)
         for lbl in ("பெயர்", "தேதி (D/M/YYYY)", "நேரம் (hh:mm:ss)", "AM / PM", "இடம்", "அட்சாம்சம்", "தீர்க்காம்சம்", "பொதுநேரம்", "நேரத்திருத்தம்"):
             self.assertIn(lbl, app_src)
-        self.assertIn("selected_idx = 0", app_src)
+        self.assertIn('selected_idx = 0 if cur_view == "jathagam" else -1', app_src)
+        for home_opt in ("இன்றைய கோச்சாரம்", "தமிழ் கேலண்டர்", "தினசரி பஞ்சாங்கம்", "புதிய ஜாதகம்"):
+            self.assertIn(home_opt, app_src)
+        self.assertNotIn("Akshaya Lagna Paddati", app_src)
         self.assertIn("render_patrika_screenshot_component_html", app_src)
         self.assertIn("render_dual_patrika_screenshot_button_html", app_src)
         self.assertIn("_render_patrika_with_screenshot_capture", app_src)
@@ -759,10 +762,56 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         server_path = ROOT_DIR.parent / "server.mjs"
         if server_path.exists():
             srv_src = server_path.read_text(encoding="utf-8")
-            for token in ('id="dobDay"', 'id="dobMonth"', 'id="dobYear"', 'id="tobHour"', 'id="tobMin"', 'id="tobSec"', 'inputmode="numeric"'):
+            for token in (
+                'id="dobDay"',
+                'id="dobMonth"',
+                'id="dobYear"',
+                'id="tobHour"',
+                'id="tobMin"',
+                'id="tobSec"',
+                'inputmode="numeric"',
+                'id="view-home"',
+                'id="view-gocharam"',
+                'id="view-calendar"',
+                'id="view-panchangam"',
+                '"/api/gocharam"',
+                '"/api/calendar"',
+                "இன்றைய கோச்சாரம்",
+                "தமிழ் கேலண்டர்",
+                "புதிய ஜாதகம்",
+            ):
                 self.assertIn(token, srv_src)
             self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', srv_src)
             self.assertNotIn("Akshaya Lagna Paddati", srv_src)
+
+    def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:
+        from panchangam.calendar_builder import (
+            _make_birth_for_place,
+            compute_gocharam_payload,
+            compute_monthly_dual_calendar,
+        )
+
+        goc = compute_gocharam_payload(_make_birth_for_place("2026-12-09", "14:17:00"))
+        self.assertTrue(goc["vakya"]["available"])
+        self.assertEqual(len(goc["planet_comparison"]), 9)
+        self.assertIn("rahukalam", goc["vakya"]["panchangam"])
+        self.assertIn("nalla_neram", goc["vakya"]["panchangam"])
+        self.assertEqual(len(goc["vakya"]["rasi_boxes"]), 12)
+
+        cal = compute_monthly_dual_calendar(2026, 12)
+        self.assertEqual(cal["num_days"], 31)
+        self.assertEqual(len(cal["days"]), 31)
+        self.assertIn("கார்த்திகை", cal["tamil_months_vakya_ta"])
+        self.assertIn("மார்கழி", cal["tamil_months_vakya_ta"])
+        # December 2026 must contain at least one Pournami and one Amavasai marker
+        all_marker_keys = {
+            m["key"]
+            for d in cal["days"]
+            for m in d["vakya"]["markers"]
+        }
+        self.assertIn("pournami", all_marker_keys)
+        self.assertIn("amavasai", all_marker_keys)
+        self.assertIn("sankranti", all_marker_keys)
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
         from charts.patrika_view import build_patrika_data

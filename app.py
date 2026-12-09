@@ -37,6 +37,11 @@ from geo.places import (
     search_places,
 )
 from models.types import BirthDetails, ChartResult, SystemType, VerificationStatus
+from panchangam.calendar_builder import (
+    _make_birth_for_place,
+    compute_gocharam_payload,
+    compute_monthly_dual_calendar,
+)
 from pdf.jathagam_pdf import (
     generate_comparison_pdf,
     generate_patrika_pdf,
@@ -575,7 +580,29 @@ def main() -> None:
 
     st.title("Narasimmar Panjangam")
 
-    selected_idx = 0
+    if "np_view" not in st.session_state:
+        st.session_state["np_view"] = "home"
+
+    nav_cols = st.columns(5)
+    nav_specs = [
+        ("home", "🏠 முகப்பு" if lang == "ta" else "🏠 Home"),
+        ("jathagam", "📜 புதிய ஜாதகம்" if lang == "ta" else "📜 New Jathagam"),
+        ("gocharam", "🪐 இன்றைய கோச்சாரம்" if lang == "ta" else "🪐 Today Gocharam"),
+        ("calendar", "📅 தமிழ் கேலண்டர்" if lang == "ta" else "📅 Tamil Calendar"),
+        ("panchangam", "☀️ தினசரி பஞ்சாங்கம்" if lang == "ta" else "☀️ Daily Panchangam"),
+    ]
+    for col_obj, (vk, v_lbl) in zip(nav_cols, nav_specs):
+        if col_obj.button(
+            v_lbl,
+            type="primary" if st.session_state["np_view"] == vk else "secondary",
+            use_container_width=True,
+            key=f"np_btn_{vk}",
+        ):
+            st.session_state["np_view"] = vk
+            st.rerun()
+
+    cur_view = st.session_state["np_view"]
+    selected_idx = 0 if cur_view == "jathagam" else -1
 
     if "birth" not in st.session_state:
         default_place = PLACES_CATALOG[0]
@@ -928,6 +955,102 @@ def main() -> None:
             )
 
             _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")
+
+    elif cur_view == "home":
+        now_dt = __import__("datetime").datetime.now()
+        today_goc = compute_gocharam_payload(
+            _make_birth_for_place(now_dt.strftime("%Y-%m-%d"), now_dt.strftime("%H:%M:%S"))
+        )
+        tp = today_goc["thirukanitha"]["panchangam"]
+        vp = today_goc["vakya"]["panchangam"]
+        with st.container(border=True):
+            st.subheader("இன்றைய இரு முறை பஞ்சாங்க சுருக்கம் / Today at a Glance" if lang == "ta" else "Today at a Glance (Thirukanitham & Vaakiyam)")
+            sc1, sc2 = st.columns(2)
+            with sc1:
+                st.markdown("**திருக்கணிதம் (Thirukanitham)**")
+                if tp["available"]:
+                    st.write(f"• {tp['tamil_date_ta']} | {tp['nakshatra_ta']} ({tp['pada']}) | {tp['thithi_ta']}")
+                    st.caption(f"ராகு காலம்: {tp['rahukalam']} | உதயம்: {tp['sunrise']}")
+                else:
+                    st.info("இந்த சூழலில் pyswisseph இல்லை — வாக்கிய பஞ்சாங்கம் நேரடியாக இயங்குகிறது.")
+            with sc2:
+                st.markdown("**வாக்கியம் (Vaakiyam)**")
+                st.write(f"• {vp['tamil_date_ta']} | {vp['nakshatra_ta']} ({vp['pada']}) | {vp['thithi_ta']}")
+                st.caption(f"ராகு காலம்: {vp['rahukalam']} | உதயம்: {vp['sunrise']}")
+
+        g1, g2, g3 = st.columns(3)
+        with g1, st.container(border=True):
+            st.markdown("#### 📜 புதிய ஜாதகம்")
+            st.caption("திருக்கணிதம் & வாக்கியம் இரு பத்ரிகா மற்றும் PNG பதிவிறக்கம்")
+            if st.button("புதிய ஜாதகம் திற" if lang == "ta" else "Open New Jathagam", use_container_width=True, key="tile_open_j"):
+                st.session_state["np_view"] = "jathagam"
+                st.rerun()
+        with g2, st.container(border=True):
+            st.markdown("#### 🪐 இன்றைய கோச்சாரம்")
+            st.caption("திருக்கணிதம் & வாக்கியம் இரு முறைகளில் இன்றைய கிரக சஞ்சாரம்")
+            if st.button("கோச்சாரம் திற" if lang == "ta" else "Open Gocharam", use_container_width=True, key="tile_open_g"):
+                st.session_state["np_view"] = "gocharam"
+                st.rerun()
+        with g3, st.container(border=True):
+            st.markdown("#### 📅 தமிழ் கேலண்டர்")
+            st.caption("திருக்கணிதம் & வாக்கியம் இரு பஞ்சாங்க மாதாந்திர நாட்காட்டி")
+            if st.button("கேலண்டர் திற" if lang == "ta" else "Open Calendar", use_container_width=True, key="tile_open_c"):
+                st.session_state["np_view"] = "calendar"
+                st.rerun()
+
+    elif cur_view == "gocharam":
+        st.subheader("இன்றைய கோச்சாரம் (திருக்கணிதம் & வாக்கியம்)" if lang == "ta" else "Today's Gocharam (Both Engines)")
+        gc1, gc2 = st.columns(2)
+        g_date = gc1.date_input("தேதி / Date", value=date.today(), key="np_goc_date")
+        g_time = gc2.text_input("நேரம் / Time (HH:MM:SS)", value=__import__("datetime").datetime.now().strftime("%H:%M:%S"), key="np_goc_time")
+        goc = compute_gocharam_payload(_make_birth_for_place(g_date.isoformat(), g_time.strip() or "06:30:00"))
+        st.dataframe(
+            [
+                {
+                    "கிரகம் / Planet": f"{r['name_ta']} ({r['name_en']})",
+                    "திருக்கணிதம்": (
+                        f"{r['thirukanitha']['rasi_ta']} · {r['thirukanitha']['nakshatra_ta']}-{r['thirukanitha']['pada']} ({r['thirukanitha']['deg_30']})"
+                        if r["thirukanitha"]
+                        else "—"
+                    ),
+                    "வாக்கியம்": (
+                        f"{r['vakya']['rasi_ta']} · {r['vakya']['nakshatra_ta']}-{r['vakya']['pada']} ({r['vakya']['deg_30']})"
+                        if r["vakya"]
+                        else "—"
+                    ),
+                    "வேறுபாடு": "⚠️ Differs" if r["differs"] else "Same",
+                }
+                for r in goc["planet_comparison"]
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    elif cur_view in ("calendar", "panchangam"):
+        today_d = date.today()
+        cc1, cc2 = st.columns(2)
+        c_year = int(cc1.number_input("வருடம் / Year", min_value=1900, max_value=2100, value=today_d.year, key="np_cal_yr"))
+        c_mon = int(cc2.number_input("மாதம் / Month", min_value=1, max_value=12, value=today_d.month, key="np_cal_mo"))
+        cal = compute_monthly_dual_calendar(c_year, c_mon)
+        st.subheader(f"தமிழ் கேலண்டர்: {cal['month_name_en']} {cal['year']} ({cal['tamil_months_ta']})")
+        st.dataframe(
+            [
+                {
+                    "தேதி": d["date"],
+                    "கிழமை": d["vakya"]["weekday_ta"],
+                    "திருக்கணிதம் (தமிழ் தேதி)": d["thirukanitha"]["tamil_date_ta"] if d["thirukanitha"]["available"] else "—",
+                    "வாக்கியம் (தமிழ் தேதி)": d["vakya"]["tamil_date_ta"],
+                    "திதி (வாக்கியம்)": d["vakya"]["thithi_ta"],
+                    "நட்சத்திரம் (வாக்கியம்)": f"{d['vakya']['nakshatra_ta']} ({d['vakya']['pada']})",
+                    "ராகு காலம்": d["vakya"]["rahukalam"],
+                    "நல்ல நேரம்": d["vakya"]["nalla_neram"],
+                    "விசேஷம்": ", ".join(m["ta"] for m in d["vakya"]["markers"]) or "—",
+                }
+                for d in cal["days"]
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
 
     elif selected_idx == 1 and thiru_chart:
         _render_single_chart_page(st, active_birth, thiru_chart, lang)
