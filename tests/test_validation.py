@@ -827,6 +827,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("stSidebarCollapsedControl", app_src)
         self.assertIn("np-main-title", app_src)
         self.assertIn("clamp(", app_src)
+        self.assertIn('lang = "ta"', app_src)
+        self.assertNotIn("np_lang_ctrl", app_src)
         self.assertIn("#f42f7e", app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:

@@ -630,23 +630,6 @@ def main() -> None:
             font-size: clamp(0.96rem, 3.6vw, 1.25rem) !important;
             line-height: 1.3 !important;
         }
-        .st-key-np_header_row [data-testid="stHorizontalBlock"] {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            gap: 0.5rem !important;
-        }
-        .st-key-np_header_row [data-testid="stHorizontalBlock"] > div:first-child {
-            flex: 1 1 auto !important;
-            width: auto !important;
-            min-width: 0 !important;
-        }
-        .st-key-np_header_row [data-testid="stHorizontalBlock"] > div:last-child {
-            flex: 0 0 auto !important;
-            width: auto !important;
-        }
         div[data-testid="stSegmentedControl"] button { white-space: nowrap; font-weight: 600; }
         .st-key-ics_time_row [data-testid="stHorizontalBlock"],
         .st-key-goc_time_row [data-testid="stHorizontalBlock"] {
@@ -673,35 +656,9 @@ def main() -> None:
     )
 
     st.session_state["main_menu_idx"] = 0
-
-    if "np_lang" not in st.session_state:
-        st.session_state["np_lang"] = "ta"
-
-    with st.container(key="np_header_row"):
-        hdr_title_col, hdr_lang_col = st.columns([4.0, 1.0], vertical_alignment="center")
-        hdr_title_col.markdown('<h1 class="np-main-title">Narasimmar Panjangam</h1>', unsafe_allow_html=True)
-        with hdr_lang_col:
-            if hasattr(st, "segmented_control"):
-                picked_lang = st.segmented_control(
-                    "மொழி / Language",
-                    options=["ta", "en"],
-                    format_func=lambda x: "தமிழ்" if x == "ta" else "EN",
-                    selection_mode="single",
-                    key="np_lang_ctrl",
-                    default=st.session_state["np_lang"],
-                    label_visibility="collapsed",
-                )
-                lang = picked_lang if picked_lang in ("ta", "en") else st.session_state["np_lang"]
-            else:
-                lang = st.radio(
-                    "மொழி / Language",
-                    options=["ta", "en"],
-                    format_func=lambda x: "தமிழ்" if x == "ta" else "EN",
-                    horizontal=True,
-                    key="np_lang_ctrl",
-                    label_visibility="collapsed",
-                )
-            st.session_state["np_lang"] = lang
+    lang = "ta"
+    st.session_state["np_lang"] = lang
+    st.markdown('<h1 class="np-main-title">Narasimmar Panjangam</h1>', unsafe_allow_html=True)
 
     if "np_view" not in st.session_state:
         st.session_state["np_view"] = "home"
