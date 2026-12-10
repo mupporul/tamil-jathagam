@@ -27,11 +27,14 @@ from geo.places import (
     PLACES_CATALOG,
     PlaceRecord,
     compute_timezone_offsets,
+    find_default_place_for_timezone,
+    find_nearest_place,
     find_place,
     format_ics_coord,
     format_ics_offset,
     format_place_label,
     format_place_suggestion,
+    now_in_timezone,
     parse_ics_coord,
     parse_ics_offset,
     parse_place_text,
@@ -490,6 +493,55 @@ def _format_dob_dmy(dob_iso: str) -> str:
     return dob_iso
 
 
+def _format_dob_dmy_padded(dob_iso: str) -> str:
+    try:
+        parts = dob_iso.split("-")
+        if len(parts) == 3:
+            return f"{int(parts[2]):02d}/{int(parts[1]):02d}/{parts[0]}"
+    except Exception:
+        pass
+    return dob_iso
+
+
+def _hms24_to_12h_ampm(tob_hms: str) -> tuple[str, str]:
+    try:
+        h = int(str(tob_hms).split(":")[0])
+        ap = "AM" if h < 12 else "PM"
+    except Exception:
+        ap = "AM"
+    return _format_tob_12h_parts(tob_hms, ap)
+
+
+def _detect_default_place_for_request(st) -> PlaceRecord:
+    try:
+        qp = getattr(st, "query_params", {})
+        qlat = qp.get("geo_lat")
+        qlon = qp.get("geo_lon")
+        if qlat and qlon:
+            return find_nearest_place(float(qlat), float(qlon))
+    except Exception:
+        pass
+
+    try:
+        ctx = getattr(st, "context", None)
+        headers = {str(k).lower(): str(v) for k, v in (getattr(ctx, "headers", None) or {}).items()}
+        ae_ll = headers.get("x-appengine-citylatlong", "").strip()
+        if "," in ae_ll:
+            p0, p1 = ae_ll.split(",", 1)
+            return find_nearest_place(float(p0.strip()), float(p1.strip()))
+        if headers.get("cf-iplatitude") and headers.get("cf-iplongitude"):
+            return find_nearest_place(float(headers["cf-iplatitude"]), float(headers["cf-iplongitude"]))
+        if headers.get("x-vercel-ip-latitude") and headers.get("x-vercel-ip-longitude"):
+            return find_nearest_place(float(headers["x-vercel-ip-latitude"]), float(headers["x-vercel-ip-longitude"]))
+        tz_ctx = str(getattr(ctx, "timezone", "") or "").strip()
+        if tz_ctx:
+            return find_default_place_for_timezone(tz_ctx)
+    except Exception:
+        pass
+
+    return PLACES_CATALOG[0]
+
+
 def _warm_places_index(st) -> None:
     @st.cache_resource(show_spinner="இடங்கள் தரவுத்தளம் தயாராகிறது... / Loading global places index...")
     def _extract_once() -> str:
@@ -540,19 +592,22 @@ def main() -> None:
         .main { background-color: #FCF9F2; }
         h1, h2, h3 { color: #7C2D12; }
         div[data-testid="stSegmentedControl"] button { white-space: nowrap; font-weight: 600; }
-        .st-key-ics_time_row [data-testid="stHorizontalBlock"] {
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"],
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             align-items: flex-end !important;
             gap: 0.45rem !important;
         }
-        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:first-child {
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:first-child,
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:first-child {
             flex: 1 1 auto !important;
             width: auto !important;
             min-width: 0 !important;
         }
-        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child {
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child,
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child {
             flex: 0 0 auto !important;
             width: auto !important;
             min-width: 96px !important;
@@ -958,14 +1013,29 @@ def main() -> None:
             _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")
 
     elif cur_view == "home":
-        now_dt = __import__("datetime").datetime.now()
+        home_place: PlaceRecord = st.session_state.get("goc_place_rec") or _detect_default_place_for_request(st)
+        h_dob, h_tob, h_std, h_dst = now_in_timezone(home_place.timezone_name, home_place.std_offset_hours)
         today_goc = compute_gocharam_payload(
-            _make_birth_for_place(now_dt.strftime("%Y-%m-%d"), now_dt.strftime("%H:%M:%S"))
+            _make_birth_for_place(
+                h_dob,
+                h_tob,
+                place=home_place.birthplace,
+                country=home_place.country,
+                latitude=home_place.latitude,
+                longitude=home_place.longitude,
+                timezone_name=home_place.timezone_name,
+                utc_offset_hours=h_std,
+                dst_hours=h_dst,
+            )
         )
         tp = today_goc["thirukanitha"]["panchangam"]
         vp = today_goc["vakya"]["panchangam"]
         with st.container(border=True):
             st.subheader("இன்றைய இரு முறை பஞ்சாங்க சுருக்கம் / Today at a Glance" if lang == "ta" else "Today at a Glance (Thirukanitham & Vaakiyam)")
+            st.caption(
+                f"📍 {format_place_suggestion(home_place)} ({format_ics_coord(home_place.latitude, True)}, {format_ics_coord(home_place.longitude, False)})"
+                f" • 📅 {_format_dob_dmy_padded(h_dob)} • ⏰ {_format_birth_time_12h_str(h_tob)}"
+            )
             sc1, sc2 = st.columns(2)
             with sc1:
                 st.markdown("**திருக்கணிதம் (Thirukanitham)**")
@@ -1000,11 +1070,232 @@ def main() -> None:
                 st.rerun()
 
     elif cur_view == "gocharam":
-        st.subheader("இன்றைய கோச்சாரம் (திருக்கணிதம் & வாக்கியம்)" if lang == "ta" else "Today's Gocharam (Both Engines)")
-        gc1, gc2 = st.columns(2)
-        g_date = gc1.date_input("தேதி / Date", value=date.today(), key="np_goc_date")
-        g_time = gc2.text_input("நேரம் / Time (HH:MM:SS)", value=__import__("datetime").datetime.now().strftime("%H:%M:%S"), key="np_goc_time")
-        goc = compute_gocharam_payload(_make_birth_for_place(g_date.isoformat(), g_time.strip() or "06:30:00"))
+        st.subheader("இன்றைய கோச்சாரம் (திருக்கணிதம் & வாக்கியம்)" if lang == "ta" else "Today's Gocharam (Thirukanitham & Vaakiyam)")
+
+        def _set_goc_now_for_place(p_rec: PlaceRecord, bump_sb: bool = False) -> None:
+            d_iso, t_hms, std_h, dst_h = now_in_timezone(p_rec.timezone_name, p_rec.std_offset_hours)
+            t_12h, t_ap = _hms24_to_12h_ampm(t_hms)
+            st.session_state["goc_place_rec"] = p_rec
+            st.session_state["goc_place_display"] = (
+                f"{format_place_suggestion(p_rec)} "
+                f"({format_ics_coord(p_rec.latitude, True)}, {format_ics_coord(p_rec.longitude, False)})"
+            )
+            st.session_state["goc_dob"] = _format_dob_dmy_padded(d_iso)
+            st.session_state["goc_tob"] = t_12h
+            st.session_state["goc_ampm"] = t_ap
+            st.session_state["goc_ampm_last"] = t_ap
+            st.session_state["goc_utc"] = std_h
+            st.session_state["goc_dst"] = dst_h
+            if bump_sb:
+                st.session_state["goc_sb_ver"] = int(st.session_state.get("goc_sb_ver", 0)) + 1
+
+        if "goc_place_rec" not in st.session_state:
+            _set_goc_now_for_place(_detect_default_place_for_request(st), bump_sb=False)
+
+        def _active_goc_ampm() -> str:
+            val = st.session_state.get("goc_ampm")
+            if val in ("AM", "PM"):
+                return str(val)
+            return str(st.session_state.get("goc_ampm_last") or "AM")
+
+        def _on_goc_tob_change() -> None:
+            raw = str(st.session_state.get("goc_tob", "")).strip()
+            disp_12h, norm_ap = _format_tob_12h_parts(raw, _active_goc_ampm())
+            if disp_12h:
+                st.session_state["goc_tob"] = disp_12h
+                st.session_state["goc_ampm"] = norm_ap
+                st.session_state["goc_ampm_last"] = norm_ap
+
+        def _on_goc_ampm_change() -> None:
+            cur = st.session_state.get("goc_ampm")
+            if cur not in ("AM", "PM"):
+                st.session_state["goc_ampm"] = st.session_state.get("goc_ampm_last", "AM")
+            else:
+                st.session_state["goc_ampm_last"] = cur
+
+        active_goc_place: PlaceRecord = st.session_state["goc_place_rec"]
+        with st.container(border=True):
+            g_c1, g_c2, g_c3 = st.columns([0.85, 1.35, 1.85])
+            g_dob_raw = g_c1.text_input(
+                "தேதி (D/M/YYYY)",
+                key="goc_dob",
+                placeholder="10/12/2026",
+            )
+            with g_c2:
+                with st.container(key="goc_time_row"):
+                    g_tob_col, g_ampm_col = st.columns([1.45, 1.0], gap="small", vertical_alignment="bottom")
+                    g_tob_raw = g_tob_col.text_input(
+                        "நேரம் (hh:mm:ss)",
+                        key="goc_tob",
+                        placeholder="11:37:06",
+                        on_change=_on_goc_tob_change,
+                    )
+                    with g_ampm_col:
+                        if hasattr(st, "segmented_control"):
+                            st.segmented_control(
+                                "AM / PM",
+                                options=["AM", "PM"],
+                                selection_mode="single",
+                                key="goc_ampm",
+                                label_visibility="collapsed",
+                                on_change=_on_goc_ampm_change,
+                            )
+                        else:
+                            st.radio(
+                                "AM / PM",
+                                options=["AM", "PM"],
+                                horizontal=True,
+                                key="goc_ampm",
+                                label_visibility="collapsed",
+                                on_change=_on_goc_ampm_change,
+                            )
+
+            goc_sb_key = f"goc_place_searchbox_{int(st.session_state.get('goc_sb_ver', 0))}"
+            try:
+                from streamlit_searchbox import st_searchbox  # type: ignore
+
+                goc_default_opts = [
+                    (
+                        f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
+                        {
+                            "place": format_place_label(p),
+                            "country": p.country,
+                            "state": p.state,
+                            "district": p.district,
+                            "birthplace": p.birthplace,
+                            "latitude": p.latitude,
+                            "longitude": p.longitude,
+                            "timezone_name": p.timezone_name,
+                            "std_offset_hours": p.std_offset_hours,
+                        },
+                    )
+                    for p in PLACES_CATALOG[:8]
+                ]
+                with g_c3:
+                    goc_picked = st_searchbox(
+                        _search_places_for_box,
+                        label="இடம்",
+                        placeholder="Type 3+ chars (e.g. Peterborough, Chennai)",
+                        default_searchterm=st.session_state.get("goc_place_display", ""),
+                        default_options=goc_default_opts,
+                        debounce=200,
+                        key=goc_sb_key,
+                    )
+                if isinstance(goc_picked, dict) and goc_picked != st.session_state.get("goc_last_picked_place"):
+                    st.session_state["goc_last_picked_place"] = goc_picked
+                    new_goc_place = PlaceRecord(
+                        country=str(goc_picked.get("country") or ""),
+                        state=str(goc_picked.get("state") or ""),
+                        district=str(goc_picked.get("district") or ""),
+                        birthplace=str(goc_picked.get("birthplace") or "Chennai"),
+                        latitude=float(goc_picked.get("latitude", 13.0827)),
+                        longitude=float(goc_picked.get("longitude", 80.2707)),
+                        timezone_name=str(goc_picked.get("timezone_name") or ""),
+                        std_offset_hours=float(goc_picked.get("std_offset_hours", 5.5)),
+                    )
+                    _set_goc_now_for_place(new_goc_place, bump_sb=False)
+                    st.rerun()
+            except ImportError:
+                goc_place_txt = g_c3.text_input(
+                    "இடம்",
+                    key="goc_place_display",
+                    placeholder="Type 3+ chars (e.g. Peterborough, Chennai)",
+                )
+                matched_goc = find_place(str(goc_place_txt).split("(")[0].strip())
+                if matched_goc and matched_goc != active_goc_place:
+                    _set_goc_now_for_place(matched_goc, bump_sb=False)
+                    active_goc_place = matched_goc
+
+            ga_c1, ga_c2, _ga_sp = st.columns([0.9, 1.1, 4.0])
+            ga_c1.button("புதுப்பி" if lang == "ta" else "Update", type="primary", key="goc_update_btn")
+            if ga_c2.button("🕒 இப்போது / Now", key="goc_now_btn"):
+                _set_goc_now_for_place(active_goc_place, bump_sb=True)
+                st.rerun()
+
+            st.components.v1.html(
+                """<script>
+                (function() {
+                  const doc = window.parent && window.parent.document;
+                  if (!doc) return;
+                  function attach() {
+                    const dobEl = doc.querySelector('input[aria-label="தேதி (D/M/YYYY)"]');
+                    const tobEl = doc.querySelector('input[aria-label="நேரம் (hh:mm:ss)"]');
+                    if (dobEl && !dobEl.dataset.mobileSegBound) {
+                      dobEl.dataset.mobileSegBound = "1";
+                      dobEl.setAttribute("inputmode", "numeric");
+                      dobEl.addEventListener("focus", () => setTimeout(() => { try { dobEl.select(); } catch (e) {} }, 0));
+                      dobEl.addEventListener("input", (ev) => {
+                        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                        const d = dobEl.value.replace(/\\D+/g, "").slice(0, 8);
+                        let fmt = d;
+                        if (d.length > 4) fmt = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4);
+                        else if (d.length >= 2) fmt = d.slice(0, 2) + "/" + d.slice(2);
+                        if (dobEl.value !== fmt) {
+                          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                          setter.call(dobEl, fmt);
+                          dobEl.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        if (d.length === 8 && tobEl) setTimeout(() => tobEl.focus(), 0);
+                      });
+                    }
+                    if (tobEl && !tobEl.dataset.mobileSegBound) {
+                      tobEl.dataset.mobileSegBound = "1";
+                      tobEl.setAttribute("inputmode", "numeric");
+                      tobEl.addEventListener("focus", () => setTimeout(() => { try { tobEl.select(); } catch (e) {} }, 0));
+                      tobEl.addEventListener("input", (ev) => {
+                        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                        const d = tobEl.value.replace(/\\D+/g, "").slice(0, 6);
+                        let fmt = d;
+                        if (d.length > 4) fmt = d.slice(0, 2) + ":" + d.slice(2, 4) + ":" + d.slice(4);
+                        else if (d.length >= 2) fmt = d.slice(0, 2) + ":" + d.slice(2);
+                        if (tobEl.value !== fmt) {
+                          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                          setter.call(tobEl, fmt);
+                          tobEl.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                      });
+                    }
+                  }
+                  attach();
+                  setTimeout(attach, 250);
+                })();
+                </script>""",
+                height=0,
+            )
+
+        try:
+            g_iso_dob, g_hms_tob = _normalize_dob_tob(g_dob_raw, g_tob_raw, _active_goc_ampm())
+            g_std_off, g_dst_off = compute_timezone_offsets(
+                active_goc_place.timezone_name,
+                g_iso_dob,
+                g_hms_tob,
+                active_goc_place.std_offset_hours,
+            )
+        except Exception:
+            g_iso_dob, g_hms_tob, g_std_off, g_dst_off = now_in_timezone(
+                active_goc_place.timezone_name,
+                active_goc_place.std_offset_hours,
+            )
+
+        st.caption(
+            f"📍 {format_place_suggestion(active_goc_place)} "
+            f"({format_ics_coord(active_goc_place.latitude, True)}, {format_ics_coord(active_goc_place.longitude, False)})"
+            f" | 📅 {_format_dob_dmy_padded(g_iso_dob)} ⏰ {_format_birth_time_12h_str(g_hms_tob)}"
+            f" | {active_goc_place.timezone_name or 'UTC'} ({format_ics_offset(g_std_off)}, DST {format_ics_offset(g_dst_off)})"
+        )
+        goc = compute_gocharam_payload(
+            _make_birth_for_place(
+                g_iso_dob,
+                g_hms_tob,
+                place=active_goc_place.birthplace,
+                country=active_goc_place.country,
+                latitude=active_goc_place.latitude,
+                longitude=active_goc_place.longitude,
+                timezone_name=active_goc_place.timezone_name,
+                utc_offset_hours=g_std_off,
+                dst_hours=g_dst_off,
+            )
+        )
 
         def _render_gocharam_kattam_html(sys_obj: dict, sub_lbl: str) -> str:
             boxes = sys_obj.get("rasi_boxes", {})

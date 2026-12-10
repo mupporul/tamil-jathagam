@@ -252,6 +252,142 @@ def search_places(query: str, limit: int = 15) -> List[PlaceRecord]:
     return out_fb
 
 
+_TZ_ALIASES = {
+    "Asia/Calcutta": "Asia/Kolkata",
+    "Asia/Rangoon": "Asia/Yangon",
+    "Europe/Kiev": "Europe/Kyiv",
+    "US/Eastern": "America/New_York",
+    "US/Central": "America/Chicago",
+    "US/Mountain": "America/Denver",
+    "US/Pacific": "America/Los_Angeles",
+}
+
+
+def find_nearest_place(latitude: float, longitude: float) -> PlaceRecord:
+    """Return the closest populated PlaceRecord to the given (lat, lon)."""
+    import math
+
+    lat_f = float(latitude)
+    lon_f = float(longitude)
+    cos_sq = max(0.05, math.cos(math.radians(lat_f)) ** 2)
+
+    con = _open_places_conn()
+    if con is not None:
+        try:
+            for span in (0.75, 2.5, 8.0):
+                sql = """
+                    SELECT COALESCE(NULLIF(p.name, ''), p.ascii_name), a.name, c.name, p.lat, p.lon, t.name, p.pop
+                    FROM places p
+                    JOIN admins a ON a.id = p.admin_id
+                    JOIN countries c ON c.id = p.country_id
+                    JOIN tzs t ON t.id = p.tz_id
+                    WHERE p.lat BETWEEN ? AND ?
+                      AND p.lon BETWEEN ? AND ?
+                    ORDER BY (((p.lat - ?) * (p.lat - ?)) + ((p.lon - ?) * (p.lon - ?) * ?)) ASC, p.pop DESC
+                    LIMIT 1
+                """
+                row = con.execute(
+                    sql,
+                    (
+                        lat_f - span,
+                        lat_f + span,
+                        lon_f - span,
+                        lon_f + span,
+                        lat_f,
+                        lat_f,
+                        lon_f,
+                        lon_f,
+                        cos_sq,
+                    ),
+                ).fetchone()
+                if row:
+                    name, admin1, country, plat, plon, tz, _pop = row
+                    return PlaceRecord(
+                        country=country,
+                        state=admin1 or name,
+                        district=admin1 or name,
+                        birthplace=name,
+                        latitude=float(plat),
+                        longitude=float(plon),
+                        timezone_name=tz,
+                        std_offset_hours=_std_offset_for_tz(tz),
+                    )
+        finally:
+            con.close()
+
+    return min(
+        PLACES_CATALOG,
+        key=lambda p: ((p.latitude - lat_f) ** 2) + (((p.longitude - lon_f) ** 2) * cos_sq),
+    )
+
+
+def find_default_place_for_timezone(tz_name: str) -> PlaceRecord:
+    """Return a clean representative PlaceRecord for an IANA timezone."""
+    raw = str(tz_name or "").strip()
+    norm_tz = _TZ_ALIASES.get(raw, raw)
+    if norm_tz:
+        for p in PLACES_CATALOG:
+            if p.timezone_name == norm_tz:
+                return p
+        con = _open_places_conn()
+        if con is not None:
+            try:
+                row = con.execute(
+                    """
+                    SELECT COALESCE(NULLIF(p.name, ''), p.ascii_name), a.name, c.name, p.lat, p.lon, t.name
+                    FROM places p
+                    JOIN admins a ON a.id = p.admin_id
+                    JOIN countries c ON c.id = p.country_id
+                    JOIN tzs t ON t.id = p.tz_id
+                    WHERE t.name = ?
+                    ORDER BY p.pop DESC
+                    LIMIT 1
+                    """,
+                    (norm_tz,),
+                ).fetchone()
+                if row:
+                    name, admin1, country, plat, plon, tz = row
+                    return PlaceRecord(
+                        country=country,
+                        state=admin1 or name,
+                        district=admin1 or name,
+                        birthplace=name,
+                        latitude=float(plat),
+                        longitude=float(plon),
+                        timezone_name=tz,
+                        std_offset_hours=_std_offset_for_tz(tz),
+                    )
+            finally:
+                con.close()
+    return PLACES_CATALOG[0]
+
+
+def now_in_timezone(
+    timezone_name: str,
+    fallback_std_offset: float = 5.5,
+) -> Tuple[str, str, float, float]:
+    """Return (dob_iso, tob_hms_24h, std_offset_hours, dst_hours) for current moment in zone."""
+    from datetime import timedelta, timezone
+
+    tz_norm = _TZ_ALIASES.get(str(timezone_name or "").strip(), str(timezone_name or "").strip())
+    if tz_norm:
+        try:
+            from zoneinfo import ZoneInfo
+
+            dt_loc = datetime.now(ZoneInfo(tz_norm))
+            dst = dt_loc.dst()
+            utcoff = dt_loc.utcoffset()
+            dst_h = dst.total_seconds() / 3600.0 if dst else 0.0
+            tot_h = utcoff.total_seconds() / 3600.0 if utcoff else fallback_std_offset
+            std_h = tot_h - dst_h
+            return dt_loc.strftime("%Y-%m-%d"), dt_loc.strftime("%H:%M:%S"), std_h, dst_h
+        except Exception:
+            pass
+    dt_fb = datetime.now(timezone.utc) + timedelta(hours=float(fallback_std_offset))
+    return dt_fb.strftime("%Y-%m-%d"), dt_fb.strftime("%H:%M:%S"), float(fallback_std_offset), 0.0
+
+
+
 def format_ics_coord(deg_val: float, is_lat: bool = True) -> str:
     hemi = ("N" if deg_val >= 0 else "S") if is_lat else ("E" if deg_val >= 0 else "W")
     abs_val = abs(float(deg_val))

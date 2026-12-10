@@ -28,10 +28,13 @@ from engines.vakya import (
 )
 from geo.places import (
     compute_timezone_offsets,
+    find_default_place_for_timezone,
+    find_nearest_place,
     find_place,
     format_ics_coord,
     format_ics_offset,
     get_districts,
+    now_in_timezone,
     parse_ics_coord,
     parse_ics_offset,
     parse_place_text,
@@ -120,6 +123,25 @@ class TestGeoAndPanchangam(unittest.TestCase):
         self.assertTrue(any(p.birthplace == "Tokyo" and p.country == "Japan" for p in tokyo_hits))
         paris_hits = search_places("Paris , France", limit=5)
         self.assertTrue(any(p.birthplace == "Paris" and p.country == "France" for p in paris_hits))
+
+        # Nearest-place geo lookup + timezone default + current zone clock
+        nearest_uk = find_nearest_place(52.57, -0.24)
+        self.assertEqual(nearest_uk.birthplace, "Peterborough")
+        self.assertEqual(nearest_uk.country, "United Kingdom")
+        self.assertEqual(nearest_uk.timezone_name, "Europe/London")
+
+        tz_london = find_default_place_for_timezone("Europe/London")
+        self.assertEqual(tz_london.timezone_name, "Europe/London")
+        self.assertEqual(tz_london.country, "United Kingdom")
+
+        tz_chennai = find_default_place_for_timezone("Asia/Calcutta")
+        self.assertEqual(tz_chennai.birthplace, "Chennai")
+
+        z_date, z_time, z_std, z_dst = now_in_timezone("Asia/Kolkata", 5.5)
+        self.assertRegex(z_date, r"^\d{4}-\d{2}-\d{2}$")
+        self.assertRegex(z_time, r"^\d{2}:\d{2}:\d{2}$")
+        self.assertEqual(z_std, 5.5)
+        self.assertEqual(z_dst, 0.0)
 
     def test_tamil_panchangam_thithi(self) -> None:
         birth = _sample_birth()
@@ -776,6 +798,11 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 'id="view-panchangam"',
                 '"/api/gocharam"',
                 '"/api/calendar"',
+                '"/api/places/detect"',
+                'id="gocDay"',
+                'id="gocHour"',
+                'id="gocPlaceInput"',
+                "detectInitialGeoCity",
                 "இன்றைய கோச்சாரம்",
                 "கோச்சார கட்டம்",
                 "கோச்சார கிரக & நட்சத்திர நிலை",
@@ -791,6 +818,11 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("கோச்சார கட்டம்", app_src)
         self.assertIn("கோச்சார கிரக & நட்சத்திர நிலை", app_src)
+        self.assertIn("goc_dob", app_src)
+        self.assertIn("goc_tob", app_src)
+        self.assertIn("goc_ampm", app_src)
+        self.assertIn("now_in_timezone", app_src)
+        self.assertIn("_detect_default_place_for_request", app_src)
         self.assertIn("#f42f7e", app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:
