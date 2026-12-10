@@ -823,6 +823,10 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("goc_ampm", app_src)
         self.assertIn("now_in_timezone", app_src)
         self.assertIn("_detect_default_place_for_request", app_src)
+        self.assertIn("stToolbar", app_src)
+        self.assertIn("stSidebarCollapsedControl", app_src)
+        self.assertIn("np-main-title", app_src)
+        self.assertIn("clamp(", app_src)
         self.assertIn("#f42f7e", app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:
