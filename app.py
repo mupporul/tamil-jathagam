@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import base64
 import html
 import json
 import sys
 from dataclasses import asdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -501,6 +503,92 @@ def _hms24_to_12h_ampm(tob_hms: str) -> tuple[str, str]:
     return _format_tob_12h_parts(tob_hms, ap)
 
 
+_GREG_MONTHS_TA = (
+    "",
+    "ஜனவரி",
+    "பிப்ரவரி",
+    "மார்ச்",
+    "ஏப்ரல்",
+    "மே",
+    "ஜூன்",
+    "ஜூலை",
+    "ஆகஸ்ட்",
+    "செப்டம்பர்",
+    "அக்டோபர்",
+    "நவம்பர்",
+    "டிசம்பர்",
+)
+_WEEKDAYS_TA = (
+    "திங்கள்",
+    "செவ்வாய்",
+    "புதன்",
+    "வியாழன்",
+    "வெள்ளி",
+    "சனி",
+    "ஞாயிறு",
+)
+
+
+def _format_dob_ta(dob_iso: str) -> tuple[str, str]:
+    try:
+        d = date.fromisoformat(dob_iso)
+        return f"{d.day:02d} {_GREG_MONTHS_TA[d.month]} {d.year}", _WEEKDAYS_TA[d.weekday()]
+    except Exception:
+        return dob_iso, ""
+
+
+def _format_time_ta(tob_24h: str) -> str:
+    try:
+        pts = [int(x) for x in str(tob_24h).split(":")[:2]]
+        h, m = pts[0], pts[1]
+        ap_ta = "முற்பகல்" if h < 12 else "பிற்பகல்"
+        h12 = h % 12 or 12
+        return f"{h12}:{m:02d} {ap_ta}"
+    except Exception:
+        return str(tob_24h)
+
+
+def _to_tamil_ampm(txt: str) -> str:
+    return (
+        str(txt or "")
+        .replace(" AM", " மு.ப")
+        .replace(" PM", " பி.ப")
+    )
+
+
+@lru_cache(maxsize=1)
+def _load_logo_data_uri() -> str:
+    logo_path = ROOT_DIR / "assets" / "narasimmar_logo.jpg"
+    if logo_path.exists():
+        b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+    return ""
+
+
+def _gopuram_silhouette_svg() -> str:
+    return (
+        '<svg class="np-gopuram-bg" viewBox="0 0 260 220" aria-hidden="true" fill="currentColor">'
+        '<path d="M125 6h10l2 14h10l3 16h12l4 18h14l4 20h16l5 24h18l8 122H31l8-122h18l5-24h16l4-20h14l4-18h12l3-16h10l2-14z" opacity="0.22"/>'
+        '<path d="M114 36h32v14h-32zm-14 32h60v16h-60zm-16 34h92v18h-92zm-18 38h128v22H66zm-16 42h160v38H50z" opacity="0.16"/>'
+        '<rect x="112" y="164" width="36" height="56" rx="18" opacity="0.35"/>'
+        "</svg>"
+    )
+
+
+def _lotus_divider_html() -> str:
+    return (
+        '<div class="np-lotus-div" aria-hidden="true">'
+        '<span class="np-lotus-line"></span>'
+        '<svg width="20" height="14" viewBox="0 0 24 16" fill="currentColor">'
+        '<path d="M12 1c-1.8 3.2-2.6 6.2-2.2 9.2C10.5 11.4 11.2 12 12 12s1.5-.6 2.2-1.8c.4-3-.4-6-2.2-9.2z"/>'
+        '<path d="M8.6 10.6C7 7.6 4.7 5.6 2 4.6c.4 3.4 2.1 6.1 5.2 7.4 1 .4 1.8.2 1.4-1.4zm6.8 0c1.6-3 3.9-5 6.6-6-.4 3.4-2.1 6.1-5.2 7.4-1 .4-1.8.2-1.4-1.4z"/>'
+        '<path d="M5 13.5c2.2 1 4.6 1.5 7 1.5s4.8-.5 7-1.5c-2.2-.3-4.6-.2-7 .2-2.4-.4-4.8-.5-7-.2z"/>'
+        "</svg>"
+        '<span class="np-lotus-line"></span>'
+        "</div>"
+    )
+
+
 def _detect_default_place_for_request(st) -> PlaceRecord:
     try:
         qp = getattr(st, "query_params", {})
@@ -577,8 +665,62 @@ def main() -> None:
 
     _warm_places_index(st)
 
+    if "np_theme" not in st.session_state:
+        st.session_state["np_theme"] = "light"
+    cur_theme = st.session_state["np_theme"]
+    is_dark = cur_theme == "dark"
+
+    theme_vars = (
+        """
+        --np-bg: radial-gradient(ellipse at 78% 0%, rgba(217, 155, 56, 0.16) 0%, #0E1B33 48%, #091222 100%);
+        --np-bg-solid: #0B1528;
+        --np-hero-bg: linear-gradient(135deg, rgba(20, 36, 66, 0.94) 0%, rgba(12, 24, 46, 0.96) 65%, rgba(44, 34, 24, 0.65) 100%);
+        --np-card: rgba(18, 33, 60, 0.90);
+        --np-card-soft: rgba(25, 43, 76, 0.78);
+        --np-border: rgba(226, 182, 89, 0.25);
+        --np-brand: #F2C96B;
+        --np-gold: #E5B552;
+        --np-text: #F6EFE2;
+        --np-muted: #C5B9A5;
+        --np-btn-pri-bg: linear-gradient(135deg, #E6B752 0%, #C78A26 100%);
+        --np-btn-pri-text: #0B1528;
+        --np-btn-sec-bg: rgba(20, 36, 65, 0.92);
+        --np-btn-sec-text: #F6EFE2;
+        --np-input-bg: #0E1C33;
+        --np-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        --np-tile-1: linear-gradient(155deg, rgba(28, 42, 68, 0.92), rgba(20, 32, 54, 0.92));
+        --np-tile-2: linear-gradient(155deg, rgba(35, 36, 62, 0.92), rgba(21, 32, 54, 0.92));
+        --np-tile-3: linear-gradient(155deg, rgba(22, 42, 68, 0.92), rgba(16, 30, 52, 0.92));
+        """
+        if is_dark
+        else """
+        --np-bg: radial-gradient(ellipse at 78% 0%, rgba(251, 211, 141, 0.34) 0%, #FAF2E3 45%, #F4E9D6 100%);
+        --np-bg-solid: #FBF5E9;
+        --np-hero-bg: linear-gradient(135deg, rgba(255, 251, 243, 0.96) 0%, rgba(252, 242, 224, 0.92) 60%, rgba(246, 225, 188, 0.84) 100%);
+        --np-card: rgba(255, 252, 246, 0.94);
+        --np-card-soft: rgba(250, 240, 222, 0.72);
+        --np-border: rgba(139, 58, 28, 0.16);
+        --np-brand: #6D1D14;
+        --np-gold: #C88A2B;
+        --np-text: #241714;
+        --np-muted: #6C574D;
+        --np-btn-pri-bg: linear-gradient(135deg, #8D2A15 0%, #6D1D14 100%);
+        --np-btn-pri-text: #FFFFFF;
+        --np-btn-sec-bg: rgba(255, 253, 249, 0.96);
+        --np-btn-sec-text: #5B1D12;
+        --np-input-bg: #FFFFFF;
+        --np-shadow: 0 10px 26px rgba(109, 29, 20, 0.08);
+        --np-tile-1: linear-gradient(155deg, #FFFBF2, #FDF0DA);
+        --np-tile-2: linear-gradient(155deg, #FFF7F5, #FCEBE6);
+        --np-tile-3: linear-gradient(155deg, #F6F9FE, #EAF1FC);
+        """
+    )
+
     st.markdown(
-        """<style>
+        f"""<style>
+        :root {{
+            {theme_vars}
+        }}
         header[data-testid="stHeader"],
         [data-testid="stToolbar"],
         [data-testid="stDecoration"],
@@ -586,64 +728,311 @@ def main() -> None:
         [data-testid="collapsedControl"],
         [data-testid="stSidebarCollapsedControl"],
         section[data-testid="stSidebar"],
-        #MainMenu {
+        #MainMenu {{
             display: none !important;
             visibility: hidden !important;
             height: 0 !important;
-        }
-        .main { background-color: #FCF9F2; }
+        }}
+        .stApp,
+        [data-testid="stAppViewContainer"],
+        .main {{
+            background: var(--np-bg) !important;
+            background-color: var(--np-bg-solid) !important;
+            color: var(--np-text) !important;
+        }}
         .main .block-container,
-        [data-testid="stMainBlockContainer"] {
-            padding-top: 0.75rem !important;
-        }
-        h1, h2, h3 { color: #7C2D12; }
-        .np-main-title {
+        [data-testid="stMainBlockContainer"] {{
+            padding-top: 0.7rem !important;
+            max-width: 1280px !important;
+        }}
+        h1, h2, h3, h4, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4 {{
+            color: var(--np-brand) !important;
+        }}
+        p, span, label, .stMarkdown p, [data-testid="stCaptionContainer"] {{
+            color: var(--np-text);
+        }}
+        [data-testid="stCaptionContainer"], .stCaption {{
+            color: var(--np-muted) !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+            background: var(--np-card) !important;
+            border: 1px solid var(--np-border) !important;
+            border-radius: 18px !important;
+            box-shadow: var(--np-shadow) !important;
+        }}
+        .stButton > button[kind="primary"] {{
+            background: var(--np-btn-pri-bg) !important;
+            color: var(--np-btn-pri-text) !important;
+            border: 1px solid var(--np-gold) !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+            min-height: 44px !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+        }}
+        .stButton > button[kind="secondary"] {{
+            background: var(--np-btn-sec-bg) !important;
+            color: var(--np-btn-sec-text) !important;
+            border: 1px solid var(--np-border) !important;
+            border-radius: 12px !important;
+            font-weight: 600 !important;
+            min-height: 44px !important;
+        }}
+        .stButton > button[kind="secondary"]:hover {{
+            border-color: var(--np-gold) !important;
+        }}
+        input, textarea, [data-baseweb="input"] > div, [data-baseweb="select"] > div {{
+            background-color: var(--np-input-bg) !important;
+            color: var(--np-text) !important;
+            border-color: var(--np-border) !important;
+        }}
+        input::placeholder {{
+            color: var(--np-muted) !important;
+        }}
+
+        /* Sacred Brand Banner (Desktop & Mobile) */
+        .np-hero-banner {{
+            position: relative;
+            overflow: hidden;
+            background: var(--np-hero-bg);
+            border: 1px solid var(--np-border);
+            border-radius: 20px;
+            padding: 14px 20px;
+            margin-bottom: 12px;
+            box-shadow: var(--np-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }}
+        .np-hero-left {{
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }}
+        .np-logo-ring {{
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            padding: 2.5px;
+            background: linear-gradient(135deg, #F3D17F, #C88A2B, #9A6314);
+            box-shadow: 0 6px 18px rgba(200, 138, 43, 0.28);
+            flex-shrink: 0;
+        }}
+        .np-logo-img {{
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+            background: #241714;
+        }}
+        .np-brand-copy {{
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }}
+        .np-brand-kuppam {{
+            font-size: clamp(0.84rem, 2.5vw, 1.02rem);
+            font-weight: 700;
+            color: var(--np-brand);
+            opacity: 0.9;
+            line-height: 1.25;
+            margin-bottom: 2px;
+        }}
+        .np-main-title {{
             margin: 0 !important;
             padding: 0 !important;
-            color: #7C2D12 !important;
+            color: var(--np-brand) !important;
             font-weight: 800 !important;
-            font-size: clamp(1.22rem, 5.1vw, 2.25rem) !important;
+            font-size: clamp(1.22rem, 4.4vw, 2.05rem) !important;
             line-height: 1.18 !important;
-            white-space: nowrap !important;
             letter-spacing: -0.01em !important;
-        }
-        .main h1, [data-testid="stAppViewContainer"] h1 {
-            font-size: clamp(1.22rem, 5.1vw, 2.25rem) !important;
+        }}
+        .np-brand-tag {{
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--np-muted);
+            letter-spacing: 0.04em;
+            margin-top: 2px;
+        }}
+        .np-lotus-div {{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--np-gold);
+            margin-top: 4px;
+            max-width: 240px;
+        }}
+        .np-lotus-line {{
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--np-gold), transparent);
+        }}
+        .np-gopuram-bg {{
+            position: absolute;
+            right: 12px;
+            bottom: -6px;
+            width: 170px;
+            height: 124px;
+            color: var(--np-gold);
+            pointer-events: none;
+            z-index: 1;
+        }}
+
+        /* Home Summary & Sacred Mantra Split */
+        .np-glance-wrap {{
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 230px;
+            gap: 14px;
+            align-items: stretch;
+            margin-bottom: 14px;
+        }}
+        .np-glance-card {{
+            background: var(--np-card);
+            border: 1px solid var(--np-border);
+            border-radius: 20px;
+            padding: 16px 18px;
+            box-shadow: var(--np-shadow);
+            backdrop-filter: blur(8px);
+        }}
+        .np-glance-head {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--np-border);
+        }}
+        .np-glance-title {{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--np-brand);
+        }}
+        .np-glance-place {{
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--np-muted);
+        }}
+        .np-glance-rows {{
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 10px;
+        }}
+        .np-glance-item {{
+            background: var(--np-card-soft);
+            border: 1px solid var(--np-border);
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+        }}
+        .np-glance-ico {{
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--np-gold);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }}
+        .np-glance-k {{
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--np-brand);
+            line-height: 1.25;
+        }}
+        .np-glance-v {{
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--np-text);
+            line-height: 1.35;
+            margin-top: 2px;
+        }}
+        .np-glance-sub {{
+            font-size: 0.75rem;
+            color: var(--np-muted);
+            margin-top: 2px;
+        }}
+        .np-glance-dual-foot {{
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--np-border);
+            font-size: 0.8rem;
+            color: var(--np-muted);
+        }}
+        .np-mantra-card {{
+            background: var(--np-card);
+            border: 1px solid var(--np-border);
+            border-radius: 20px;
+            padding: 16px 14px;
+            box-shadow: var(--np-shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 6px;
+        }}
+        .np-mantra-text {{
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--np-brand);
+            line-height: 1.38;
+        }}
+
+        .main h1, [data-testid="stAppViewContainer"] h1 {{
+            font-size: clamp(1.22rem, 4.4vw, 2.05rem) !important;
             line-height: 1.2 !important;
-        }
-        .main h2, [data-testid="stAppViewContainer"] h2 {
+        }}
+        .main h2, [data-testid="stAppViewContainer"] h2 {{
             font-size: clamp(1.05rem, 4.0vw, 1.55rem) !important;
             line-height: 1.25 !important;
-        }
-        .main h3, [data-testid="stAppViewContainer"] h3 {
+        }}
+        .main h3, [data-testid="stAppViewContainer"] h3 {{
             font-size: clamp(0.96rem, 3.6vw, 1.25rem) !important;
             line-height: 1.3 !important;
-        }
-        div[data-testid="stSegmentedControl"] button { white-space: nowrap; font-weight: 600; }
+        }}
+        div[data-testid="stSegmentedControl"] button {{ white-space: nowrap; font-weight: 600; }}
         .st-key-ics_time_row [data-testid="stHorizontalBlock"],
         .st-key-goc_time_row [data-testid="stHorizontalBlock"],
-        .st-key-cal_time_row [data-testid="stHorizontalBlock"] {
+        .st-key-cal_time_row [data-testid="stHorizontalBlock"] {{
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             align-items: flex-end !important;
             gap: 0.45rem !important;
-        }
+        }}
         .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:first-child,
         .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:first-child,
-        .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:first-child {
+        .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:first-child {{
             flex: 1 1 auto !important;
             width: auto !important;
             min-width: 0 !important;
-        }
+        }}
         .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child,
         .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child,
-        .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:last-child {
+        .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:last-child {{
             flex: 0 0 auto !important;
             width: auto !important;
             min-width: 96px !important;
-        }
-        .np-tcal-sheet {
+        }}
+        .np-tcal-sheet {{
             background: #ffffff;
             border: 2px solid #374151;
             box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4.5px #991b1b, 0 6px 20px rgba(17,24,39,0.08);
@@ -652,8 +1041,8 @@ def main() -> None:
             color: #111827;
             margin-top: 8px;
             margin-bottom: 16px;
-        }
-        .np-tcal-engine-hdr {
+        }}
+        .np-tcal-engine-hdr {{
             background: #7c2d12;
             color: #ffffff;
             text-align: center;
@@ -663,11 +1052,11 @@ def main() -> None:
             border-radius: 6px;
             margin-bottom: 10px;
             letter-spacing: 0.02em;
-        }
-        .np-tcal-engine-hdr.vakya {
+        }}
+        .np-tcal-engine-hdr.vakya {{
             background: #1e3a8a;
-        }
-        .np-tcal-hero {
+        }}
+        .np-tcal-hero {{
             display: flex;
             align-items: center;
             justify-content: center;
@@ -676,20 +1065,20 @@ def main() -> None:
             line-height: 1;
             font-variant-numeric: tabular-nums;
             margin: 2px 0 10px;
-        }
-        .np-tcal-dd { color: #dc2626; font-size: clamp(2.4rem, 11vw, 4.6rem); }
-        .np-tcal-mm { color: #1d4ed8; font-size: clamp(2.4rem, 11vw, 4.6rem); }
-        .np-tcal-yy { color: #581c87; font-size: clamp(2.4rem, 11vw, 4.6rem); }
-        .np-tcal-sep { width: clamp(8px, 2vw, 16px); height: clamp(8px, 2vw, 16px); background: #0284c7; display: inline-block; }
-        .np-tcal-meta-lines {
+        }}
+        .np-tcal-dd {{ color: #dc2626; font-size: clamp(2.4rem, 11vw, 4.6rem); }}
+        .np-tcal-mm {{ color: #1d4ed8; font-size: clamp(2.4rem, 11vw, 4.6rem); }}
+        .np-tcal-yy {{ color: #581c87; font-size: clamp(2.4rem, 11vw, 4.6rem); }}
+        .np-tcal-sep {{ width: clamp(8px, 2vw, 16px); height: clamp(8px, 2vw, 16px); background: #0284c7; display: inline-block; }}
+        .np-tcal-meta-lines {{
             text-align: center;
             color: #0f172a;
             font-size: clamp(0.82rem, 2.4vw, 0.96rem);
             font-weight: 600;
             line-height: 1.5;
             margin-bottom: 10px;
-        }
-        .np-tcal-midstrip {
+        }}
+        .np-tcal-midstrip {{
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 8px;
@@ -697,8 +1086,8 @@ def main() -> None:
             border-top: 1.5px solid #cbd5e1;
             border-bottom: 1.5px solid #cbd5e1;
             padding: 8px 0;
-        }
-        .np-tcal-tamilbox {
+        }}
+        .np-tcal-tamilbox {{
             border: 1.5px solid #dc2626;
             border-radius: 6px;
             padding: 6px 8px;
@@ -707,22 +1096,22 @@ def main() -> None:
             justify-content: space-between;
             background: #fff;
             gap: 6px;
-        }
-        .np-tcal-tamil-ym { font-weight: 800; line-height: 1.3; font-size: clamp(0.78rem, 2.2vw, 0.95rem); }
-        .np-tcal-tamil-yr { color: #15803d; }
-        .np-tcal-tamil-mo { color: #dc2626; }
-        .np-tcal-tamil-day { color: #dc2626; font-weight: 900; font-size: clamp(1.6rem, 5.5vw, 2.5rem); line-height: 1; }
-        .np-tcal-daybox {
+        }}
+        .np-tcal-tamil-ym {{ font-weight: 800; line-height: 1.3; font-size: clamp(0.78rem, 2.2vw, 0.95rem); }}
+        .np-tcal-tamil-yr {{ color: #15803d; }}
+        .np-tcal-tamil-mo {{ color: #dc2626; }}
+        .np-tcal-tamil-day {{ color: #dc2626; font-weight: 900; font-size: clamp(1.6rem, 5.5vw, 2.5rem); line-height: 1; }}
+        .np-tcal-daybox {{
             border: 1.5px solid #1e3a8a;
             border-radius: 6px;
             overflow: hidden;
             text-align: center;
             display: flex;
             flex-direction: column;
-        }
-        .np-tcal-daytop { background: #fef08a; color: #047857; font-weight: 900; padding: 4px 6px; font-size: clamp(0.86rem, 2.5vw, 1.15rem); letter-spacing: 0.04em; }
-        .np-tcal-daybot { background: #eff6ff; color: #1e3a8a; font-weight: 900; padding: 5px 6px; font-size: clamp(0.95rem, 2.8vw, 1.28rem); flex: 1; display: flex; align-items: center; justify-content: center; }
-        .np-tcal-pirai-box {
+        }}
+        .np-tcal-daytop {{ background: #fef08a; color: #047857; font-weight: 900; padding: 4px 6px; font-size: clamp(0.86rem, 2.5vw, 1.15rem); letter-spacing: 0.04em; }}
+        .np-tcal-daybot {{ background: #eff6ff; color: #1e3a8a; font-weight: 900; padding: 5px 6px; font-size: clamp(0.95rem, 2.8vw, 1.28rem); flex: 1; display: flex; align-items: center; justify-content: center; }}
+        .np-tcal-pirai-box {{
             border: 1.5px solid #0f766e;
             border-radius: 6px;
             padding: 6px 8px;
@@ -732,8 +1121,8 @@ def main() -> None:
             justify-content: center;
             gap: 4px;
             background: #f8fafc;
-        }
-        .np-tcal-panch-line {
+        }}
+        .np-tcal-panch-line {{
             background: #fefce8;
             border: 1px solid #fde68a;
             border-radius: 6px;
@@ -743,35 +1132,35 @@ def main() -> None:
             font-weight: 700;
             line-height: 1.55;
             margin-bottom: 10px;
-        }
-        .np-tcal-bottom-grid {
+        }}
+        .np-tcal-bottom-grid {{
             display: grid;
             grid-template-columns: 1.45fr 1fr;
             gap: 10px;
             align-items: stretch;
-        }
-        .np-tcal-tbl {
+        }}
+        .np-tcal-tbl {{
             width: 100%;
             border-collapse: collapse;
             font-size: clamp(0.72rem, 2.0vw, 0.82rem);
             border: 1.5px solid #9ca3af;
-        }
-        .np-tcal-tbl th {
+        }}
+        .np-tcal-tbl th {{
             background: #fef08a;
             color: #111827;
             font-weight: 800;
             padding: 6px 5px;
             border: 1px solid #9ca3af;
             text-align: center;
-        }
-        .np-tcal-tbl td {
+        }}
+        .np-tcal-tbl td {{
             padding: 6px 6px;
             border: 1px solid #cbd5e1;
             vertical-align: middle;
             text-align: center;
             color: #111827;
-        }
-        .np-tcal-kattam {
+        }}
+        .np-tcal-kattam {{
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             grid-template-rows: repeat(4, minmax(46px, 1fr));
@@ -779,8 +1168,8 @@ def main() -> None:
             background: #ca8a04;
             gap: 1px;
             height: 100%;
-        }
-        .np-tcal-kcell {
+        }}
+        .np-tcal-kcell {{
             background: #fefce8;
             padding: 3px 2px;
             display: flex;
@@ -793,8 +1182,8 @@ def main() -> None:
             font-weight: 800;
             color: #1e3a8a;
             font-size: clamp(0.68rem, 1.9vw, 0.82rem);
-        }
-        .np-tcal-kcenter {
+        }}
+        .np-tcal-kcenter {{
             grid-column: 2 / 4;
             grid-row: 2 / 4;
             background: #ffffff;
@@ -807,8 +1196,8 @@ def main() -> None:
             font-size: clamp(0.68rem, 1.9vw, 0.8rem);
             font-weight: 800;
             color: #1e3a8a;
-        }
-        .np-tcal-foot {
+        }}
+        .np-tcal-foot {{
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -818,14 +1207,75 @@ def main() -> None:
             font-size: 0.78rem;
             font-weight: 700;
             color: #334155;
-        }
-        @media (max-width: 1280px) {
-            .np-tcal-bottom-grid { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 760px) {
-            .np-tcal-midstrip { grid-template-columns: 1fr; }
-            .np-tcal-bottom-grid { grid-template-columns: 1fr; }
-        }
+        }}
+        @media (max-width: 1280px) {{
+            .np-tcal-bottom-grid {{ grid-template-columns: 1fr; }}
+            .np-glance-wrap {{ grid-template-columns: 1fr; }}
+            .np-glance-rows {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+        }}
+        @media (max-width: 768px) {{
+            .np-hero-banner {{
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                padding: 16px 14px 14px;
+                border-radius: 22px;
+            }}
+            .np-hero-left {{
+                flex-direction: column;
+                gap: 8px;
+            }}
+            .np-logo-ring {{
+                width: 74px;
+                height: 74px;
+            }}
+            .np-lotus-div {{
+                margin: 5px auto 0;
+            }}
+            .np-gopuram-bg {{
+                opacity: 0.45;
+                width: 130px;
+                height: 96px;
+            }}
+            .st-key-np_nav_bar [data-testid="stHorizontalBlock"] {{
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }}
+            .st-key-np_nav_bar [data-testid="stHorizontalBlock"] > div:first-child {{
+                grid-column: 1 / -1 !important;
+            }}
+            .st-key-np_nav_bar .stButton > button {{
+                min-height: 42px !important;
+                padding: 0.4rem 0.55rem !important;
+                font-size: 0.84rem !important;
+            }}
+            .np-glance-wrap {{
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }}
+            .np-glance-rows {{
+                grid-template-columns: 1fr;
+                gap: 0;
+            }}
+            .np-glance-item {{
+                background: transparent;
+                border: none;
+                border-bottom: 1px solid var(--np-border);
+                border-radius: 0;
+                padding: 10px 2px;
+            }}
+            .np-glance-item:last-child {{
+                border-bottom: none;
+                padding-bottom: 2px;
+            }}
+            .np-glance-dual-foot {{
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }}
+            .np-tcal-midstrip {{ grid-template-columns: 1fr; }}
+            .np-tcal-bottom-grid {{ grid-template-columns: 1fr; }}
+        }}
         </style>""",
         unsafe_allow_html=True,
     )
@@ -833,28 +1283,56 @@ def main() -> None:
     st.session_state["main_menu_idx"] = 0
     lang = "ta"
     st.session_state["np_lang"] = lang
-    st.markdown('<h1 class="np-main-title">Narasimmar Panjangam</h1>', unsafe_allow_html=True)
+
+    logo_uri = _load_logo_data_uri()
+    logo_html = (
+        f'<div class="np-logo-ring"><img class="np-logo-img" src="{logo_uri}" alt="நரசிம்மர் பஞ்சாங்கம்" /></div>'
+        if logo_uri
+        else ""
+    )
+
+    hdr_col, theme_col = st.columns([10, 2], vertical_alignment="center")
+    with hdr_col:
+        st.markdown(
+            f'<div class="np-hero-banner">'
+            f'<div class="np-hero-left">{logo_html}'
+            f'<div class="np-brand-copy">'
+            f'<div class="np-brand-kuppam">பூவரசன் குப்பம்</div>'
+            f'<h1 class="np-main-title">நரசிம்மர் பஞ்சாங்கம்</h1>'
+            f'<div class="np-brand-tag">பாரம்பரியம் · பக்தி · ஜோதிட வழிகாட்டி</div>'
+            f"{_lotus_divider_html()}"
+            f"</div></div>"
+            f"{_gopuram_silhouette_svg()}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    with theme_col:
+        theme_lbl = "☀️ பகல்" if is_dark else "🌙 இரவு"
+        if st.button(theme_lbl, use_container_width=True, key="np_theme_toggle", type="secondary"):
+            st.session_state["np_theme"] = "light" if is_dark else "dark"
+            st.rerun()
 
     if "np_view" not in st.session_state:
         st.session_state["np_view"] = "home"
 
-    nav_cols = st.columns(5)
-    nav_specs = [
-        ("home", "🏠 முகப்பு" if lang == "ta" else "🏠 Home"),
-        ("jathagam", "📜 புதிய ஜாதகம்" if lang == "ta" else "📜 New Jathagam"),
-        ("gocharam", "🪐 இன்றைய கோச்சாரம்" if lang == "ta" else "🪐 Today Gocharam"),
-        ("calendar", "📅 தமிழ் கேலண்டர்" if lang == "ta" else "📅 Tamil Calendar"),
-        ("panchangam", "☀️ தினசரி பஞ்சாங்கம்" if lang == "ta" else "☀️ Daily Panchangam"),
-    ]
-    for col_obj, (vk, v_lbl) in zip(nav_cols, nav_specs):
-        if col_obj.button(
-            v_lbl,
-            type="primary" if st.session_state["np_view"] == vk else "secondary",
-            use_container_width=True,
-            key=f"np_btn_{vk}",
-        ):
-            st.session_state["np_view"] = vk
-            st.rerun()
+    with st.container(key="np_nav_bar"):
+        nav_cols = st.columns(5)
+        nav_specs = [
+            ("home", "முகப்பு"),
+            ("jathagam", "புதிய ஜாதகம்"),
+            ("gocharam", "இன்றைய கோச்சாரம்"),
+            ("calendar", "தமிழ் கேலண்டர்"),
+            ("panchangam", "தினசரி பஞ்சாங்கம்"),
+        ]
+        for col_obj, (vk, v_lbl) in zip(nav_cols, nav_specs):
+            if col_obj.button(
+                v_lbl,
+                type="primary" if st.session_state["np_view"] == vk else "secondary",
+                use_container_width=True,
+                key=f"np_btn_{vk}",
+            ):
+                st.session_state["np_view"] = vk
+                st.rerun()
 
     cur_view = st.session_state["np_view"]
     selected_idx = 0 if cur_view == "jathagam" else -1
@@ -1196,7 +1674,7 @@ def main() -> None:
             st.divider()
             name_suffix = f" — {active_birth.name}" if active_birth.name.strip() else ""
             st.subheader(
-                f"உடனடி ஒப்பீட்டு முடிவுகள் / Calculated Jathagams{name_suffix}"
+                f"கணக்கிடப்பட்ட ஜாதகங்கள்{name_suffix}"
             )
             place_disp = (
                 f"{active_birth.birthplace} , {active_birth.country}"
@@ -1229,42 +1707,72 @@ def main() -> None:
         )
         tp = today_goc["thirukanitha"]["panchangam"]
         vp = today_goc["vakya"]["panchangam"]
-        with st.container(border=True):
-            st.subheader("இன்றைய இரு முறை பஞ்சாங்க சுருக்கம் / Today at a Glance" if lang == "ta" else "Today at a Glance (Thirukanitham & Vaakiyam)")
-            st.caption(
-                f"📍 {format_place_suggestion(home_place)} ({format_ics_coord(home_place.latitude, True)}, {format_ics_coord(home_place.longitude, False)})"
-                f" • 📅 {_format_dob_dmy_padded(h_dob)} • ⏰ {_format_birth_time_12h_str(h_tob)}"
-            )
-            sc1, sc2 = st.columns(2)
-            with sc1:
-                st.markdown("**திருக்கணிதம் (Thirukanitham)**")
-                if tp["available"]:
-                    st.write(f"• {tp['tamil_date_ta']} | {tp['nakshatra_ta']} ({tp['pada']}) | {tp['thithi_ta']}")
-                    st.caption(f"ராகு காலம்: {tp['rahukalam']} | உதயம்: {tp['sunrise']}")
-                else:
-                    st.info("இந்த சூழலில் pyswisseph இல்லை — வாக்கிய பஞ்சாங்கம் நேரடியாக இயங்குகிறது.")
-            with sc2:
-                st.markdown("**வாக்கியம் (Vaakiyam)**")
-                st.write(f"• {vp['tamil_date_ta']} | {vp['nakshatra_ta']} ({vp['pada']}) | {vp['thithi_ta']}")
-                st.caption(f"ராகு காலம்: {vp['rahukalam']} | உதயம்: {vp['sunrise']}")
+        primary_p = tp if tp.get("available") else vp
+        dob_ta, weekday_ta = _format_dob_ta(h_dob)
+        time_ta = _format_time_ta(h_tob)
+        place_str = format_place_suggestion(home_place)
+
+        cal_ico = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
+        clk_ico = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>'
+        sun_ico = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>'
+        star_ico = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-1.8 3.2-2.6 6.2-2.2 9.2.7 1.2 1.4 1.8 2.2 1.8s1.5-.6 2.2-1.8c.4-3-.4-6-2.2-9.2zm-3.4 9.6C7 9.6 4.7 7.6 2 6.6c.4 3.4 2.1 6.1 5.2 7.4 1 .4 1.8.2 1.4-1.4zm6.8 0c1.6-3 3.9-5 6.6-6-.4 3.4-2.1 6.1-5.2 7.4-1 .4-1.8.2-1.4-1.4zM5 17.5c2.2 1 4.6 1.5 7 1.5s4.8-.5 7-1.5c-2.2-.3-4.6-.2-7 .2-2.4-.4-4.8-.5-7-.2z"/></svg>'
+        diya_ico = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c1.6 2.2 2.2 4 1.3 5.5A2 2 0 0 1 12 9.5a2 2 0 0 1-1.3-1C9.8 7 10.4 5.2 12 3z"/><path d="M4 13c0 4 3.6 6.5 8 6.5s8-2.5 8-6.5H4z"/></svg>'
+
+        thithi_disp = f"{primary_p.get('paksham_ta', '')} · {primary_p.get('thithi_ta', '—')}".strip(" ·")
+        nak_disp = f"{primary_p.get('nakshatra_ta', '—')} (பாதம் {primary_p.get('pada', 1)})"
+        yog_disp = str(primary_p.get("yogam_ta") or "—")
+
+        thiru_line = (
+            f"{tp['tamil_date_ta']} · ராகு: {_to_tamil_ampm(tp['rahukalam'])} · உதயம்: {_to_tamil_ampm(tp['sunrise'])}"
+            if tp.get("available")
+            else "திருக்கணிதம் (சூழலில் இயந்திரம் இல்லை — வாக்கியம் செயல்படுகிறது)"
+        )
+        vakya_line = f"{vp['tamil_date_ta']} · ராகு: {_to_tamil_ampm(vp['rahukalam'])} · உதயம்: {_to_tamil_ampm(vp['sunrise'])}"
+
+        st.markdown(
+            '<div class="np-glance-wrap">'
+            '<div class="np-glance-card">'
+            '<div class="np-glance-head">'
+            f'<div class="np-glance-title">{cal_ico}<span>இன்றைய பஞ்சாங்க சுருக்கம்</span></div>'
+            f'<div class="np-glance-place">{html.escape(place_str)}</div>'
+            '</div>'
+            '<div class="np-glance-rows">'
+            f'<div class="np-glance-item"><span class="np-glance-ico" aria-hidden="true">{cal_ico}</span><div><div class="np-glance-k">{html.escape(dob_ta)}</div><div class="np-glance-sub">{html.escape(weekday_ta)}</div></div></div>'
+            f'<div class="np-glance-item"><span class="np-glance-ico" aria-hidden="true">{clk_ico}</span><div><div class="np-glance-k">{html.escape(time_ta)}</div><div class="np-glance-sub">{html.escape(home_place.birthplace)}</div></div></div>'
+            f'<div class="np-glance-item"><span class="np-glance-ico" aria-hidden="true">{sun_ico}</span><div><div class="np-glance-k">திதி</div><div class="np-glance-v">{html.escape(thithi_disp)}</div></div></div>'
+            f'<div class="np-glance-item"><span class="np-glance-ico" aria-hidden="true">{star_ico}</span><div><div class="np-glance-k">நட்சத்திரம்</div><div class="np-glance-v">{html.escape(nak_disp)}</div></div></div>'
+            f'<div class="np-glance-item"><span class="np-glance-ico" aria-hidden="true">{diya_ico}</span><div><div class="np-glance-k">யோகம்</div><div class="np-glance-v">{html.escape(yog_disp)}</div></div></div>'
+            '</div>'
+            '<div class="np-glance-dual-foot">'
+            f'<div><strong>திருக்கணிதம்:</strong> {html.escape(thiru_line)}</div>'
+            f'<div><strong>வாக்கியம்:</strong> {html.escape(vakya_line)}</div>'
+            '</div>'
+            '</div>'
+            '<div class="np-mantra-card">'
+            '<div class="np-mantra-text">“ஓம் நமோ<br/>நரசிம்ஹாய”</div>'
+            f'{_lotus_divider_html()}'
+            '</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
 
         g1, g2, g3 = st.columns(3)
         with g1, st.container(border=True):
-            st.markdown("#### 📜 புதிய ஜாதகம்")
+            st.markdown("#### புதிய ஜாதகம்")
             st.caption("திருக்கணிதம் & வாக்கியம் இரு பத்ரிகா மற்றும் PNG பதிவிறக்கம்")
-            if st.button("புதிய ஜாதகம் திற" if lang == "ta" else "Open New Jathagam", use_container_width=True, key="tile_open_j"):
+            if st.button("புதிய ஜாதகம் திற", use_container_width=True, key="tile_open_j"):
                 st.session_state["np_view"] = "jathagam"
                 st.rerun()
         with g2, st.container(border=True):
-            st.markdown("#### 🪐 இன்றைய கோச்சாரம்")
+            st.markdown("#### இன்றைய கோச்சாரம்")
             st.caption("திருக்கணிதம் & வாக்கியம் இரு முறைகளில் இன்றைய கிரக சஞ்சாரம்")
-            if st.button("கோச்சாரம் திற" if lang == "ta" else "Open Gocharam", use_container_width=True, key="tile_open_g"):
+            if st.button("கோச்சாரம் திற", use_container_width=True, key="tile_open_g"):
                 st.session_state["np_view"] = "gocharam"
                 st.rerun()
         with g3, st.container(border=True):
-            st.markdown("#### 📅 தமிழ் கேலண்டர்")
+            st.markdown("#### தமிழ் கேலண்டர்")
             st.caption("திருக்கணிதம் & வாக்கியம் தினசரி தமிழ் கேலண்டர்")
-            if st.button("கேலண்டர் திற" if lang == "ta" else "Open Calendar", use_container_width=True, key="tile_open_c"):
+            if st.button("கேலண்டர் திற", use_container_width=True, key="tile_open_c"):
                 st.session_state["np_view"] = "calendar"
                 st.rerun()
 
@@ -1406,8 +1914,8 @@ def main() -> None:
                     active_goc_place = matched_goc
 
             ga_c1, ga_c2, _ga_sp = st.columns([0.9, 1.1, 4.0])
-            ga_c1.button("புதுப்பி" if lang == "ta" else "Update", type="primary", key="goc_update_btn")
-            if ga_c2.button("🕒 இப்போது / Now", key="goc_now_btn"):
+            ga_c1.button("புதுப்பி", type="primary", key="goc_update_btn")
+            if ga_c2.button("🕒 இப்போது", key="goc_now_btn"):
                 _set_goc_now_for_place(active_goc_place, bump_sb=True)
                 st.rerun()
 
@@ -1978,10 +2486,10 @@ def main() -> None:
     elif cur_view == "panchangam":
         today_d = date.today()
         cc1, cc2 = st.columns(2)
-        c_year = int(cc1.number_input("வருடம் / Year", min_value=1900, max_value=2100, value=today_d.year, key="np_pan_yr"))
-        c_mon = int(cc2.number_input("மாதம் / Month", min_value=1, max_value=12, value=today_d.month, key="np_pan_mo"))
+        c_year = int(cc1.number_input("வருடம்", min_value=1900, max_value=2100, value=today_d.year, key="np_pan_yr"))
+        c_mon = int(cc2.number_input("மாதம்", min_value=1, max_value=12, value=today_d.month, key="np_pan_mo"))
         cal = compute_monthly_dual_calendar(c_year, c_mon)
-        st.subheader(f"தினசரி பஞ்சாங்கம் (இரு முறைகள்): {cal['month_name_en']} {cal['year']} ({cal['tamil_months_ta']})")
+        st.subheader(f"தினசரி பஞ்சாங்கம் ({_GREG_MONTHS_TA[c_mon]} {cal['year']} · {cal['tamil_months_ta']})")
         st.dataframe(
             [
                 {

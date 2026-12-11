@@ -830,6 +830,14 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 "#f42f7e",
                 "தமிழ் கேலண்டர்",
                 "புதிய ஜாதகம்",
+                "/assets/narasimmar_logo.jpg",
+                "np-hero-banner",
+                "பூவரசன் குப்பம்",
+                "நரசிம்மர் பஞ்சாங்கம்",
+                "ஓம் நமோ",
+                "data-theme-opt",
+                "prefers-color-scheme: dark",
+                "homeGlanceRows",
             ):
                 self.assertIn(token, srv_src)
             self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', srv_src)
@@ -849,6 +857,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
             ):
                 self.assertNotIn(forbidden, srv_src)
 
+        self.assertTrue((ROOT_DIR / "assets" / "narasimmar_logo.jpg").exists())
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("கோச்சார கட்டம்", app_src)
         self.assertIn("கோச்சார கிரக & நட்சத்திர நிலை", app_src)
@@ -864,6 +873,12 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("stToolbar", app_src)
         self.assertIn("stSidebarCollapsedControl", app_src)
         self.assertIn("np-main-title", app_src)
+        self.assertIn("np-hero-banner", app_src)
+        self.assertIn("பூவரசன் குப்பம்", app_src)
+        self.assertIn("நரசிம்மர் பஞ்சாங்கம்", app_src)
+        self.assertIn("ஓம் நமோ", app_src)
+        self.assertIn("np_theme_toggle", app_src)
+        self.assertIn("_load_logo_data_uri", app_src)
         self.assertIn("clamp(", app_src)
         self.assertIn('lang = "ta"', app_src)
         self.assertNotIn("np_lang_ctrl", app_src)
