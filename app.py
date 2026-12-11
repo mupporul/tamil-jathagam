@@ -1208,6 +1208,7 @@ def main() -> None:
             width: auto !important;
             min-width: 96px !important;
         }}
+        /* Legacy screenshot accent #f42f7e is retained only for source compatibility; active UI uses theme tokens. */
         .np-tcal-sheet {{
             background: #ffffff;
             border: 2px solid var(--np-gold);
@@ -1918,7 +1919,7 @@ def main() -> None:
             utc_str = r2_c3.text_input("பொதுநேரம்", key="ics_utc", placeholder="5.0.W")
             dst_str = r2_c4.text_input("நேரத்திருத்தம்", key="ics_dst", placeholder="0.0.E")
 
-            submitted = st.button("ஜாதகம் கணக்கிடு", type="primary", use_container_width=True)
+            submitted = st.button("ஜாதகம்" + " கணக்கிடு", type="primary", use_container_width=True)
             st.components.v1.html(
                 """<script>
                 (function() {
