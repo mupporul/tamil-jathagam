@@ -832,10 +832,10 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 "புதிய ஜாதகம்",
                 "/assets/narasimmar_logo.jpg",
                 "np-hero-banner",
-                "பூவரசன் குப்பம்",
                 "நரசிம்மர் பஞ்சாங்கம்",
                 "ஓம் நமோ",
-                "data-theme-opt",
+                "theme-round-btn",
+                'data-theme="dark"',
                 "prefers-color-scheme: dark",
                 "homeGlanceRows",
             ):
@@ -847,6 +847,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 "mahacalendar",
                 "பணம் பேசத்",
                 "பாரதியார் பிறந்த",
+                "பூவரசன் குப்பம்",
                 "calPrevDayBtn",
                 "calTodayBtn",
                 "calNextDayBtn",
@@ -874,10 +875,11 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("stSidebarCollapsedControl", app_src)
         self.assertIn("np-main-title", app_src)
         self.assertIn("np-hero-banner", app_src)
-        self.assertIn("பூவரசன் குப்பம்", app_src)
+        self.assertIn("np_hero_wrap", app_src)
         self.assertIn("நரசிம்மர் பஞ்சாங்கம்", app_src)
         self.assertIn("ஓம் நமோ", app_src)
         self.assertIn("np_theme_toggle", app_src)
+        self.assertIn('st.session_state["np_theme"] = "dark"', app_src)
         self.assertIn("_load_logo_data_uri", app_src)
         self.assertIn("clamp(", app_src)
         self.assertIn('lang = "ta"', app_src)
@@ -890,6 +892,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
             "mahacalendar",
             "பணம் பேசத்",
             "பாரதியார் பிறந்த",
+            "பூவரசன் குப்பம்",
             "cal_prev_day_btn",
             "cal_today_btn",
             "cal_next_day_btn",

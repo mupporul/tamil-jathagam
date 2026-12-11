@@ -666,7 +666,7 @@ def main() -> None:
     _warm_places_index(st)
 
     if "np_theme" not in st.session_state:
-        st.session_state["np_theme"] = "light"
+        st.session_state["np_theme"] = "dark"
     cur_theme = st.session_state["np_theme"]
     is_dark = cur_theme == "dark"
 
@@ -790,13 +790,53 @@ def main() -> None:
         }}
 
         /* Sacred Brand Banner (Desktop & Mobile) */
+        .st-key-np_hero_wrap,
+        .st-key-np_hero_wrap > [data-testid="stVerticalBlock"] {{
+            position: relative !important;
+            gap: 0 !important;
+        }}
+        .st-key-np_theme_toggle {{
+            position: absolute !important;
+            top: 12px !important;
+            right: 12px !important;
+            width: auto !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            z-index: 30 !important;
+        }}
+        .st-key-np_theme_toggle .stButton {{
+            width: auto !important;
+        }}
+        .st-key-np_theme_toggle .stButton > button {{
+            width: 38px !important;
+            min-width: 38px !important;
+            max-width: 38px !important;
+            height: 38px !important;
+            min-height: 38px !important;
+            padding: 0 !important;
+            border-radius: 9999px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 1.02rem !important;
+            line-height: 1 !important;
+            background: var(--np-card-soft) !important;
+            color: var(--np-brand) !important;
+            border: 1px solid var(--np-border) !important;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14) !important;
+            backdrop-filter: blur(8px) !important;
+        }}
+        .st-key-np_theme_toggle .stButton > button:hover {{
+            border-color: var(--np-gold) !important;
+            transform: scale(1.04);
+        }}
         .np-hero-banner {{
             position: relative;
             overflow: hidden;
             background: var(--np-hero-bg);
             border: 1px solid var(--np-border);
             border-radius: 20px;
-            padding: 14px 20px;
+            padding: 14px 58px 14px 20px;
             margin-bottom: 12px;
             box-shadow: var(--np-shadow);
             display: flex;
@@ -834,14 +874,6 @@ def main() -> None:
             display: flex;
             flex-direction: column;
             min-width: 0;
-        }}
-        .np-brand-kuppam {{
-            font-size: clamp(0.84rem, 2.5vw, 1.02rem);
-            font-weight: 700;
-            color: var(--np-brand);
-            opacity: 0.9;
-            line-height: 1.25;
-            margin-bottom: 2px;
         }}
         .np-main-title {{
             margin: 0 !important;
@@ -1218,7 +1250,7 @@ def main() -> None:
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
-                padding: 16px 14px 14px;
+                padding: 16px 46px 14px;
                 border-radius: 22px;
             }}
             .np-hero-left {{
@@ -1291,13 +1323,11 @@ def main() -> None:
         else ""
     )
 
-    hdr_col, theme_col = st.columns([10, 2], vertical_alignment="center")
-    with hdr_col:
+    with st.container(key="np_hero_wrap"):
         st.markdown(
             f'<div class="np-hero-banner">'
             f'<div class="np-hero-left">{logo_html}'
             f'<div class="np-brand-copy">'
-            f'<div class="np-brand-kuppam">பூவரசன் குப்பம்</div>'
             f'<h1 class="np-main-title">நரசிம்மர் பஞ்சாங்கம்</h1>'
             f'<div class="np-brand-tag">பாரம்பரியம் · பக்தி · ஜோதிட வழிகாட்டி</div>'
             f"{_lotus_divider_html()}"
@@ -1306,9 +1336,9 @@ def main() -> None:
             f"</div>",
             unsafe_allow_html=True,
         )
-    with theme_col:
-        theme_lbl = "☀️ பகல்" if is_dark else "🌙 இரவு"
-        if st.button(theme_lbl, use_container_width=True, key="np_theme_toggle", type="secondary"):
+        theme_icon = "☀️" if is_dark else "🌙"
+        theme_tip = "பகல் ஒளிக்கு மாற்று" if is_dark else "இரவு ஒளிக்கு மாற்று"
+        if st.button(theme_icon, key="np_theme_toggle", type="secondary", help=theme_tip):
             st.session_state["np_theme"] = "light" if is_dark else "dark"
             st.rerun()
 
