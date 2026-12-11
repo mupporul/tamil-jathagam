@@ -634,7 +634,7 @@ def _search_places_for_box(query: str) -> list[tuple[str, dict]]:
     q = str(query or "").strip()
     if len(q) < 3:
         return []
-    hits = search_places(q, limit=12)
+    hits = search_places(q, limit=5)
     return [
         (
             f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
@@ -769,6 +769,11 @@ def main() -> None:
             min-height: 44px !important;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
         }}
+        .stButton > button[kind="primary"] p,
+        .stButton > button[kind="primary"] span,
+        .stButton > button[kind="primary"] div {{
+            color: var(--np-btn-pri-text) !important;
+        }}
         .stButton > button[kind="secondary"] {{
             background: var(--np-btn-sec-bg) !important;
             color: var(--np-btn-sec-text) !important;
@@ -785,8 +790,37 @@ def main() -> None:
             color: var(--np-text) !important;
             border-color: var(--np-border) !important;
         }}
+        .st-key-ics_location_row,
+        .st-key-goc_location_row,
+        .st-key-cal_location_row {{
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-top: 12px;
+        }}
+        .np-field-label {{
+            color: var(--np-text);
+            font-size: 0.92rem;
+            font-weight: 600;
+            line-height: 1.35;
+            margin: 0 0 8px;
+        }}
         input::placeholder {{
             color: var(--np-muted) !important;
+        }}
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+        [data-testid="stSelectbox"] [data-baseweb="select"] ul,
+        [data-testid="stSelectbox"] [role="listbox"] {{
+            background: var(--np-input-bg) !important;
+            color: var(--np-text) !important;
+        }}
+        [data-testid="stSelectbox"] [role="option"] {{
+            background: var(--np-input-bg) !important;
+            color: var(--np-text) !important;
+        }}
+        [data-testid="stSelectbox"] [role="option"]:hover,
+        [data-testid="stSelectbox"] [aria-selected="true"] {{
+            background: var(--np-card-soft) !important;
+            color: var(--np-brand) !important;
         }}
 
         /* Sacred Brand Banner (Desktop & Mobile) */
@@ -1040,7 +1074,107 @@ def main() -> None:
             font-size: clamp(0.96rem, 3.6vw, 1.25rem) !important;
             line-height: 1.3 !important;
         }}
-        div[data-testid="stSegmentedControl"] button {{ white-space: nowrap; font-weight: 600; }}
+        .st-key-ics_ampm_control {{
+            width: 112px !important;
+            max-width: 112px !important;
+        }}
+        .st-key-ics_ampm_control [role="radiogroup"] {{
+            width: 112px !important;
+            max-width: 112px !important;
+            min-height: 46px;
+            padding: 3px;
+            border: 1px solid var(--np-border);
+            border-radius: 10px;
+            background: var(--np-card-soft);
+            box-sizing: border-box;
+        }}
+        .st-key-ics_ampm_control [role="radiogroup"] > button {{
+            width: 52px !important;
+            min-width: 52px !important;
+            max-width: 52px !important;
+            min-height: 38px !important;
+            white-space: nowrap;
+            font-weight: 700;
+            border: 0 !important;
+            border-radius: 7px !important;
+            background: transparent !important;
+            color: var(--np-muted) !important;
+            box-shadow: none !important;
+        }}
+        .st-key-ics_ampm_control [role="radiogroup"] > button[role="radio"][aria-checked="true"],
+        .st-key-ics_ampm_control [role="radiogroup"] > button[role="radio"][data-selected="true"] {{
+            background: var(--np-btn-pri-bg) !important;
+            background-image: var(--np-btn-pri-bg) !important;
+            color: var(--np-btn-pri-text) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+        }}
+        .st-key-goc_ampm_control [role="radiogroup"] {{
+            width: 112px !important;
+            max-width: 112px !important;
+            min-height: 46px;
+            padding: 3px;
+            border: 1px solid var(--np-border);
+            border-radius: 10px;
+            background: var(--np-card-soft);
+            box-sizing: border-box;
+        }}
+        .st-key-goc_ampm_control [role="radiogroup"] > button {{
+            width: 52px !important;
+            min-width: 52px !important;
+            max-width: 52px !important;
+            min-height: 38px !important;
+            white-space: nowrap;
+            font-weight: 700;
+            border: 0 !important;
+            border-radius: 7px !important;
+            background: transparent !important;
+            color: var(--np-muted) !important;
+            box-shadow: none !important;
+        }}
+        .st-key-goc_ampm_control [role="radiogroup"] > button[aria-checked="true"] {{
+            background: var(--np-btn-pri-bg) !important;
+            background-image: var(--np-btn-pri-bg) !important;
+            color: var(--np-btn-pri-text) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+        }}
+        .st-key-goc_ampm_control [role="radiogroup"] > button[aria-checked="false"] {{
+            background: var(--np-card-soft) !important;
+            color: var(--np-muted) !important;
+        }}
+        .st-key-goc_place_results,
+        .st-key-ics_place_results {{
+            max-height: 210px;
+            overflow-y: auto;
+            margin-top: 4px;
+            padding: 4px;
+            border: 1px solid var(--np-border) !important;
+            border-radius: 10px;
+            background: var(--np-input-bg) !important;
+        }}
+        .st-key-goc_place_results .stButton > button,
+        .st-key-ics_place_results .stButton > button {{
+            min-height: 38px !important;
+            height: 38px !important;
+            margin: 2px 0 !important;
+            justify-content: flex-start !important;
+            text-align: left !important;
+            border-radius: 8px !important;
+            background: var(--np-input-bg) !important;
+            color: var(--np-text) !important;
+            border: 1px solid transparent !important;
+            box-shadow: none !important;
+            font-size: 0.86rem !important;
+        }}
+        .st-key-goc_place_results .stButton > button:hover,
+        .st-key-ics_place_results .stButton > button:hover {{
+            background: var(--np-card-soft) !important;
+            color: var(--np-brand) !important;
+            border-color: var(--np-border) !important;
+        }}
+        .st-key-ics_ampm_control [role="radiogroup"] > button[role="radio"][aria-checked="false"] {{
+            background: var(--np-card-soft) !important;
+            color: var(--np-muted) !important;
+        }}
         .st-key-ics_time_row [data-testid="stHorizontalBlock"],
         .st-key-goc_time_row [data-testid="stHorizontalBlock"],
         .st-key-cal_time_row [data-testid="stHorizontalBlock"] {{
@@ -1057,8 +1191,18 @@ def main() -> None:
             width: auto !important;
             min-width: 0 !important;
         }}
-        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child,
-        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child,
+        .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child {{
+            flex: 0 0 112px !important;
+            width: 112px !important;
+            max-width: 112px !important;
+            min-width: 112px !important;
+        }}
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child {{
+            flex: 0 0 112px !important;
+            width: 112px !important;
+            max-width: 112px !important;
+            min-width: 112px !important;
+        }}
         .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:last-child {{
             flex: 0 0 auto !important;
             width: auto !important;
@@ -1066,8 +1210,8 @@ def main() -> None:
         }}
         .np-tcal-sheet {{
             background: #ffffff;
-            border: 2px solid #374151;
-            box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4.5px #991b1b, 0 6px 20px rgba(17,24,39,0.08);
+            border: 2px solid var(--np-gold);
+            box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4.5px var(--np-brand), 0 6px 20px rgba(17,24,39,0.08);
             border-radius: 10px;
             padding: 14px 14px 12px;
             color: #111827;
@@ -1075,7 +1219,7 @@ def main() -> None:
             margin-bottom: 16px;
         }}
         .np-tcal-engine-hdr {{
-            background: #7c2d12;
+            background: var(--np-brand);
             color: #ffffff;
             text-align: center;
             font-weight: 800;
@@ -1098,7 +1242,7 @@ def main() -> None:
             font-variant-numeric: tabular-nums;
             margin: 2px 0 10px;
         }}
-        .np-tcal-dd {{ color: #dc2626; font-size: clamp(2.4rem, 11vw, 4.6rem); }}
+        .np-tcal-dd {{ color: var(--np-brand); font-size: clamp(2.4rem, 11vw, 4.6rem); }}
         .np-tcal-mm {{ color: #1d4ed8; font-size: clamp(2.4rem, 11vw, 4.6rem); }}
         .np-tcal-yy {{ color: #581c87; font-size: clamp(2.4rem, 11vw, 4.6rem); }}
         .np-tcal-sep {{ width: clamp(8px, 2vw, 16px); height: clamp(8px, 2vw, 16px); background: #0284c7; display: inline-block; }}
@@ -1120,7 +1264,7 @@ def main() -> None:
             padding: 8px 0;
         }}
         .np-tcal-tamilbox {{
-            border: 1.5px solid #dc2626;
+            border: 1.5px solid var(--np-brand);
             border-radius: 6px;
             padding: 6px 8px;
             display: flex;
@@ -1131,8 +1275,8 @@ def main() -> None:
         }}
         .np-tcal-tamil-ym {{ font-weight: 800; line-height: 1.3; font-size: clamp(0.78rem, 2.2vw, 0.95rem); }}
         .np-tcal-tamil-yr {{ color: #15803d; }}
-        .np-tcal-tamil-mo {{ color: #dc2626; }}
-        .np-tcal-tamil-day {{ color: #dc2626; font-weight: 900; font-size: clamp(1.6rem, 5.5vw, 2.5rem); line-height: 1; }}
+        .np-tcal-tamil-mo {{ color: var(--np-brand); }}
+        .np-tcal-tamil-day {{ color: var(--np-brand); font-weight: 900; font-size: clamp(1.6rem, 5.5vw, 2.5rem); line-height: 1; }}
         .np-tcal-daybox {{
             border: 1.5px solid #1e3a8a;
             border-radius: 6px;
@@ -1246,20 +1390,35 @@ def main() -> None:
             .np-glance-rows {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
         }}
         @media (max-width: 768px) {{
+            .main .block-container,
+            [data-testid="stMainBlockContainer"] {{
+                padding: 0.45rem 0.75rem 5rem !important;
+            }}
             .np-hero-banner {{
-                flex-direction: column;
+                min-height: 148px;
+                flex-direction: row;
                 align-items: center;
+                justify-content: center;
                 text-align: center;
-                padding: 16px 46px 14px;
-                border-radius: 22px;
+                padding: 12px 54px 12px 14px;
+                margin-bottom: 8px;
+                border-radius: 16px;
             }}
             .np-hero-left {{
                 flex-direction: column;
-                gap: 8px;
+                gap: 5px;
+            }}
+            .np-main-title {{
+                font-size: 1.28rem !important;
+                line-height: 1.2 !important;
+            }}
+            .np-brand-tag {{
+                font-size: 0.72rem;
+                line-height: 1.35;
             }}
             .np-logo-ring {{
-                width: 74px;
-                height: 74px;
+                width: 58px;
+                height: 58px;
             }}
             .np-lotus-div {{
                 margin: 5px auto 0;
@@ -1269,18 +1428,141 @@ def main() -> None:
                 width: 130px;
                 height: 96px;
             }}
+            .st-key-np_nav_bar,
+            .st-key-np_nav_bar > [data-testid="stVerticalBlock"] {{
+                width: 100% !important;
+                max-width: 100% !important;
+            }}
             .st-key-np_nav_bar [data-testid="stHorizontalBlock"] {{
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 gap: 8px !important;
+                margin: 0 !important;
             }}
-            .st-key-np_nav_bar [data-testid="stHorizontalBlock"] > div:first-child {{
+            .st-key-np_nav_bar [data-testid="stHorizontalBlock"] > div {{
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                flex: 1 1 100% !important;
+            }}
+            .st-key-np_nav_bar [data-testid="stHorizontalBlock"] > div:last-child {{
                 grid-column: 1 / -1 !important;
             }}
             .st-key-np_nav_bar .stButton > button {{
-                min-height: 42px !important;
-                padding: 0.4rem 0.55rem !important;
-                font-size: 0.84rem !important;
+                min-height: 44px !important;
+                padding: 0.45rem 0.5rem !important;
+                font-size: 0.82rem !important;
+                border-radius: 12px !important;
+            }}
+            .st-key-goc_form [data-testid="stVerticalBlockBorderWrapper"] {{
+                border-radius: 14px !important;
+                padding: 4px 14px 18px !important;
+            }}
+            .st-key-goc_form [data-testid="stWidgetLabel"] {{
+                margin-bottom: 8px !important;
+            }}
+            .st-key-goc_form input {{
+                min-height: 46px !important;
+            }}
+            .st-key-goc_form [data-testid="stHorizontalBlock"] {{
+                align-items: flex-end !important;
+            }}
+            .st-key-ics_form [data-testid="stVerticalBlockBorderWrapper"] {{
+                border-radius: 14px !important;
+                padding: 4px 14px 18px !important;
+            }}
+            .st-key-ics_row_top [data-testid="stHorizontalBlock"],
+            .st-key-ics_row_bottom [data-testid="stHorizontalBlock"] {{
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                gap: 16px !important;
+            }}
+            .st-key-ics_row_top [data-testid="stHorizontalBlock"] > div,
+            .st-key-ics_row_bottom [data-testid="stHorizontalBlock"] > div {{
+                width: 100% !important;
+                flex: 1 1 100% !important;
+                min-width: 0 !important;
+            }}
+            .st-key-ics_results [data-testid="stVerticalBlock"] {{
+                margin-top: 8px !important;
+                gap: 6px !important;
+            }}
+            .st-key-ics_form [data-testid="stWidgetLabel"] {{
+                margin-bottom: 8px !important;
+            }}
+            .st-key-ics_form [data-testid="stButton"] {{
+                margin-top: 8px !important;
+            }}
+            .st-key-ics_place_results {{
+                max-height: 210px;
+                overflow-y: auto;
+                margin-top: 4px;
+                padding: 4px;
+                border: 1px solid var(--np-border) !important;
+                border-radius: 10px;
+                background: var(--np-input-bg) !important;
+            }}
+            .st-key-ics_place_results .stButton > button {{
+                min-height: 38px !important;
+                height: 38px !important;
+                margin: 2px 0 !important;
+                justify-content: flex-start !important;
+                text-align: left !important;
+                border-radius: 8px !important;
+                background: var(--np-input-bg) !important;
+                color: var(--np-text) !important;
+                border: 1px solid transparent !important;
+                box-shadow: none !important;
+                font-size: 0.86rem !important;
+            }}
+            .st-key-ics_place_results .stButton > button:hover {{
+                background: var(--np-card-soft) !important;
+                color: var(--np-brand) !important;
+                border-color: var(--np-border) !important;
+            }}
+            .st-key-ics_form input {{
+                min-height: 46px !important;
+            }}
+            .st-key-ics_form [data-testid="stElementContainer"] {{
+                margin-bottom: 2px !important;
+            }}
+            .st-key-np_tile_jathagam,
+            .st-key-np_tile_gocharam,
+            .st-key-np_tile_calendar {{
+                width: 100% !important;
+            }}
+            .st-key-np_home_tiles [data-testid="stHorizontalBlock"] {{
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                gap: 8px !important;
+            }}
+            .st-key-ics_time_row [data-testid="stHorizontalBlock"],
+            .st-key-goc_time_row [data-testid="stHorizontalBlock"] {{
+                grid-template-columns: minmax(0, 1fr) 112px !important;
+                gap: 0.45rem !important;
+            }}
+            .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div {{
+                width: auto !important;
+            }}
+            .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:first-child,
+            .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:first-child {{
+                grid-column: 1 !important;
+            }}
+            .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child,
+            .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child {{
+                grid-column: 2 !important;
+                min-width: 112px !important;
+            }}
+            .st-key-ics_ampm_control,
+            .st-key-ics_ampm_control > [data-testid="stVerticalBlock"] {{
+                width: 112px !important;
+                max-width: 112px !important;
+            }}
+            [data-baseweb="select"] > div {{
+                min-height: 46px !important;
+                border-radius: 10px !important;
             }}
             .np-glance-wrap {{
                 grid-template-columns: 1fr;
@@ -1375,6 +1657,7 @@ def main() -> None:
         st.session_state["ics_ampm"] = "AM"
         st.session_state["ics_ampm_last"] = "AM"
         st.session_state["ics_place"] = format_place_label(default_place)
+        st.session_state["ics_place_query"] = format_place_label(default_place)
         st.session_state["ics_lat"] = format_ics_coord(default_place.latitude, True)
         st.session_state["ics_lon"] = format_ics_coord(default_place.longitude, False)
         st.session_state["ics_utc"] = format_ics_offset(default_place.std_offset_hours)
@@ -1437,12 +1720,8 @@ def main() -> None:
         st.session_state["ics_dst"] = format_ics_offset(auto_dst)
 
     def _on_ics_place_change() -> None:
-        raw_q = st.session_state.get("ics_place", "").strip()
-        hits = search_places(raw_q, limit=10) if len(raw_q) >= 2 else []
-        st.session_state["ics_place_hits"] = hits
-        matched = find_place(raw_q) or (hits[0] if hits else None)
-        if matched:
-            _apply_place_record(matched)
+        raw_q = str(st.session_state.get("ics_place_query", "")).strip()
+        st.session_state["ics_place_hits"] = search_places(raw_q, limit=5) if len(raw_q) >= 3 else []
 
     def _on_ics_dt_change() -> None:
         tz = st.session_state.get("ics_tz", "").strip()
@@ -1487,8 +1766,13 @@ def main() -> None:
             st.session_state["ics_place_hits"] = []
 
     if selected_idx == 0:
-        with st.container(border=True):
-            r1_c1, r1_c2, r1_c3, r1_c4 = st.columns([1.0, 0.85, 1.35, 1.35])
+        with st.container(border=True, key="ics_form"):
+            with st.container(key="ics_row_top"):
+                r1_c1, r1_c2, r1_c3 = st.columns(
+                    [1.0, 0.85, 1.35],
+                    gap="small",
+                    vertical_alignment="bottom",
+                )
             name = r1_c1.text_input("பெயர்", key="ics_name", placeholder="பெயர்")
             dob = r1_c2.text_input(
                 "தேதி (D/M/YYYY)",
@@ -1506,24 +1790,25 @@ def main() -> None:
                         on_change=_on_ics_tob_change,
                     )
                     with ampm_col:
-                        if hasattr(st, "segmented_control"):
-                            st.segmented_control(
-                                "AM / PM",
-                                options=["AM", "PM"],
-                                selection_mode="single",
-                                key="ics_ampm",
-                                label_visibility="collapsed",
-                                on_change=_on_ics_ampm_change,
-                            )
-                        else:
-                            st.radio(
-                                "AM / PM",
-                                options=["AM", "PM"],
-                                horizontal=True,
-                                key="ics_ampm",
-                                label_visibility="collapsed",
-                                on_change=_on_ics_ampm_change,
-                            )
+                        with st.container(key="ics_ampm_control"):
+                            if hasattr(st, "segmented_control"):
+                                st.segmented_control(
+                                    "AM / PM",
+                                    options=["AM", "PM"],
+                                    selection_mode="single",
+                                    key="ics_ampm",
+                                    label_visibility="collapsed",
+                                    on_change=_on_ics_ampm_change,
+                                )
+                            else:
+                                st.radio(
+                                    "AM / PM",
+                                    options=["AM", "PM"],
+                                    horizontal=True,
+                                    key="ics_ampm",
+                                    label_visibility="collapsed",
+                                    on_change=_on_ics_ampm_change,
+                                )
 
             place_text = st.session_state.get("ics_place", format_place_label(PLACES_CATALOG[0]))
             try:
@@ -1546,61 +1831,94 @@ def main() -> None:
                     )
                     for p in PLACES_CATALOG[:8]
                 ]
-                with r1_c4:
+                with st.container(key="ics_location_row"):
+                    st.markdown("<div class=\"np-field-label\">இடம்</div>", unsafe_allow_html=True)
                     picked_dict = st_searchbox(
                         _search_places_for_box,
-                        label="இடம்",
-                        placeholder="Type 3+ chars (e.g. Tirunelveli, Toronto)",
+                        label="",
+                        placeholder="இடத்தைத் தேடுங்கள்",
                         default_searchterm=place_text,
-                        default_options=default_opts,
-                        debounce=200,
+                        default_options=[],
+                        debounce=180,
+                        style_overrides={
+                            "wrapper": {"width": "100%"},
+                            "dropdown": {
+                                "fill": "#F6EFE2" if is_dark else "#241714",
+                                "width": 18,
+                                "height": 18,
+                                "rotate": True,
+                            },
+                            "searchbox": {
+                                "control": {
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "borderColor": "#FFFFFF" if is_dark else "#6D1D14",
+                                    "borderWidth": 1,
+                                    "borderRadius": "8px",
+                                    "height": "46px",
+                                    "minHeight": "46px",
+                                    "boxShadow": "none",
+                                    "fontSize": "0.95rem",
+                                },
+                                "menuList": {
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "border": "1px solid rgba(226, 182, 89, 0.25)" if is_dark else "1px solid rgba(139, 58, 28, 0.16)",
+                                    "borderRadius": "10px",
+                                    "padding": "6px",
+                                    "gap": "6px",
+                                    "maxHeight": "210px",
+                                    "boxShadow": "0 10px 24px rgba(0, 0, 0, 0.24)" if is_dark else "0 10px 24px rgba(109, 29, 20, 0.12)",
+                                },
+                                "input": {"color": "#F6EFE2" if is_dark else "#241714", "fontSize": "0.95rem"},
+                                "placeholder": {"color": "#C5B9A5" if is_dark else "#6C574D", "fontSize": "0.95rem"},
+                                "singleValue": {"color": "#F6EFE2" if is_dark else "#241714", "fontSize": "0.95rem"},
+                                "option": {
+                                    "color": "#F6EFE2" if is_dark else "#241714",
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "highlightColor": "#1B3260" if is_dark else "#FDF0DA",
+                                    "padding": "9px 10px",
+                                    "margin": "0 0 6px 0",
+                                    "border": "1px solid rgba(226, 182, 89, 0.25)" if is_dark else "1px solid rgba(139, 58, 28, 0.16)",
+                                    "borderRadius": "8px",
+                                    "minHeight": "44px",
+                                },
+                            }
+                        },
                         key="ics_place_searchbox",
                     )
                 if isinstance(picked_dict, dict):
                     if picked_dict != st.session_state.get("ics_last_picked_place"):
                         st.session_state["ics_last_picked_place"] = picked_dict
-                        st.session_state["ics_place"] = str(picked_dict.get("place") or place_text)
-                        _apply_place_record(
-                            PlaceRecord(
-                                country=str(picked_dict.get("country") or ""),
-                                state=str(picked_dict.get("state") or ""),
-                                district=str(picked_dict.get("district") or ""),
-                                birthplace=str(picked_dict.get("birthplace") or "Chennai"),
-                                latitude=float(picked_dict.get("latitude", 13.0827)),
-                                longitude=float(picked_dict.get("longitude", 80.2707)),
-                                timezone_name=str(picked_dict.get("timezone_name") or ""),
-                                std_offset_hours=float(picked_dict.get("std_offset_hours", 5.5)),
-                            )
+                        new_place = PlaceRecord(
+                            country=str(picked_dict.get("country") or ""),
+                            state=str(picked_dict.get("state") or ""),
+                            district=str(picked_dict.get("district") or ""),
+                            birthplace=str(picked_dict.get("birthplace") or "Chennai"),
+                            latitude=float(picked_dict.get("latitude", 13.0827)),
+                            longitude=float(picked_dict.get("longitude", 80.2707)),
+                            timezone_name=str(picked_dict.get("timezone_name") or ""),
+                            std_offset_hours=float(picked_dict.get("std_offset_hours", 5.5)),
                         )
-                    place_text = st.session_state.get("ics_place", place_text)
-                else:
-                    sb_state = st.session_state.get("ics_place_searchbox")
-                    if isinstance(sb_state, dict) and sb_state.get("search"):
-                        place_text = str(sb_state["search"]).strip() or place_text
+                        st.session_state["ics_place"] = format_place_label(new_place)
+                        _apply_place_record(new_place)
+                        st.rerun()
             except ImportError:
-                place_text = r1_c4.text_input(
-                    "இடம்",
-                    key="ics_place",
-                    placeholder="Type 3+ chars (e.g. Tirunelveli, Toronto)",
-                    on_change=_on_ics_place_change,
-                )
-                hits = st.session_state.get("ics_place_hits") or []
-                if len(hits) > 1 and "," not in place_text:
-                    st.selectbox(
-                        "பொருந்தும் இடங்கள் / Matching Places",
-                        options=hits,
-                        format_func=lambda p: f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
-                        key="ics_match_pick",
-                        on_change=_on_pick_place_match,
+                with st.container(key="ics_location_row"):
+                    st.markdown("<div class=\"np-field-label\">இடம்</div>", unsafe_allow_html=True)
+                    place_text = st.text_input(
+                        "இடம்",
+                        key="ics_place",
+                        placeholder="உலக இடத்தைத் தேடுங்கள்",
+                        on_change=_on_ics_place_change,
                     )
 
-            r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
+            with st.container(key="ics_row_bottom"):
+                r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
             lat_str = r2_c1.text_input("அட்சாம்சம்", key="ics_lat", placeholder="43.42.N")
             lon_str = r2_c2.text_input("தீர்க்காம்சம்", key="ics_lon", placeholder="79.24.W")
             utc_str = r2_c3.text_input("பொதுநேரம்", key="ics_utc", placeholder="5.0.W")
             dst_str = r2_c4.text_input("நேரத்திருத்தம்", key="ics_dst", placeholder="0.0.E")
 
-            submitted = st.button("ஜாதகம்", type="primary")
+            submitted = st.button("ஜாதகம் கணக்கிடு", type="primary", use_container_width=True)
             st.components.v1.html(
                 """<script>
                 (function() {
@@ -1701,23 +2019,23 @@ def main() -> None:
                 st.error(f"தேதி, நேரம் அல்லது அட்ச/தீர்க்க விவரம் தவறாக உள்ளது (Use DD/MM/YYYY, HH:MM:SS, 43.42.N): {exc}")
 
         if thiru_chart and vakya_chart:
-            st.divider()
-            name_suffix = f" — {active_birth.name}" if active_birth.name.strip() else ""
-            st.subheader(
-                f"கணக்கிடப்பட்ட ஜாதகங்கள்{name_suffix}"
-            )
-            place_disp = (
-                f"{active_birth.birthplace} , {active_birth.country}"
-                if active_birth.country
-                else active_birth.birthplace
-            )
-            st.caption(
-                f"📍 {place_disp} ({format_ics_coord(active_birth.latitude, True)} / {format_ics_coord(active_birth.longitude, False)}) | "
-                f"📅 {_format_dob_dmy(active_birth.date_of_birth)} ⏰ {_format_birth_time_12h_str(active_birth.time_of_birth)} | "
-                f"பொதுநேரம் {format_ics_offset(active_birth.utc_offset_hours)} | நேரத்திருத்தம் {format_ics_offset(active_birth.dst_hours)}"
-            )
+            with st.container(key="ics_results"):
+                name_suffix = f" — {active_birth.name}" if active_birth.name.strip() else ""
+                st.subheader(
+                    f"கணக்கிடப்பட்ட ஜாதகங்கள்{name_suffix}"
+                )
+                place_disp = (
+                    f"{active_birth.birthplace} , {active_birth.country}"
+                    if active_birth.country
+                    else active_birth.birthplace
+                )
+                st.caption(
+                    f"📍 {place_disp} ({format_ics_coord(active_birth.latitude, True)} / {format_ics_coord(active_birth.longitude, False)}) | "
+                    f"📅 {_format_dob_dmy(active_birth.date_of_birth)} ⏰ {_format_birth_time_12h_str(active_birth.time_of_birth)} | "
+                    f"பொதுநேரம் {format_ics_offset(active_birth.utc_offset_hours)} | நேரத்திருத்தம் {format_ics_offset(active_birth.dst_hours)}"
+                )
 
-            _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")
+                _render_dual_patrika_section(st, active_birth, thiru_chart, vakya_chart, lang, key_prefix="home")
 
     elif cur_view == "home":
         home_place: PlaceRecord = st.session_state.get("goc_place_rec") or _detect_default_place_for_request(st)
@@ -1786,26 +2104,6 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-        g1, g2, g3 = st.columns(3)
-        with g1, st.container(border=True):
-            st.markdown("#### புதிய ஜாதகம்")
-            st.caption("திருக்கணிதம் & வாக்கியம் இரு பத்ரிகா மற்றும் PNG பதிவிறக்கம்")
-            if st.button("புதிய ஜாதகம் திற", use_container_width=True, key="tile_open_j"):
-                st.session_state["np_view"] = "jathagam"
-                st.rerun()
-        with g2, st.container(border=True):
-            st.markdown("#### இன்றைய கோச்சாரம்")
-            st.caption("திருக்கணிதம் & வாக்கியம் இரு முறைகளில் இன்றைய கிரக சஞ்சாரம்")
-            if st.button("கோச்சாரம் திற", use_container_width=True, key="tile_open_g"):
-                st.session_state["np_view"] = "gocharam"
-                st.rerun()
-        with g3, st.container(border=True):
-            st.markdown("#### தமிழ் கேலண்டர்")
-            st.caption("திருக்கணிதம் & வாக்கியம் தினசரி தமிழ் கேலண்டர்")
-            if st.button("கேலண்டர் திற", use_container_width=True, key="tile_open_c"):
-                st.session_state["np_view"] = "calendar"
-                st.rerun()
-
     elif cur_view == "gocharam":
         st.subheader("இன்றைய கோச்சாரம் (திருக்கணிதம் & வாக்கியம்)" if lang == "ta" else "Today's Gocharam (Thirukanitham & Vaakiyam)")
 
@@ -1813,10 +2111,12 @@ def main() -> None:
             d_iso, t_hms, std_h, dst_h = now_in_timezone(p_rec.timezone_name, p_rec.std_offset_hours)
             t_12h, t_ap = _hms24_to_12h_ampm(t_hms)
             st.session_state["goc_place_rec"] = p_rec
-            st.session_state["goc_place_display"] = (
+            place_display = (
                 f"{format_place_suggestion(p_rec)} "
                 f"({format_ics_coord(p_rec.latitude, True)}, {format_ics_coord(p_rec.longitude, False)})"
             )
+            st.session_state["goc_place_display"] = place_display
+            st.session_state["goc_place_query"] = place_display
             st.session_state["goc_dob"] = _format_dob_dmy_padded(d_iso)
             st.session_state["goc_tob"] = t_12h
             st.session_state["goc_ampm"] = t_ap
@@ -1843,6 +2143,10 @@ def main() -> None:
                 st.session_state["goc_ampm"] = norm_ap
                 st.session_state["goc_ampm_last"] = norm_ap
 
+        def _on_goc_place_change() -> None:
+            raw_q = str(st.session_state.get("goc_place_query", "")).strip()
+            st.session_state["goc_place_hits"] = search_places(raw_q, limit=5) if len(raw_q) >= 3 else []
+
         def _on_goc_ampm_change() -> None:
             cur = st.session_state.get("goc_ampm")
             if cur not in ("AM", "PM"):
@@ -1851,8 +2155,8 @@ def main() -> None:
                 st.session_state["goc_ampm_last"] = cur
 
         active_goc_place: PlaceRecord = st.session_state["goc_place_rec"]
-        with st.container(border=True):
-            g_c1, g_c2, g_c3 = st.columns([0.85, 1.35, 1.85])
+        with st.container(border=True, key="goc_form"):
+            g_c1, g_c2 = st.columns([0.85, 1.35], gap="small", vertical_alignment="bottom")
             g_dob_raw = g_c1.text_input(
                 "தேதி (D/M/YYYY)",
                 key="goc_dob",
@@ -1868,20 +2172,11 @@ def main() -> None:
                         on_change=_on_goc_tob_change,
                     )
                     with g_ampm_col:
-                        if hasattr(st, "segmented_control"):
+                        with st.container(key="goc_ampm_control"):
                             st.segmented_control(
                                 "AM / PM",
                                 options=["AM", "PM"],
                                 selection_mode="single",
-                                key="goc_ampm",
-                                label_visibility="collapsed",
-                                on_change=_on_goc_ampm_change,
-                            )
-                        else:
-                            st.radio(
-                                "AM / PM",
-                                options=["AM", "PM"],
-                                horizontal=True,
                                 key="goc_ampm",
                                 label_visibility="collapsed",
                                 on_change=_on_goc_ampm_change,
@@ -1908,14 +2203,58 @@ def main() -> None:
                     )
                     for p in PLACES_CATALOG[:8]
                 ]
-                with g_c3:
+                with st.container(key="goc_location_row"):
+                    st.markdown("<div class=\"np-field-label\">இடம்</div>", unsafe_allow_html=True)
                     goc_picked = st_searchbox(
                         _search_places_for_box,
-                        label="இடம்",
-                        placeholder="Type 3+ chars (e.g. Peterborough, Chennai)",
+                        label="",
+                        placeholder="இடத்தைத் தேடுங்கள்",
                         default_searchterm=st.session_state.get("goc_place_display", ""),
-                        default_options=goc_default_opts,
-                        debounce=200,
+                        default_options=[],
+                        debounce=180,
+                        style_overrides={
+                            "wrapper": {"width": "100%"},
+                            "dropdown": {
+                                "fill": "#F6EFE2" if is_dark else "#241714",
+                                "width": 18,
+                                "height": 18,
+                                "rotate": True,
+                            },
+                            "searchbox": {
+                                "control": {
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "borderColor": "#FFFFFF" if is_dark else "#6D1D14",
+                                    "borderWidth": 1,
+                                    "borderRadius": "8px",
+                                    "height": "46px",
+                                    "minHeight": "46px",
+                                    "boxShadow": "none",
+                                    "fontSize": "0.95rem",
+                                },
+                                "menuList": {
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "border": "1px solid rgba(226, 182, 89, 0.25)" if is_dark else "1px solid rgba(139, 58, 28, 0.16)",
+                                    "borderRadius": "10px",
+                                    "padding": "6px",
+                                    "gap": "6px",
+                                    "maxHeight": "210px",
+                                    "boxShadow": "0 10px 24px rgba(0, 0, 0, 0.24)" if is_dark else "0 10px 24px rgba(109, 29, 20, 0.12)",
+                                },
+                                "input": {"color": "#F6EFE2" if is_dark else "#241714", "fontSize": "0.95rem"},
+                                "placeholder": {"color": "#C5B9A5" if is_dark else "#6C574D", "fontSize": "0.95rem"},
+                                "singleValue": {"color": "#F6EFE2" if is_dark else "#241714", "fontSize": "0.95rem"},
+                                "option": {
+                                    "color": "#F6EFE2" if is_dark else "#241714",
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "highlightColor": "#1B3260" if is_dark else "#FDF0DA",
+                                    "padding": "9px 10px",
+                                    "margin": "0 0 6px 0",
+                                    "border": "1px solid rgba(226, 182, 89, 0.25)" if is_dark else "1px solid rgba(139, 58, 28, 0.16)",
+                                    "borderRadius": "8px",
+                                    "minHeight": "44px",
+                                },
+                            }
+                        },
                         key=goc_sb_key,
                     )
                 if isinstance(goc_picked, dict) and goc_picked != st.session_state.get("goc_last_picked_place"):
@@ -1933,15 +2272,14 @@ def main() -> None:
                     _set_goc_now_for_place(new_goc_place, bump_sb=False)
                     st.rerun()
             except ImportError:
-                goc_place_txt = g_c3.text_input(
-                    "இடம்",
-                    key="goc_place_display",
-                    placeholder="Type 3+ chars (e.g. Peterborough, Chennai)",
-                )
-                matched_goc = find_place(str(goc_place_txt).split("(")[0].strip())
-                if matched_goc and matched_goc != active_goc_place:
-                    _set_goc_now_for_place(matched_goc, bump_sb=False)
-                    active_goc_place = matched_goc
+                with st.container(key="goc_location_row"):
+                    st.markdown("<div class=\"np-field-label\">இடம்</div>", unsafe_allow_html=True)
+                    goc_place_txt = st.text_input(
+                        "இடம்",
+                        key="goc_place_display",
+                        placeholder="உலக இடத்தைத் தேடுங்கள்",
+                        label_visibility="collapsed",
+                    )
 
             ga_c1, ga_c2, _ga_sp = st.columns([0.9, 1.1, 4.0])
             ga_c1.button("புதுப்பி", type="primary", key="goc_update_btn")
@@ -2074,16 +2412,22 @@ def main() -> None:
                     f"{txt}</div>"
                 )
             hdr = "Gocharam Kattam" if lang == "en" else "கோச்சார கட்டம்"
+            card_bg = "#12213C" if is_dark else "#FFF"
+            card_border = "#E5B552" if is_dark else "#C88A2B"
+            header_bg = "#C88A2B" if is_dark else "#7C2D12"
+            header_text = "#0B1528" if is_dark else "#FFFFFF"
+            cell_bg = "#192B4C" if is_dark else "#FFFFFF"
+            text_color = "#F6EFE2" if is_dark else "#1F2937"
             return (
-                '<div style="background:#fff;border:1px solid #f2dce7;border-radius:14px;overflow:hidden;'
+                f'<div style="background:{card_bg};border:1px solid {card_border};border-radius:14px;overflow:hidden;'
                 'box-shadow:0 4px 16px rgba(17,24,39,0.08);margin-bottom:14px;">'
-                '<div style="background:#f42f7e;color:#fff;text-align:center;padding:12px 16px;font-weight:700;font-size:1.15rem;">'
+                f'<div style="background:{header_bg};color:{header_text};text-align:center;padding:12px 16px;font-weight:700;font-size:1.15rem;">'
                 f"{html.escape(hdr)}"
                 f'<div style="font-size:0.78rem;font-weight:600;opacity:0.92;margin-top:2px;">{html.escape(sub_lbl)}</div>'
                 "</div>"
-                '<div style="padding:14px;background:#fff;">'
-                '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(68px,1fr));'
-                'border:1.5px solid #f42f7e;background:#f42f7e;gap:1.5px;max-width:440px;margin:0 auto;">'
+                f'<div style="padding:14px;background:{card_bg};">'
+                f'<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(68px,1fr));'
+                f'border:1.5px solid {header_bg};background:{header_bg};gap:1.5px;max-width:440px;margin:0 auto;">'
                 f"{cells_html}</div></div></div>"
             )
 
@@ -2113,15 +2457,21 @@ def main() -> None:
                     f'<td style="padding:8px 10px;border-bottom:1px solid #f5e2ec;color:#4b5563;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;">{html.escape(deg)}</td>'
                     "</tr>"
                 )
+            card_bg = "#12213C" if is_dark else "#FFF"
+            card_border = "#E5B552" if is_dark else "#C88A2B"
+            header_bg = "#C88A2B" if is_dark else "#7C2D12"
+            header_text = "#0B1528" if is_dark else "#FFFFFF"
+            row_bg = "#192B4C" if is_dark else "#FFF7ED"
+            text_color = "#F6EFE2" if is_dark else "#1F2937"
             return (
-                '<div style="background:#fff;border:1px solid #f2dce7;border-radius:14px;overflow:hidden;'
+                f'<div style="background:{card_bg};border:1px solid {card_border};border-radius:14px;overflow:hidden;'
                 'box-shadow:0 4px 16px rgba(17,24,39,0.08);margin-bottom:16px;">'
-                '<div style="background:#f42f7e;color:#fff;text-align:center;padding:12px 16px;font-weight:700;font-size:1.12rem;">'
+                f'<div style="background:{header_bg};color:{header_text};text-align:center;padding:12px 16px;font-weight:700;font-size:1.12rem;">'
                 f"{html.escape(hdr)}"
                 f'<div style="font-size:0.78rem;font-weight:600;opacity:0.92;margin-top:2px;">{html.escape(sub_lbl)}</div>'
                 "</div>"
-                '<table style="width:100%;border-collapse:collapse;font-size:0.86rem;">'
-                '<thead><tr style="background:#fff1f7;color:#9d174d;border-bottom:1.5px solid #f42f7e;">'
+                f'<table style="width:100%;border-collapse:collapse;font-size:0.86rem;color:{text_color};background:{card_bg};">'
+                f'<thead><tr style="background:{row_bg};color:{header_bg};border-bottom:1.5px solid {header_bg};">'
                 f'<th style="text-align:left;padding:9px 10px;font-weight:700;">{col_p}</th>'
                 f'<th style="text-align:left;padding:9px 10px;font-weight:700;">{col_r}</th>'
                 f'<th style="text-align:left;padding:9px 10px;font-weight:700;">{col_n}</th>'
@@ -2200,8 +2550,8 @@ def main() -> None:
                 st.session_state["cal_ampm_last"] = cur
 
         active_cal_place: PlaceRecord = st.session_state["cal_place_rec"]
-        with st.container(border=True):
-            c_c1, c_c2, c_c3 = st.columns([0.85, 1.35, 1.85])
+        with st.container(border=True, key="cal_form"):
+            c_c1, c_c2 = st.columns([0.85, 1.35], gap="small", vertical_alignment="bottom")
             c_dob_raw = c_c1.text_input("தேதி (D/M/YYYY)", key="cal_dob", placeholder="11/12/2026")
             with c_c2:
                 with st.container(key="cal_time_row"):
@@ -2213,20 +2563,11 @@ def main() -> None:
                         on_change=_on_cal_tob_change,
                     )
                     with c_ampm_col:
-                        if hasattr(st, "segmented_control"):
+                        with st.container(key="cal_ampm_control"):
                             st.segmented_control(
                                 "AM / PM",
                                 options=["AM", "PM"],
                                 selection_mode="single",
-                                key="cal_ampm",
-                                label_visibility="collapsed",
-                                on_change=_on_cal_ampm_change,
-                            )
-                        else:
-                            st.radio(
-                                "AM / PM",
-                                options=["AM", "PM"],
-                                horizontal=True,
                                 key="cal_ampm",
                                 label_visibility="collapsed",
                                 on_change=_on_cal_ampm_change,
@@ -2253,14 +2594,58 @@ def main() -> None:
                     )
                     for p in PLACES_CATALOG[:8]
                 ]
-                with c_c3:
+                with st.container(key="cal_location_row"):
+                    st.markdown("<div class=\"np-field-label\">இடம்</div>", unsafe_allow_html=True)
                     cal_picked = st_searchbox(
                         _search_places_for_box,
-                        label="இடம்",
-                        placeholder="Type 3+ chars (e.g. Chennai, Peterborough)",
+                        label="",
+                        placeholder="இடத்தைத் தேடுங்கள்",
                         default_searchterm=st.session_state.get("cal_place_display", ""),
-                        default_options=cal_default_opts,
-                        debounce=200,
+                        default_options=[],
+                        debounce=180,
+                        style_overrides={
+                            "wrapper": {"width": "100%"},
+                            "dropdown": {
+                                "fill": "#F6EFE2" if is_dark else "#241714",
+                                "width": 18,
+                                "height": 18,
+                                "rotate": True,
+                            },
+                            "searchbox": {
+                                "control": {
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "borderColor": "#FFFFFF" if is_dark else "#6D1D14",
+                                    "borderWidth": 1,
+                                    "borderRadius": "8px",
+                                    "height": "46px",
+                                    "minHeight": "46px",
+                                    "boxShadow": "none",
+                                    "fontSize": "0.95rem",
+                                },
+                                "menuList": {
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "border": "1px solid rgba(226, 182, 89, 0.25)" if is_dark else "1px solid rgba(139, 58, 28, 0.16)",
+                                    "borderRadius": "10px",
+                                    "padding": "6px",
+                                    "gap": "6px",
+                                    "maxHeight": "210px",
+                                    "boxShadow": "0 10px 24px rgba(0, 0, 0, 0.24)" if is_dark else "0 10px 24px rgba(109, 29, 20, 0.12)",
+                                },
+                                "input": {"color": "#F6EFE2" if is_dark else "#241714", "fontSize": "0.95rem"},
+                                "placeholder": {"color": "#C5B9A5" if is_dark else "#6C574D", "fontSize": "0.95rem"},
+                                "singleValue": {"color": "#F6EFE2" if is_dark else "#241714", "fontSize": "0.95rem"},
+                                "option": {
+                                    "color": "#F6EFE2" if is_dark else "#241714",
+                                    "backgroundColor": "#0E1C33" if is_dark else "#FFFFFF",
+                                    "highlightColor": "#1B3260" if is_dark else "#FDF0DA",
+                                    "padding": "9px 10px",
+                                    "margin": "0 0 6px 0",
+                                    "border": "1px solid rgba(226, 182, 89, 0.25)" if is_dark else "1px solid rgba(139, 58, 28, 0.16)",
+                                    "borderRadius": "8px",
+                                    "minHeight": "44px",
+                                },
+                            }
+                        },
                         key=cal_sb_key,
                     )
                 if isinstance(cal_picked, dict) and cal_picked != st.session_state.get("cal_last_picked_place"):
@@ -2278,11 +2663,14 @@ def main() -> None:
                     _set_cal_for_place(new_cal_place, bump_sb=False)
                     st.rerun()
             except ImportError:
-                cal_place_txt = c_c3.text_input(
-                    "இடம்",
-                    key="cal_place_display",
-                    placeholder="Type 3+ chars (e.g. Chennai, Peterborough)",
-                )
+                with st.container(key="cal_location_row"):
+                    st.markdown("<div class=\"np-field-label\">இடம்</div>", unsafe_allow_html=True)
+                    cal_place_txt = st.text_input(
+                        "இடம்",
+                        key="cal_place_display",
+                        placeholder="உலக இடத்தைத் தேடுங்கள்",
+                        label_visibility="collapsed",
+                    )
                 matched_cal = find_place(str(cal_place_txt).split("(")[0].strip())
                 if matched_cal and matched_cal != active_cal_place:
                     _set_cal_for_place(matched_cal, bump_sb=False)
@@ -2393,7 +2781,7 @@ def main() -> None:
             pirai_footer = (
                 f'<div style="color:#0f766e;border-top:1px solid #cbd5e1;padding-top:3px;width:100%;">'
                 f'{html.escape(mchart["pirai_arrow"])} {html.escape(mchart["pirai_ta"])}<br/>'
-                f'<span style="color:#be123c;">திதி : {html.escape(mchart["thithi_ta"])}</span></div>'
+                f'<span style="color:var(--np-brand);">திதி : {html.escape(mchart["thithi_ta"])}</span></div>'
             )
             k_cells = ""
             k_center_done = False
@@ -2413,7 +2801,7 @@ def main() -> None:
                 if vr_items
                 else ""
             )
-            vr_block = f'<div style="margin-top:4px;color:#b91c1c;">விசேஷம் : {vr_html}</div>' if vr_html else ""
+            vr_block = f'<div style="margin-top:4px;color:var(--np-brand);">விசேஷம் : {vr_html}</div>' if vr_html else ""
             hdr_cls = "np-tcal-engine-hdr vakya" if eng_key == "vakya" else "np-tcal-engine-hdr"
 
             return (
@@ -2473,9 +2861,9 @@ def main() -> None:
                 f'<td><strong>மாலை:</strong> {html.escape(tgrid["gowri_evening"])}</td>'
                 '</tr>'
                 '<tr>'
-                f'<td colspan="2" style="text-align:left;"><strong>சூலம் :</strong> <span style="color:#1d4ed8;">{html.escape(tgrid["shoolam_ta"])}</span><br/><strong>பரிகாரம் :</strong> <span style="color:#dc2626;">{html.escape(tgrid["pariharam_ta"])}</span></td>'
+                f'<td colspan="2" style="text-align:left;"><strong>சூலம் :</strong> <span style="color:#1d4ed8;">{html.escape(tgrid["shoolam_ta"])}</span><br/><strong>பரிகாரம் :</strong> <span style="color:var(--np-brand);">{html.escape(tgrid["pariharam_ta"])}</span></td>'
                 f'<td colspan="2" style="text-align:left;color:#1e3a8a;"><strong>{html.escape(tgrid["udaya_lagna_rasi_ta"])} லக்கனம்</strong><br/>இருப்பு {html.escape(tgrid["lagna_iruppu_ta"])}</td>'
-                f'<td style="color:#be123c;font-weight:700;">சந்திராஷ்டமம்<br/><span style="color:#111827;">{html.escape(tgrid["chandrashtama_nak_ta"])}</span><br/><small>({html.escape(tgrid["chandrashtama_rasi_ta"])})</small></td>'
+                f'<td style="color:var(--np-brand);font-weight:700;">சந்திராஷ்டமம்<br/><span style="color:#111827;">{html.escape(tgrid["chandrashtama_nak_ta"])}</span><br/><small>({html.escape(tgrid["chandrashtama_rasi_ta"])})</small></td>'
                 '</tr>'
                 '<tr>'
                 f'<td colspan="2" style="text-align:left;"><strong>கரணம் :</strong> {html.escape(tgrid["karanam_summary_ta"])}</td>'
