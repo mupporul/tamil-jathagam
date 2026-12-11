@@ -437,9 +437,17 @@ def _normalize_dob_tob(dob_raw: str, tob_raw: str, ampm_raw: Optional[str] = Non
     dob_s = dob_raw.strip()
     if "/" in dob_s:
         parts = dob_s.split("/")
-        if len(parts) == 3 and len(parts[2]) == 4:
-            # D/M/YYYY or DD/MM/YYYY -> YYYY-MM-DD
-            dob_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+        if len(parts) != 3:
+            raise ValueError(f"Invalid date: {dob_raw}")
+        if len(parts[2]) != 4:
+            raise ValueError(f"Invalid date: {dob_raw}")
+        # D/M/YYYY or DD/MM/YYYY -> YYYY-MM-DD
+        dob_s = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+
+    try:
+        datetime.strptime(dob_s, "%Y-%m-%d")
+    except ValueError:
+        raise ValueError(f"Invalid date: {dob_raw}") from None
 
     s = str(tob_raw or "").strip()
     m_ap = re.search(r"(AM|PM)\s*$", s, flags=re.IGNORECASE)
@@ -457,20 +465,24 @@ def _normalize_dob_tob(dob_raw: str, tob_raw: str, ampm_raw: Optional[str] = Non
             core = f"{core[0:2]}:{core[2:4]}:{core[4:6]}"
 
     parts_t = core.split(":")
-    if len(parts_t) in (2, 3):
-        h = int(parts_t[0])
-        m = int(parts_t[1])
-        sec = int(parts_t[2]) if len(parts_t) == 3 and parts_t[2] != "" else 0
-        if not (0 <= h <= 23 and 0 <= m <= 59 and 0 <= sec <= 59):
-            raise ValueError(f"Invalid time: {tob_raw}")
-        if ampm and 1 <= h <= 12:
-            if ampm == "AM":
-                h = 0 if h == 12 else h
-            else:
-                h = 12 if h == 12 else h + 12
-        tob_s = f"{h:02d}:{m:02d}:{sec:02d}"
-    else:
-        tob_s = core
+    if len(parts_t) not in (2, 3):
+        raise ValueError(f"Invalid time: {tob_raw}")
+    if len(parts_t) == 3 and parts_t[2] == "":
+        raise ValueError(f"Invalid time: {tob_raw}")
+    if any(not part.isdigit() for part in parts_t):
+        raise ValueError(f"Invalid time: {tob_raw}")
+
+    h = int(parts_t[0])
+    m = int(parts_t[1])
+    sec = int(parts_t[2]) if len(parts_t) == 3 else 0
+    if not (0 <= h <= 23 and 0 <= m <= 59 and 0 <= sec <= 59):
+        raise ValueError(f"Invalid time: {tob_raw}")
+    if ampm and 1 <= h <= 12:
+        if ampm == "AM":
+            h = 0 if h == 12 else h
+        else:
+            h = 12 if h == 12 else h + 12
+    tob_s = f"{h:02d}:{m:02d}:{sec:02d}"
     return dob_s, tob_s
 
 

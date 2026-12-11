@@ -724,6 +724,12 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertTrue(any("Tirunelveli" in lbl and val["country"] == "India" for lbl, val in tirun_hits))
         self.assertEqual(_normalize_dob_tob("7/12/2026", "05:20:00", "PM"), ("2026-12-07", "17:20:00"))
         self.assertEqual(_normalize_dob_tob("7/12/2026", "12:15:00", "AM"), ("2026-12-07", "00:15:00"))
+        with self.assertRaises(ValueError):
+            _normalize_dob_tob("7/12/2026", "T", "AM")
+        with self.assertRaises(ValueError):
+            _normalize_dob_tob("7/12/2026", "25:00:00", "AM")
+        with self.assertRaises(ValueError):
+            _normalize_dob_tob("31/02/2026", "11:20:00", "AM")
         self.assertEqual(_format_tob_12h_parts("17:20:00", "AM"), ("05:20:00", "PM"))
         self.assertEqual(_format_tob_12h_parts("00:15:00", "PM"), ("12:15:00", "AM"))
 
