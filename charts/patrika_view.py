@@ -652,11 +652,12 @@ def render_patrika_screenshot_component_html(
         )
         busy_label = "⏳ Screenshot எடுக்கப்படுகிறது..."
 
+    show_status_banner = chart.verification_status == VerificationStatus.MISSING_DEPENDENCY
     payload_json = json.dumps(
         {
             "pdata": pdata,
             "birthName": birth.name,
-            "bannerText": banner_txt,
+            "bannerText": banner_txt if show_status_banner else "",
             "bannerBg": b_bg,
             "bannerBorder": b_border,
             "bannerFg": b_fg,
@@ -666,6 +667,12 @@ def render_patrika_screenshot_component_html(
         },
         ensure_ascii=False,
     ).replace("</", "<\\/")
+
+    status_banner_html = (
+        f'<div id="statusBanner" style="background:{b_bg}; border:1px solid {b_border}; color:{b_fg}; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:10px; line-height:1.45;">{_esc(banner_txt)}</div>'
+        if show_status_banner
+        else ""
+    )
 
     return f"""<!doctype html>
 <html lang="ta">
@@ -720,9 +727,7 @@ def render_patrika_screenshot_component_html(
   <div class="dl-bar">
     <button id="shotBtn" type="button" class="dl-btn">{_esc(btn_label)}</button>
   </div>
-  <div id="statusBanner" style="background:{b_bg}; border:1px solid {b_border}; color:{b_fg}; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:10px; line-height:1.45;">
-    {_esc(banner_txt)}
-  </div>
+  {status_banner_html}
   <div id="captureRoot" class="capture-wrap">
     {patrika_html}
   </div>
@@ -1135,7 +1140,7 @@ def render_dual_patrika_screenshot_button_html(
             "busyLabel": busy_label,
             "thiru": {
                 "pdata": t_pdata,
-                "bannerText": t_b_txt,
+                "bannerText": t_b_txt if thiru_chart.verification_status == VerificationStatus.MISSING_DEPENDENCY else "",
                 "bannerBg": t_b_bg,
                 "bannerBorder": t_b_br,
                 "bannerFg": t_b_fg,
@@ -1143,7 +1148,7 @@ def render_dual_patrika_screenshot_button_html(
             },
             "vakya": {
                 "pdata": v_pdata,
-                "bannerText": v_b_txt,
+                "bannerText": v_b_txt if vakya_chart.verification_status == VerificationStatus.MISSING_DEPENDENCY else "",
                 "bannerBg": v_b_bg,
                 "bannerBorder": v_b_br,
                 "bannerFg": v_b_fg,

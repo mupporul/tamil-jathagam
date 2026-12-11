@@ -6,12 +6,19 @@ from __future__ import annotations
 
 import calendar
 import re
-from datetime import date, datetime
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import date, datetime, timedelta
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from charts.patrika_view import ICS_ABBR_TA, _format_ics_deg
-from engines.constants import PLANET_META, RASIS, normalize_deg
-from models.types import BirthDetails, ChartResult
+from engines.constants import NAKSHATRAS, PLANET_META, RASIS, normalize_deg
+from models.types import BirthDetails, ChartResult, VerificationStatus
+from panchangam.tamil_calendar import (
+    FIXED_KARANAS,
+    MOVABLE_KARANAS,
+    THITHI_NAMES,
+    WEEKDAYS_TA_EN,
+    YOGAM_NAMES,
+)
 
 # 1-indexed 1/8th daytime slot per Python weekday() (Mon=0 .. Sun=6)
 _RAHU_SLOT = {0: 2, 1: 7, 2: 5, 3: 6, 4: 4, 5: 3, 6: 8}
@@ -620,3 +627,549 @@ def compute_monthly_dual_calendar(
         "place": f"{place}, {country}" if country else place,
         "days": days,
     }
+
+
+VEDIC_6_RITU_TA: Tuple[str, ...] = (
+    "வசந்த ருது",
+    "கிரீஷ்ம ருது",
+    "வர்ஷ ருது",
+    "சரத் ருது",
+    "ஹேமந்த ருது",
+    "சிசிர ருது",
+)
+
+SOLAR_MASA_NAME_TA: Tuple[str, ...] = (
+    "மேஷ மாதம்",
+    "ரிஷப மாதம்",
+    "மிதுன மாதம்",
+    "கடக மாதம்",
+    "சிம்ம மாதம்",
+    "கன்னி மாதம்",
+    "துலா மாதம்",
+    "விருச்சிக மாதம்",
+    "தனுர் மாதம்",
+    "மகர மாதம்",
+    "கும்ப மாதம்",
+    "மீன மாதம்",
+)
+
+# Standard weekday Shoolam & Pariharam (Mon=0 .. Sun=6)
+_SHOOLAM_PARIHARAM: Dict[int, Tuple[str, str]] = {
+    0: ("கிழக்கு", "தயிர்"),
+    1: ("வடக்கு", "பால்"),
+    2: ("வடக்கு", "பால்"),
+    3: ("தெற்கு", "தைலம்"),
+    4: ("மேற்கு", "வெல்லம்"),
+    5: ("கிழக்கு", "தயிர்"),
+    6: ("மேற்கு", "வெல்லம்"),
+}
+
+# Standard Tamil Amirtha / Marana Nakshatra indices (0..26, Mon=0 .. Sun=6); all others = Siddha Yogam
+_AMIRTHA_NAK_BY_WD: Dict[int, set[int]] = {
+    0: {3, 6, 14, 21},          # Mon: Rohini, Punarpoosam, Swathi, Thiruvonam
+    1: {11, 18},                # Tue: Uthiram, Moolam
+    2: {10, 11, 19, 20, 24},    # Wed: Pooram, Uthiram, Pooradam, Uthiradam, Poorattadhi
+    3: {14, 18},                # Thu: Swathi, Moolam
+    4: {0, 7, 12, 18},          # Fri: Ashwini, Poosam, Hastham, Moolam
+    5: {3, 5, 10, 12, 14, 21, 23},  # Sat: Rohini, Thiruvadhirai, Pooram, Hastham, Swathi, Thiruvonam, Sadhayam
+    6: {11, 18, 20, 21, 25, 26},    # Sun: Uthiram, Moolam, Uthiradam, Thiruvonam, Uthirattadhi, Revathi
+}
+
+_MARANA_NAK_BY_WD: Dict[int, set[int]] = {
+    0: {2, 8, 13, 15, 20},      # Mon: Krittika, Aayilyam, Chithirai, Visakam, Uthiradam
+    1: {3, 5, 15, 24},          # Tue: Rohini, Thiruvadhirai, Visakam, Poorattadhi
+    2: {12},                    # Wed: Hastham
+    3: {2, 5, 11, 16, 23},      # Thu: Krittika, Thiruvadhirai, Uthiram, Anusham, Sadhayam
+    4: {3, 8, 9, 21},           # Fri: Rohini, Aayilyam, Magam, Thiruvonam
+    5: {8, 11, 13, 24},         # Sat: Aayilyam, Uthiram, Chithirai, Poorattadhi
+    6: {1, 9, 15, 16, 17, 22},  # Sun: Bharani(Prabalarishta), Magam, Visakam, Anusham, Kettai, Avittam
+}
+
+# Gowri Panchangam daytime 8 equal parts from Sunrise -> Sunset (Mon=0 .. Sun=6)
+_GOWRI_DAY_SEQ: Dict[int, Tuple[str, ...]] = {
+    0: ("அமிர்தம்", "விஷம்", "ரோகம்", "லாபம்", "தனம்", "சுகம்", "சோரம்", "உத்தி"),
+    1: ("ரோகம்", "லாபம்", "தனம்", "சுகம்", "சோரம்", "உத்தி", "விஷம்", "அமிர்தம்"),
+    2: ("லாபம்", "தனம்", "சுகம்", "சோரம்", "விஷம்", "உத்தி", "அமிர்தம்", "ரோகம்"),
+    3: ("தனம்", "சுகம்", "சோரம்", "உத்தி", "அமிர்தம்", "விஷம்", "ரோகம்", "லாபம்"),
+    4: ("சுகம்", "சோரம்", "உத்தி", "விஷம்", "அமிர்தம்", "ரோகம்", "லாபம்", "தனம்"),
+    5: ("சோரம்", "உத்தி", "விஷம்", "அமிர்தம்", "ரோகம்", "லாபம்", "தனம்", "சுகம்"),
+    6: ("உத்தி", "அமிர்தம்", "ரோகம்", "லாபம்", "தனம்", "சுகம்", "சோரம்", "விஷம்"),
+}
+
+
+def compute_vedic_ritu_ta(sun_rasi_idx: int) -> str:
+    return VEDIC_6_RITU_TA[(int(sun_rasi_idx) // 2) % 6]
+
+
+def compute_saka_year(d_obj: date) -> int:
+    start_day = 21 if calendar.isleap(d_obj.year) else 22
+    if d_obj.month > 3 or (d_obj.month == 3 and d_obj.day >= start_day):
+        return d_obj.year - 78
+    return d_obj.year - 79
+
+
+def compute_shoolam_pariharam(weekday_idx: int) -> Tuple[str, str]:
+    return _SHOOLAM_PARIHARAM[int(weekday_idx) % 7]
+
+
+def compute_chandrashtama(moon_nak_idx: int, moon_rasi_idx: int) -> Tuple[str, str]:
+    ch_nak_idx = (int(moon_nak_idx) + 12) % 27
+    ch_rasi_idx = (int(moon_rasi_idx) + 5) % 12
+    return NAKSHATRAS[ch_nak_idx][0], RASIS[ch_rasi_idx][0]
+
+
+def compute_vara_yogam_ta(weekday_idx: int, nak_idx: int) -> str:
+    wd = int(weekday_idx) % 7
+    ni = int(nak_idx) % 27
+    if wd == 6 and ni == 1:
+        return "பிரபலாரிஷ்ட யோகம்"
+    if ni in _AMIRTHA_NAK_BY_WD[wd]:
+        return "அமிர்த யோகம்"
+    if ni in _MARANA_NAK_BY_WD[wd]:
+        return "மரண யோகம்"
+    return "சித்த யோகம்"
+
+
+def compute_gowri_day_timings(weekday_idx: int, sunrise_h: float, sunset_h: float) -> Tuple[str, str]:
+    wd = int(weekday_idx) % 7
+    ss = sunset_h if sunset_h > sunrise_h else (sunrise_h + 12.0)
+    seg = (ss - sunrise_h) / 8.0
+    seq = _GOWRI_DAY_SEQ[wd]
+
+    def _slot_label(idx: int) -> str:
+        s0 = sunrise_h + idx * seg
+        s1 = s0 + seg
+        return f"{_fmt_hhmm_12h(s0)} - {_fmt_hhmm_12h(s1)} ({seq[idx]})"
+
+    good_order = ("அமிர்தம்", "லாபம்", "தனம்", "சுகம்")
+    morning_idx = 0
+    for want in good_order:
+        found = [i for i in range(4) if seq[i] == want]
+        if found:
+            morning_idx = found[0]
+            break
+    else:
+        for i in range(4):
+            if seq[i] == "உத்தி":
+                morning_idx = i
+                break
+
+    evening_idx = 7
+    for want in good_order:
+        found = [i for i in range(4, 8) if seq[i] == want]
+        if found:
+            evening_idx = found[-1]
+            break
+    else:
+        for i in range(4, 8):
+            if seq[i] == "உத்தி":
+                evening_idx = i
+                break
+
+    return _slot_label(morning_idx), _slot_label(evening_idx)
+
+
+def _fmt_ta_clock_from_dt(dt_val: datetime, base_date: date) -> str:
+    h = dt_val.hour
+    m = dt_val.minute
+    h12 = h % 12 or 12
+    if h < 12:
+        prefix = "கா."
+    elif h < 16:
+        prefix = "மதி."
+    elif h < 19:
+        prefix = "மா."
+    else:
+        prefix = "இர."
+    day_diff = (dt_val.date() - base_date).days
+    suffix = " (மறுநாள்)" if day_diff >= 1 else ""
+    return f"{prefix} {h12:02d}:{m:02d}{suffix}"
+
+
+def _fmt_nazh_vin(nazh_float: float) -> Tuple[int, int, str]:
+    tot_vin = max(0, int(round(max(0.0, nazh_float) * 60.0)))
+    nazh, vin = divmod(tot_vin, 60)
+    return nazh, vin, f"நா. {nazh} வி. {vin:02d}"
+
+
+def _thithi_name_for_idx(th_idx: int) -> Tuple[str, str]:
+    i = int(th_idx) % 30
+    if i < 15:
+        return THITHI_NAMES[i][0], "வளர்பிறை"
+    k_pos = i - 15
+    return (THITHI_NAMES[15][0] if k_pos == 14 else THITHI_NAMES[k_pos][0]), "தேய்பிறை"
+
+
+def _karanam_name_for_idx(kar_idx: int) -> str:
+    i = int(kar_idx) % 60
+    if i in FIXED_KARANAS:
+        return FIXED_KARANAS[i][0]
+    return MOVABLE_KARANAS[(i - 1) % 7][0]
+
+
+def _find_next_discrete_transition(
+    jd_start: float,
+    fn_idx: Callable[[float], int],
+    max_hours: float = 38.0,
+    step_hours: float = 0.5,
+) -> Optional[Tuple[int, float, int]]:
+    idx0 = fn_idx(jd_start)
+    step_jd = step_hours / 24.0
+    max_steps = int(max_hours / step_hours)
+    prev_jd = jd_start
+    for step in range(1, max_steps + 1):
+        cur_jd = jd_start + step * step_jd
+        idx1 = fn_idx(cur_jd)
+        if idx1 != idx0:
+            lo, hi = prev_jd, cur_jd
+            for _ in range(16):
+                mid = 0.5 * (lo + hi)
+                if fn_idx(mid) == idx0:
+                    lo = mid
+                else:
+                    hi = mid
+            return idx0, hi, fn_idx(hi + 1e-6)
+        prev_jd = cur_jd
+    return None
+
+
+def compute_thirukanitha_daily_sheet(
+    birth: BirthDetails,
+    engine: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """
+    Strictly Thirukanitham-only daily Tamil calendar sheet powered by Swiss Ephemeris.
+    Never mixes Vakya data and never fabricates non-engine editorial copy.
+    """
+    from engines.thirukanitha import ThirukanithaEngine
+
+    te = engine or ThirukanithaEngine()
+    chart = te.calculate(birth, ayanamsa_label="Lahiri / Chitrapaksha", use_true_node=True)
+    birth_dict = {
+        "date_of_birth": birth.date_of_birth,
+        "time_of_birth": birth.time_of_birth,
+        "birthplace": birth.birthplace,
+        "country": birth.country,
+        "latitude": birth.latitude,
+        "longitude": birth.longitude,
+        "timezone_name": birth.timezone_name,
+        "utc_offset_hours": birth.utc_offset_hours,
+        "dst_hours": birth.dst_hours,
+    }
+
+    if (
+        chart.verification_status == VerificationStatus.MISSING_DEPENDENCY
+        or not chart.panchangam
+        or not chart.planets.get("sun")
+        or not chart.planets.get("moon")
+    ):
+        return {
+            "available": False,
+            "verification_status": chart.verification_status.value,
+            "flags": [
+                {"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en}
+                for f in chart.flags
+            ],
+            "birth": birth_dict,
+        }
+
+    import swisseph as swe  # type: ignore
+
+    swe.set_sid_mode(swe.SIDM_LAHIRI, 0, 0)
+    flags_calc = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
+
+    dt_loc = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
+    total_offset = float(birth.utc_offset_hours) + float(birth.dst_hours)
+    dt_mid_ut = dt_loc.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=total_offset)
+    jd_mid_ut = swe.julday(
+        dt_mid_ut.year,
+        dt_mid_ut.month,
+        dt_mid_ut.day,
+        dt_mid_ut.hour + dt_mid_ut.minute / 60.0 + dt_mid_ut.second / 3600.0,
+    )
+
+    geopos = (float(birth.longitude), float(birth.latitude), 0.0)
+    jd_rise = jd_mid_ut + 0.25
+    jd_set = jd_mid_ut + 0.75
+    try:
+        r_res = swe.rise_trans(jd_mid_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos)
+        s_res = swe.rise_trans(jd_mid_ut, swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos)
+        if r_res[0] >= 0:
+            jd_rise = float(r_res[1][0])
+        if s_res[0] >= 0:
+            jd_set = float(s_res[1][0])
+    except Exception:
+        pass
+
+    def _jd_to_local_dt(jd_val: float) -> datetime:
+        y, mo, d, uh = swe.revjul(jd_val)
+        return datetime(y, mo, d) + timedelta(hours=uh + total_offset)
+
+    sunrise_h = (jd_rise - jd_mid_ut) * 24.0
+    sunset_h = (jd_set - jd_mid_ut) * 24.0
+
+    def _sun_moon_at(jd_val: float) -> Tuple[float, float]:
+        s_r, _ = swe.calc_ut(jd_val, swe.SUN, flags_calc)
+        m_r, _ = swe.calc_ut(jd_val, swe.MOON, flags_calc)
+        return normalize_deg(float(s_r[0])), normalize_deg(float(m_r[0]))
+
+    def _thithi_idx_at(jd_val: float) -> int:
+        s_l, m_l = _sun_moon_at(jd_val)
+        return int(normalize_deg(m_l - s_l) // 12.0) % 30
+
+    def _nak_idx_at(jd_val: float) -> int:
+        _, m_l = _sun_moon_at(jd_val)
+        return int(m_l // (360.0 / 27.0)) % 27
+
+    def _yogam_idx_at(jd_val: float) -> int:
+        s_l, m_l = _sun_moon_at(jd_val)
+        return int(normalize_deg(s_l + m_l) // (360.0 / 27.0)) % 27
+
+    def _karanam_idx_at(jd_val: float) -> int:
+        s_l, m_l = _sun_moon_at(jd_val)
+        return int(normalize_deg(m_l - s_l) // 6.0) % 60
+
+    def _lagna_rasi_at(jd_val: float) -> int:
+        _, ascmc = swe.houses_ex(jd_val, float(birth.latitude), float(birth.longitude), b"P", flags_calc)
+        return int(normalize_deg(float(ascmc[0])) // 30.0) % 12
+
+    th_trans = _find_next_discrete_transition(jd_rise, _thithi_idx_at)
+    nak_trans = _find_next_discrete_transition(jd_rise, _nak_idx_at)
+    yog_trans = _find_next_discrete_transition(jd_rise, _yogam_idx_at)
+    kar_trans = _find_next_discrete_transition(jd_rise, _karanam_idx_at, max_hours=24.0, step_hours=0.25)
+    lagna_trans = _find_next_discrete_transition(jd_rise, _lagna_rasi_at, max_hours=4.0, step_hours=0.08)
+
+    p = chart.panchangam
+    sun_pos = chart.planets["sun"]
+    moon_pos = chart.planets["moon"]
+    timings = _compute_day_timings(dt_loc.weekday(), p.sunrise, p.sunset)
+    udaya_nazhigai = _compute_udaya_nazhigai(p.sunrise, dt_loc)
+    gowri_morning, gowri_evening = compute_gowri_day_timings(dt_loc.weekday(), sunrise_h, sunset_h)
+    shoolam_ta, pariharam_ta = compute_shoolam_pariharam(dt_loc.weekday())
+
+    # Sunrise-anchored transitions summary
+    if th_trans:
+        th0, th_end_jd, th1 = th_trans
+        th0_ta, th0_pirai = _thithi_name_for_idx(th0)
+        th1_ta, _ = _thithi_name_for_idx(th1)
+        th_end_str = _fmt_ta_clock_from_dt(_jd_to_local_dt(th_end_jd), dt_loc.date())
+        _, _, th_nazh_str = _fmt_nazh_vin((th_end_jd - jd_rise) * 60.0)
+        thithi_line = f"{th0_ta} ({th_nazh_str}, {th_end_str} வரை), பின்பு {th1_ta}"
+    else:
+        th0_ta, th0_pirai = p.thithi_ta, ("வளர்பிறை" if "வளர்பிறை" in p.paksham_ta else "தேய்பிறை")
+        th_end_str, th_nazh_str, th1_ta = "", "", ""
+        thithi_line = p.thithi_ta
+
+    if nak_trans:
+        nk0, nk_end_jd, nk1 = nak_trans
+        nk0_ta = NAKSHATRAS[nk0][0]
+        nk1_ta = NAKSHATRAS[nk1][0]
+        nk_end_dt = _jd_to_local_dt(nk_end_jd)
+        nk_end_str = _fmt_ta_clock_from_dt(nk_end_dt, dt_loc.date())
+        _, _, nk_nazh_str = _fmt_nazh_vin((nk_end_jd - jd_rise) * 60.0)
+        nak_line = f"{nk0_ta} ({nk_nazh_str}, {nk_end_str} வரை), பின்பு {nk1_ta}"
+        vy0 = compute_vara_yogam_ta(dt_loc.weekday(), nk0)
+        vy1 = compute_vara_yogam_ta(dt_loc.weekday(), nk1)
+        vara_yogam_str = vy0 if (vy0 == vy1 or nk_end_dt.date() > dt_loc.date()) else f"{vy0} ({nk_end_str} வரை), பின்பு {vy1}"
+        # Daytime Chandrashtama follows the active star (after transition if transition occurs before noon, else sunrise star)
+        dom_nk = nk1 if (nk_end_dt.date() == dt_loc.date() and nk_end_dt.hour < 13) else nk0
+        ch_nak_ta, ch_rasi_ta = compute_chandrashtama(dom_nk, int(normalize_deg(_sun_moon_at(jd_rise)[1]) // 30.0))
+    else:
+        nk0_ta = p.nakshatra_ta
+        nk_end_str, nk_nazh_str, nk1_ta = "", "", ""
+        nak_line = f"{p.nakshatra_ta} (பாதம் {p.pada})"
+        vara_yogam_str = compute_vara_yogam_ta(dt_loc.weekday(), moon_pos.nakshatra_index or 0)
+        ch_nak_ta, ch_rasi_ta = compute_chandrashtama(moon_pos.nakshatra_index or 0, moon_pos.rasi_index or 0)
+
+    if yog_trans:
+        yg0, yg_end_jd, yg1 = yog_trans
+        yg0_ta = YOGAM_NAMES[yg0][0]
+        yg1_ta = YOGAM_NAMES[yg1][0]
+        yg_end_str = _fmt_ta_clock_from_dt(_jd_to_local_dt(yg_end_jd), dt_loc.date())
+        nithya_yogam_line = f"{yg0_ta} ({yg_end_str} வரை), பின்பு {yg1_ta}"
+    else:
+        nithya_yogam_line = p.yogam_ta
+
+    if kar_trans:
+        kr0, kr_end_jd, kr1 = kar_trans
+        kr0_ta = _karanam_name_for_idx(kr0)
+        kr1_ta = _karanam_name_for_idx(kr1)
+        kr_end_str = _fmt_ta_clock_from_dt(_jd_to_local_dt(kr_end_jd), dt_loc.date())
+        karanam_line = f"{kr0_ta} ({kr_end_str} வரை), பின்பு {kr1_ta}"
+    else:
+        karanam_line = p.karanam_ta
+
+    rise_lagna_idx = _lagna_rasi_at(jd_rise)
+    rise_lagna_rasi_ta = RASIS[rise_lagna_idx][0]
+    if lagna_trans:
+        _, lg_end_jd, _ = lagna_trans
+        lg_nazh, lg_vin, lg_iruppu_str = _fmt_nazh_vin((lg_end_jd - jd_rise) * 60.0)
+    else:
+        lg_nazh, lg_vin, lg_iruppu_str = 0, 0, "—"
+
+    days_total = 366 if calendar.isleap(dt_loc.year) else 365
+    yday = dt_loc.timetuple().tm_yday
+    rem_days = days_total - yday
+
+    s_rasi_idx = sun_pos.rasi_index if sun_pos.rasi_index is not None else 0
+    sun_calc_rasi = s_rasi_idx
+    for r_i, r_ta_m in enumerate(
+        (
+            "சித்திரை", "வைகாசி", "ஆனி", "ஆடி", "ஆவணி", "புரட்டாசி",
+            "ஐப்பசி", "கார்த்திகை", "மார்கழி", "தை", "மாசி", "பங்குனி",
+        )
+    ):
+        if p.tamil_month_ta == r_ta_m:
+            sun_calc_rasi = r_i
+            break
+
+    vrathams = _vratham_markers(
+        sun_pos.longitude_deg or 0.0,
+        moon_pos.longitude_deg or 0.0,
+        p.tamil_day_approx or 1,
+    )
+
+    m_nn_raw, e_nn_raw = _NALLA_NERAM_SLOTS[dt_loc.weekday()]
+    m_nn_str = _fmt_range(*m_nn_raw)
+    e_nn_str = _fmt_range(*e_nn_raw)
+
+    boxes = _build_gocharam_boxes(chart)
+    month_transits = _compute_month_transits(birth, chart, te, is_thiru=True)
+    pirai_short = "வளர்பிறை" if "வளர்பிறை" in p.paksham_ta else "தேய்பிறை"
+    paksham_short = "சுக்ல பட்சம்" if pirai_short == "வளர்பிறை" else "கிருஷ்ண பட்சம்"
+
+    return {
+        "available": True,
+        "verification_status": chart.verification_status.value,
+        "flags": [
+            {"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en}
+            for f in chart.flags
+        ],
+        "birth": birth_dict,
+        "hero": {
+            "day_dd": f"{dt_loc.day:02d}",
+            "month_mm": f"{dt_loc.month:02d}",
+            "year_yy": f"{dt_loc.year % 100:02d}",
+            "month_short_en": dt_loc.strftime("%b").upper(),
+            "weekday_short_en": dt_loc.strftime("%a").upper(),
+            "weekday_ta": p.weekday_ta,
+            "day_of_year": yday,
+            "days_remaining": rem_days,
+            "days_total": days_total,
+        },
+        "tamil_card": {
+            "tamil_year_ta": p.tamil_year_ta,
+            "tamil_month_ta": p.tamil_month_ta,
+            "tamil_day": p.tamil_day_approx or 1,
+        },
+        "header_summary": {
+            "ayanam_ta": p.ayanam_ta,
+            "tamil_ruthu_ta": p.ruthu_ta,
+            "vedic_ritu_ta": compute_vedic_ritu_ta(sun_calc_rasi),
+            "saka_year": compute_saka_year(dt_loc.date()),
+            "solar_masa_ta": SOLAR_MASA_NAME_TA[sun_calc_rasi],
+            "paksham_ta": paksham_short,
+            "pirai_ta": pirai_short,
+            "vratham_markers": vrathams,
+        },
+        "panchangam_lines": {
+            "thithi_line": thithi_line,
+            "nakshatra_line": nak_line,
+            "nithya_yogam_line": nithya_yogam_line,
+            "vara_yogam_ta": vara_yogam_str,
+            "karanam_line": karanam_line,
+            "active_thithi_ta": p.thithi_ta,
+            "active_nakshatra_ta": f"{p.nakshatra_ta} ({p.pada})",
+            "active_yogam_ta": p.yogam_ta,
+            "active_karanam_ta": p.karanam_ta,
+        },
+        "timings_grid": {
+            "nalla_neram_morning": m_nn_str,
+            "nalla_neram_evening": e_nn_str,
+            "gowri_morning": gowri_morning,
+            "gowri_evening": gowri_evening,
+            "rahukalam": timings["rahukalam"],
+            "kuligai": timings["kuligai"],
+            "yamagandam": timings["yamagandam"],
+            "shoolam_ta": shoolam_ta,
+            "pariharam_ta": pariharam_ta,
+            "udaya_lagna_rasi_ta": rise_lagna_rasi_ta,
+            "lagna_iruppu_ta": lg_iruppu_str,
+            "lagna_iruppu_nazhigai": lg_nazh,
+            "lagna_iruppu_vinazhigai": lg_vin,
+            "chandrashtama_nak_ta": ch_nak_ta,
+            "chandrashtama_rasi_ta": ch_rasi_ta,
+            "karanam_summary_ta": p.karanam_ta,
+            "sunrise": timings["sunrise_clean"],
+            "sunset": timings["sunset_clean"],
+            "udaya_nazhigai": udaya_nazhigai,
+        },
+        "mini_chart": {
+            "rasi_boxes": boxes,
+            "month_transits": month_transits,
+            "pirai_arrow": "▲" if pirai_short == "வளர்பிறை" else "▼",
+            "pirai_ta": pirai_short,
+            "thithi_ta": p.thithi_ta,
+        },
+    }
+
+
+def compute_monthly_thirukanitha_calendar(
+    year: int,
+    month: int,
+    place: str = "Chennai",
+    country: str = "India",
+    latitude: float = 13.0827,
+    longitude: float = 80.2707,
+    timezone_name: str = "Asia/Kolkata",
+    utc_offset_hours: float = 5.5,
+    dst_hours: float = 0.0,
+) -> Dict[str, Any]:
+    from engines.thirukanitha import ThirukanithaEngine
+
+    te = ThirukanithaEngine()
+    _, num_days = calendar.monthrange(year, month)
+    first_weekday_mon0 = date(year, month, 1).weekday()
+    leading_blanks = (first_weekday_mon0 + 1) % 7
+
+    days: List[Dict[str, Any]] = []
+    tamil_months_thiru: List[str] = []
+
+    for day_num in range(1, num_days + 1):
+        iso_d = f"{year:04d}-{month:02d}-{day_num:02d}"
+        b = _make_birth_for_place(
+            iso_date=iso_d,
+            hms_time="06:30:00",
+            place=place,
+            country=country,
+            latitude=latitude,
+            longitude=longitude,
+            timezone_name=timezone_name,
+            utc_offset_hours=utc_offset_hours,
+            dst_hours=dst_hours,
+        )
+        chart = te.calculate(b, ayanamsa_label="Lahiri / Chitrapaksha", use_true_node=True)
+        t_p = _extract_panchangam_snapshot(b, chart)
+        if t_p["available"] and t_p["tamil_month_ta"] not in tamil_months_thiru:
+            tamil_months_thiru.append(t_p["tamil_month_ta"])
+
+        days.append(
+            {
+                "date": iso_d,
+                "day": day_num,
+                "weekday_idx": date(year, month, day_num).weekday(),
+                "thirukanitha": t_p,
+            }
+        )
+
+    return {
+        "year": year,
+        "month": month,
+        "month_name_en": calendar.month_name[month],
+        "leading_blanks": leading_blanks,
+        "num_days": num_days,
+        "tamil_months_ta": " - ".join(tamil_months_thiru),
+        "place": f"{place}, {country}" if country else place,
+        "days": days,
+    }
+

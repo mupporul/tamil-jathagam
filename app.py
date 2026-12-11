@@ -45,6 +45,8 @@ from panchangam.calendar_builder import (
     _make_birth_for_place,
     compute_gocharam_payload,
     compute_monthly_dual_calendar,
+    compute_monthly_thirukanitha_calendar,
+    compute_thirukanitha_daily_sheet,
 )
 from pdf.jathagam_pdf import (
     generate_comparison_pdf,
@@ -66,26 +68,14 @@ from transit.transit_saturn import TransitPlanetState, compute_transit_saturn
 
 
 def _render_verification_banners(st, chart: ChartResult, lang: str, show_details: bool = False) -> None:
-    if chart.verification_status == VerificationStatus.VERIFIED:
-        st.success(
-            f"✅ {chart.system_label_ta}: Verified astronomical computation"
-            if lang == "en"
-            else f"✅ {chart.system_label_ta}: சரிபார்க்கப்பட்ட கணக்கீடு"
-        )
+    if chart.verification_status != VerificationStatus.MISSING_DEPENDENCY:
         return
 
-    if chart.verification_status == VerificationStatus.MISSING_DEPENDENCY:
-        st.error(
-            f"⚠️ {chart.system_label_ta}: Calculation engine dependency missing."
-            if lang == "en"
-            else f"⚠️ {chart.system_label_ta}: கணக்கீட்டுத் தொகுப்பு இல்லை."
-        )
-    else:
-        st.warning(
-            f"ℹ️ {chart.system_label_ta}: Āryabhaṭīya + Parahita Śakābda 444 Bīja active; 1962 Vākyakaraṇa 248 Candravākya & 2,075 Kujādi tables loaded (publisher-specific modern Bīja calibration pending)"
-            if lang == "en"
-            else f"ℹ️ {chart.system_label_ta}: ஆரியபட்டீயம் + பரஹித சகாப்தம் 444 பீஜ கணிப்பு (வாக்கியகரணம் 1962: 248 சந்திர வாக்கியம் & 2,075 குஜாதி அட்டவணைகள் இணைக்கப்பட்டுள்ளன; நவீன பதிப்பு பீஜத் திருத்தம் நிலுவையில்)"
-        )
+    st.error(
+        f"⚠️ {chart.system_label_ta}: Calculation engine dependency missing."
+        if lang == "en"
+        else f"⚠️ {chart.system_label_ta}: கணக்கீட்டுத் தொகுப்பு இல்லை."
+    )
 
     if show_details and chart.flags:
         with st.expander("📜 கணக்கீட்டு மூலக் குறிப்புகள் / Astronomical Source Notes", expanded=False):
@@ -632,7 +622,8 @@ def main() -> None:
         }
         div[data-testid="stSegmentedControl"] button { white-space: nowrap; font-weight: 600; }
         .st-key-ics_time_row [data-testid="stHorizontalBlock"],
-        .st-key-goc_time_row [data-testid="stHorizontalBlock"] {
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"],
+        .st-key-cal_time_row [data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
@@ -640,16 +631,184 @@ def main() -> None:
             gap: 0.45rem !important;
         }
         .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:first-child,
-        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:first-child {
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:first-child,
+        .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:first-child {
             flex: 1 1 auto !important;
             width: auto !important;
             min-width: 0 !important;
         }
         .st-key-ics_time_row [data-testid="stHorizontalBlock"] > div:last-child,
-        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child {
+        .st-key-goc_time_row [data-testid="stHorizontalBlock"] > div:last-child,
+        .st-key-cal_time_row [data-testid="stHorizontalBlock"] > div:last-child {
             flex: 0 0 auto !important;
             width: auto !important;
             min-width: 96px !important;
+        }
+        .np-tcal-sheet {
+            background: #ffffff;
+            border: 2px solid #374151;
+            box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4.5px #991b1b, 0 6px 20px rgba(17,24,39,0.08);
+            border-radius: 10px;
+            padding: 16px 16px 12px;
+            color: #111827;
+            margin-top: 8px;
+            margin-bottom: 16px;
+        }
+        .np-tcal-hero {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(8px, 2.5vw, 22px);
+            font-weight: 900;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            margin: 2px 0 10px;
+        }
+        .np-tcal-dd { color: #dc2626; font-size: clamp(2.4rem, 11vw, 4.6rem); }
+        .np-tcal-mm { color: #1d4ed8; font-size: clamp(2.4rem, 11vw, 4.6rem); }
+        .np-tcal-yy { color: #581c87; font-size: clamp(2.4rem, 11vw, 4.6rem); }
+        .np-tcal-sep { width: clamp(8px, 2vw, 16px); height: clamp(8px, 2vw, 16px); background: #0284c7; display: inline-block; }
+        .np-tcal-meta-lines {
+            text-align: center;
+            color: #0f172a;
+            font-size: clamp(0.82rem, 2.4vw, 0.96rem);
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        .np-tcal-midstrip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+            border-top: 1.5px solid #cbd5e1;
+            border-bottom: 1.5px solid #cbd5e1;
+            padding: 8px 0;
+        }
+        .np-tcal-tamilbox {
+            border: 1.5px solid #dc2626;
+            border-radius: 6px;
+            padding: 6px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            gap: 6px;
+        }
+        .np-tcal-tamil-ym { font-weight: 800; line-height: 1.3; font-size: clamp(0.78rem, 2.2vw, 0.95rem); }
+        .np-tcal-tamil-yr { color: #15803d; }
+        .np-tcal-tamil-mo { color: #dc2626; }
+        .np-tcal-tamil-day { color: #dc2626; font-weight: 900; font-size: clamp(1.6rem, 5.5vw, 2.5rem); line-height: 1; }
+        .np-tcal-daybox {
+            border: 1.5px solid #1e3a8a;
+            border-radius: 6px;
+            overflow: hidden;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
+        .np-tcal-daytop { background: #fef08a; color: #047857; font-weight: 900; padding: 4px 6px; font-size: clamp(0.86rem, 2.5vw, 1.15rem); letter-spacing: 0.04em; }
+        .np-tcal-daybot { background: #eff6ff; color: #1e3a8a; font-weight: 900; padding: 5px 6px; font-size: clamp(0.95rem, 2.8vw, 1.28rem); flex: 1; display: flex; align-items: center; justify-content: center; }
+        .np-tcal-pirai-box {
+            border: 1.5px solid #0f766e;
+            border-radius: 6px;
+            padding: 6px 8px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+            background: #f8fafc;
+        }
+        .np-tcal-panch-line {
+            background: #fefce8;
+            border: 1px solid #fde68a;
+            border-radius: 6px;
+            padding: 8px 10px;
+            color: #1e3a8a;
+            font-size: clamp(0.8rem, 2.3vw, 0.92rem);
+            font-weight: 700;
+            line-height: 1.55;
+            margin-bottom: 10px;
+        }
+        .np-tcal-bottom-grid {
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 10px;
+            align-items: stretch;
+        }
+        .np-tcal-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: clamp(0.72rem, 2.0vw, 0.82rem);
+            border: 1.5px solid #9ca3af;
+        }
+        .np-tcal-tbl th {
+            background: #fef08a;
+            color: #111827;
+            font-weight: 800;
+            padding: 6px 5px;
+            border: 1px solid #9ca3af;
+            text-align: center;
+        }
+        .np-tcal-tbl td {
+            padding: 6px 6px;
+            border: 1px solid #cbd5e1;
+            vertical-align: middle;
+            text-align: center;
+            color: #111827;
+        }
+        .np-tcal-kattam {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: repeat(4, minmax(46px, 1fr));
+            border: 1.5px solid #ca8a04;
+            background: #ca8a04;
+            gap: 1px;
+            height: 100%;
+        }
+        .np-tcal-kcell {
+            background: #fefce8;
+            padding: 3px 2px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            align-content: center;
+            text-align: center;
+            gap: 2px 4px;
+            font-weight: 800;
+            color: #1e3a8a;
+            font-size: clamp(0.68rem, 1.9vw, 0.82rem);
+        }
+        .np-tcal-kcenter {
+            grid-column: 2 / 4;
+            grid-row: 2 / 4;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            padding: 6px 4px;
+            font-size: clamp(0.68rem, 1.9vw, 0.8rem);
+            font-weight: 800;
+            color: #1e3a8a;
+        }
+        .np-tcal-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #334155;
+        }
+        @media (max-width: 760px) {
+            .np-tcal-midstrip { grid-template-columns: 1fr; }
+            .np-tcal-bottom-grid { grid-template-columns: 1fr; }
         }
         </style>""",
         unsafe_allow_html=True,
@@ -1431,13 +1590,408 @@ def main() -> None:
             st.markdown(_render_gocharam_kattam_html(goc["vakya"], v_lbl), unsafe_allow_html=True)
             st.markdown(_render_gocharam_nak_table_html("vakya", v_lbl), unsafe_allow_html=True)
 
-    elif cur_view in ("calendar", "panchangam"):
+    elif cur_view == "calendar":
+        st.subheader("தமிழ் கேலண்டர் — திருக்கணிதம்")
+
+        def _set_cal_for_place(
+            p_rec: PlaceRecord,
+            iso_date_val: Optional[str] = None,
+            hms_time_val: Optional[str] = None,
+            bump_sb: bool = False,
+        ) -> None:
+            d_now, t_now, std_h, dst_h = now_in_timezone(p_rec.timezone_name, p_rec.std_offset_hours)
+            d_iso = iso_date_val or d_now
+            t_hms = hms_time_val or t_now
+            try:
+                std_h, dst_h = compute_timezone_offsets(p_rec.timezone_name, d_iso, t_hms, p_rec.std_offset_hours)
+            except Exception:
+                pass
+            t_12h, t_ap = _hms24_to_12h_ampm(t_hms)
+            st.session_state["cal_place_rec"] = p_rec
+            st.session_state["cal_place_display"] = (
+                f"{format_place_suggestion(p_rec)} "
+                f"({format_ics_coord(p_rec.latitude, True)}, {format_ics_coord(p_rec.longitude, False)})"
+            )
+            st.session_state["cal_dob"] = _format_dob_dmy_padded(d_iso)
+            st.session_state["cal_tob"] = t_12h
+            st.session_state["cal_ampm"] = t_ap
+            st.session_state["cal_ampm_last"] = t_ap
+            st.session_state["cal_utc"] = std_h
+            st.session_state["cal_dst"] = dst_h
+            if bump_sb:
+                st.session_state["cal_sb_ver"] = int(st.session_state.get("cal_sb_ver", 0)) + 1
+
+        if "cal_place_rec" not in st.session_state:
+            _set_cal_for_place(_detect_default_place_for_request(st), bump_sb=False)
+
+        def _active_cal_ampm() -> str:
+            val = st.session_state.get("cal_ampm")
+            if val in ("AM", "PM"):
+                return str(val)
+            return str(st.session_state.get("cal_ampm_last") or "AM")
+
+        def _on_cal_tob_change() -> None:
+            raw = str(st.session_state.get("cal_tob", "")).strip()
+            disp_12h, norm_ap = _format_tob_12h_parts(raw, _active_cal_ampm())
+            if disp_12h:
+                st.session_state["cal_tob"] = disp_12h
+                st.session_state["cal_ampm"] = norm_ap
+                st.session_state["cal_ampm_last"] = norm_ap
+
+        def _on_cal_ampm_change() -> None:
+            cur = st.session_state.get("cal_ampm")
+            if cur not in ("AM", "PM"):
+                st.session_state["cal_ampm"] = st.session_state.get("cal_ampm_last", "AM")
+            else:
+                st.session_state["cal_ampm_last"] = cur
+
+        active_cal_place: PlaceRecord = st.session_state["cal_place_rec"]
+        with st.container(border=True):
+            c_c1, c_c2, c_c3 = st.columns([0.85, 1.35, 1.85])
+            c_dob_raw = c_c1.text_input("தேதி (D/M/YYYY)", key="cal_dob", placeholder="11/12/2026")
+            with c_c2:
+                with st.container(key="cal_time_row"):
+                    c_tob_col, c_ampm_col = st.columns([1.45, 1.0], gap="small", vertical_alignment="bottom")
+                    c_tob_raw = c_tob_col.text_input(
+                        "நேரம் (hh:mm:ss)",
+                        key="cal_tob",
+                        placeholder="05:34:08",
+                        on_change=_on_cal_tob_change,
+                    )
+                    with c_ampm_col:
+                        if hasattr(st, "segmented_control"):
+                            st.segmented_control(
+                                "AM / PM",
+                                options=["AM", "PM"],
+                                selection_mode="single",
+                                key="cal_ampm",
+                                label_visibility="collapsed",
+                                on_change=_on_cal_ampm_change,
+                            )
+                        else:
+                            st.radio(
+                                "AM / PM",
+                                options=["AM", "PM"],
+                                horizontal=True,
+                                key="cal_ampm",
+                                label_visibility="collapsed",
+                                on_change=_on_cal_ampm_change,
+                            )
+
+            cal_sb_key = f"cal_place_searchbox_{int(st.session_state.get('cal_sb_ver', 0))}"
+            try:
+                from streamlit_searchbox import st_searchbox  # type: ignore
+
+                cal_default_opts = [
+                    (
+                        f"{format_place_suggestion(p)} ({format_ics_coord(p.latitude, True)}, {format_ics_coord(p.longitude, False)})",
+                        {
+                            "place": format_place_label(p),
+                            "country": p.country,
+                            "state": p.state,
+                            "district": p.district,
+                            "birthplace": p.birthplace,
+                            "latitude": p.latitude,
+                            "longitude": p.longitude,
+                            "timezone_name": p.timezone_name,
+                            "std_offset_hours": p.std_offset_hours,
+                        },
+                    )
+                    for p in PLACES_CATALOG[:8]
+                ]
+                with c_c3:
+                    cal_picked = st_searchbox(
+                        _search_places_for_box,
+                        label="இடம்",
+                        placeholder="Type 3+ chars (e.g. Chennai, Peterborough)",
+                        default_searchterm=st.session_state.get("cal_place_display", ""),
+                        default_options=cal_default_opts,
+                        debounce=200,
+                        key=cal_sb_key,
+                    )
+                if isinstance(cal_picked, dict) and cal_picked != st.session_state.get("cal_last_picked_place"):
+                    st.session_state["cal_last_picked_place"] = cal_picked
+                    new_cal_place = PlaceRecord(
+                        country=str(cal_picked.get("country") or ""),
+                        state=str(cal_picked.get("state") or ""),
+                        district=str(cal_picked.get("district") or ""),
+                        birthplace=str(cal_picked.get("birthplace") or "Chennai"),
+                        latitude=float(cal_picked.get("latitude", 13.0827)),
+                        longitude=float(cal_picked.get("longitude", 80.2707)),
+                        timezone_name=str(cal_picked.get("timezone_name") or ""),
+                        std_offset_hours=float(cal_picked.get("std_offset_hours", 5.5)),
+                    )
+                    _set_cal_for_place(new_cal_place, bump_sb=False)
+                    st.rerun()
+            except ImportError:
+                cal_place_txt = c_c3.text_input(
+                    "இடம்",
+                    key="cal_place_display",
+                    placeholder="Type 3+ chars (e.g. Chennai, Peterborough)",
+                )
+                matched_cal = find_place(str(cal_place_txt).split("(")[0].strip())
+                if matched_cal and matched_cal != active_cal_place:
+                    _set_cal_for_place(matched_cal, bump_sb=False)
+                    active_cal_place = matched_cal
+
+            try:
+                cur_iso_dob, cur_hms_tob = _normalize_dob_tob(c_dob_raw, c_tob_raw, _active_cal_ampm())
+            except Exception:
+                cur_iso_dob, cur_hms_tob, _, _ = now_in_timezone(
+                    active_cal_place.timezone_name,
+                    active_cal_place.std_offset_hours,
+                )
+
+            cb1, cb2, cb3, cb4, _cb_sp = st.columns([0.9, 1.05, 1.0, 1.05, 2.0])
+            cb1.button("புதுப்பி", type="primary", key="cal_update_btn")
+            if cb2.button("◀ நேற்று", key="cal_prev_day_btn"):
+                prev_d = (date.fromisoformat(cur_iso_dob) - timedelta(days=1)).isoformat()
+                _set_cal_for_place(active_cal_place, iso_date_val=prev_d, hms_time_val=cur_hms_tob, bump_sb=False)
+                st.rerun()
+            if cb3.button("🕒 இன்று", key="cal_today_btn"):
+                _set_cal_for_place(active_cal_place, bump_sb=True)
+                st.rerun()
+            if cb4.button("நாளை ▶", key="cal_next_day_btn"):
+                next_d = (date.fromisoformat(cur_iso_dob) + timedelta(days=1)).isoformat()
+                _set_cal_for_place(active_cal_place, iso_date_val=next_d, hms_time_val=cur_hms_tob, bump_sb=False)
+                st.rerun()
+
+            st.components.v1.html(
+                """<script>
+                (function() {
+                  const doc = window.parent && window.parent.document;
+                  if (!doc) return;
+                  function attach() {
+                    const dobEl = doc.querySelector('input[aria-label="தேதி (D/M/YYYY)"]');
+                    const tobEl = doc.querySelector('input[aria-label="நேரம் (hh:mm:ss)"]');
+                    if (dobEl && !dobEl.dataset.mobileSegBound) {
+                      dobEl.dataset.mobileSegBound = "1";
+                      dobEl.setAttribute("inputmode", "numeric");
+                      dobEl.addEventListener("focus", () => setTimeout(() => { try { dobEl.select(); } catch (e) {} }, 0));
+                      dobEl.addEventListener("input", (ev) => {
+                        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                        const d = dobEl.value.replace(/\\D+/g, "").slice(0, 8);
+                        let fmt = d;
+                        if (d.length > 4) fmt = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4);
+                        else if (d.length >= 2) fmt = d.slice(0, 2) + "/" + d.slice(2);
+                        if (dobEl.value !== fmt) {
+                          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                          setter.call(dobEl, fmt);
+                          dobEl.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        if (d.length === 8 && tobEl) setTimeout(() => tobEl.focus(), 0);
+                      });
+                    }
+                    if (tobEl && !tobEl.dataset.mobileSegBound) {
+                      tobEl.dataset.mobileSegBound = "1";
+                      tobEl.setAttribute("inputmode", "numeric");
+                      tobEl.addEventListener("focus", () => setTimeout(() => { try { tobEl.select(); } catch (e) {} }, 0));
+                      tobEl.addEventListener("input", (ev) => {
+                        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                        const d = tobEl.value.replace(/\\D+/g, "").slice(0, 6);
+                        let fmt = d;
+                        if (d.length > 4) fmt = d.slice(0, 2) + ":" + d.slice(2, 4) + ":" + d.slice(4);
+                        else if (d.length >= 2) fmt = d.slice(0, 2) + ":" + d.slice(2);
+                        if (tobEl.value !== fmt) {
+                          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                          setter.call(tobEl, fmt);
+                          tobEl.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                      });
+                    }
+                  }
+                  attach();
+                  setTimeout(attach, 250);
+                })();
+                </script>""",
+                height=0,
+            )
+
+        c_std_off, c_dst_off = compute_timezone_offsets(
+            active_cal_place.timezone_name,
+            cur_iso_dob,
+            cur_hms_tob,
+            active_cal_place.std_offset_hours,
+        )
+        cal_birth = _make_birth_for_place(
+            cur_iso_dob,
+            cur_hms_tob,
+            place=active_cal_place.birthplace,
+            country=active_cal_place.country,
+            latitude=active_cal_place.latitude,
+            longitude=active_cal_place.longitude,
+            timezone_name=active_cal_place.timezone_name,
+            utc_offset_hours=c_std_off,
+            dst_hours=c_dst_off,
+        )
+        st.caption(
+            f"📍 {format_place_suggestion(active_cal_place)} "
+            f"({format_ics_coord(active_cal_place.latitude, True)}, {format_ics_coord(active_cal_place.longitude, False)})"
+            f" | 📅 {_format_dob_dmy_padded(cur_iso_dob)} ⏰ {_format_birth_time_12h_str(cur_hms_tob)}"
+            f" | {active_cal_place.timezone_name or 'UTC'} ({format_ics_offset(c_std_off)}, DST {format_ics_offset(c_dst_off)})"
+        )
+
+        daily_sheet = compute_thirukanitha_daily_sheet(cal_birth)
+        if not daily_sheet["available"]:
+            st.warning(
+                "திருக்கணித தமிழ் கேலண்டருக்கு pyswisseph தேவை. "
+                + (daily_sheet["flags"][0]["message_ta"] if daily_sheet.get("flags") else "")
+            )
+        else:
+            hero = daily_sheet["hero"]
+            tcard = daily_sheet["tamil_card"]
+            hsum = daily_sheet["header_summary"]
+            plines = daily_sheet["panchangam_lines"]
+            tgrid = daily_sheet["timings_grid"]
+            mchart = daily_sheet["mini_chart"]
+
+            # Build mini 4x4 Thirukanitham Rasi Chart
+            k_layout = [11, 0, 1, 2, 10, None, None, 3, 9, None, None, 4, 8, 7, 6, 5]
+            k_boxes = mchart["rasi_boxes"]
+            transits = mchart.get("month_transits", [])
+            tr_html = "".join(f"<div>{html.escape(str(t['label_ta']))}</div>" for t in transits)
+            if not tr_html:
+                tr_html = f"<div>{html.escape(tcard['tamil_month_ta'])} - {int(tcard['tamil_day']):02d}</div>"
+            pirai_footer = (
+                f'<div style="color:#0f766e;border-top:1px solid #cbd5e1;padding-top:3px;width:100%;">'
+                f'{html.escape(mchart["pirai_arrow"])} {html.escape(mchart["pirai_ta"])}<br/>'
+                f'<span style="color:#be123c;">திதி : {html.escape(mchart["thithi_ta"])}</span></div>'
+            )
+            k_cells = ""
+            k_center_done = False
+            for r_i in k_layout:
+                if r_i is None:
+                    if not k_center_done:
+                        k_cells += f'<div class="np-tcal-kcenter"><div>{tr_html}</div>{pirai_footer}</div>'
+                        k_center_done = True
+                    continue
+                items = k_boxes.get(r_i) or k_boxes.get(str(r_i)) or []
+                p_txt = " ".join(html.escape(str(it["ta"])) for it in items)
+                k_cells += f'<div class="np-tcal-kcell">{p_txt}</div>'
+
+            vr_items = hsum.get("vratham_markers") or []
+            vr_html = (
+                " · ".join(f'{html.escape(v["sym"])} {html.escape(v["ta"])}' for v in vr_items)
+                if vr_items
+                else ""
+            )
+            vr_block = f'<div style="margin-top:4px;color:#b91c1c;">விசேஷம் : {vr_html}</div>' if vr_html else ""
+
+            sheet_html = (
+                '<div class="np-tcal-sheet">'
+                '<div class="np-tcal-hero">'
+                f'<span class="np-tcal-dd">{html.escape(hero["day_dd"])}</span>'
+                '<span class="np-tcal-sep"></span>'
+                f'<span class="np-tcal-mm">{html.escape(hero["month_mm"])}</span>'
+                '<span class="np-tcal-sep"></span>'
+                f'<span class="np-tcal-yy">{html.escape(hero["year_yy"])}</span>'
+                '</div>'
+                '<div class="np-tcal-meta-lines">'
+                f'<div>{html.escape(hsum["ayanam_ta"])}. {html.escape(hsum["vedic_ritu_ta"])} ({html.escape(hsum["tamil_ruthu_ta"])}). '
+                f'{html.escape(hsum["solar_masa_ta"])}. {html.escape(hsum["paksham_ta"])}. சக {html.escape(str(hsum["saka_year"]))}</div>'
+                f'<div>திதி : {html.escape(plines["thithi_line"])}</div>'
+                f'<div>நட்சத்திரம் : {html.escape(plines["nakshatra_line"])}</div>'
+                '</div>'
+                '<div class="np-tcal-midstrip">'
+                '<div class="np-tcal-tamilbox">'
+                '<div class="np-tcal-tamil-ym">'
+                f'<div class="np-tcal-tamil-yr">ஸ்ரீ {html.escape(tcard["tamil_year_ta"])}</div>'
+                f'<div class="np-tcal-tamil-mo">{html.escape(tcard["tamil_month_ta"])}</div>'
+                '</div>'
+                f'<div class="np-tcal-tamil-day">{int(tcard["tamil_day"])}</div>'
+                '</div>'
+                '<div class="np-tcal-daybox">'
+                f'<div class="np-tcal-daytop">{html.escape(hero["month_short_en"])} - {html.escape(hero["weekday_short_en"])}</div>'
+                f'<div class="np-tcal-daybot">{html.escape(hero["weekday_ta"])}</div>'
+                '</div>'
+                '<div class="np-tcal-pirai-box">'
+                f'<div style="color:#0f172a;font-weight:800;">{html.escape(hsum["pirai_ta"])}</div>'
+                f'<div style="color:#1e3a8a;font-weight:900;font-variant-numeric:tabular-nums;">{int(hero["day_of_year"]):03d} / {int(hero["days_remaining"]):03d}</div>'
+                '</div>'
+                '</div>'
+                '<div class="np-tcal-panch-line">'
+                f'<div>நித்திய யோகம் : {html.escape(plines["nithya_yogam_line"])} · வார யோகம் : {html.escape(plines["vara_yogam_ta"])}</div>'
+                f'<div>கரணம் : {html.escape(plines["karanam_line"])}</div>'
+                f'{vr_block}'
+                '</div>'
+                '<div class="np-tcal-bottom-grid">'
+                '<div style="overflow-x:auto;">'
+                '<table class="np-tcal-tbl">'
+                '<thead><tr>'
+                '<th>நல்லநேரம்</th><th>கௌ.ந.நே.</th><th>இராகு</th><th>குளிகை</th><th>எமகண்டம்</th>'
+                '</tr></thead>'
+                '<tbody>'
+                '<tr>'
+                f'<td><strong>காலை:</strong> {html.escape(tgrid["nalla_neram_morning"])}</td>'
+                f'<td><strong>பகல்:</strong> {html.escape(tgrid["gowri_morning"])}</td>'
+                f'<td rowspan="2" style="font-weight:700;">{html.escape(tgrid["rahukalam"])}</td>'
+                f'<td rowspan="2" style="font-weight:700;">{html.escape(tgrid["kuligai"])}</td>'
+                f'<td rowspan="2" style="font-weight:700;">{html.escape(tgrid["yamagandam"])}</td>'
+                '</tr>'
+                '<tr>'
+                f'<td><strong>மாலை:</strong> {html.escape(tgrid["nalla_neram_evening"])}</td>'
+                f'<td><strong>மாலை:</strong> {html.escape(tgrid["gowri_evening"])}</td>'
+                '</tr>'
+                '<tr>'
+                f'<td colspan="2" style="text-align:left;"><strong>சூலம் :</strong> <span style="color:#1d4ed8;">{html.escape(tgrid["shoolam_ta"])}</span><br/><strong>பரிகாரம் :</strong> <span style="color:#dc2626;">{html.escape(tgrid["pariharam_ta"])}</span></td>'
+                f'<td colspan="2" style="text-align:left;color:#1e3a8a;"><strong>{html.escape(tgrid["udaya_lagna_rasi_ta"])} லக்கனம்</strong><br/>இருப்பு {html.escape(tgrid["lagna_iruppu_ta"])}</td>'
+                f'<td style="color:#be123c;font-weight:700;">சந்திராஷ்டமம்<br/><span style="color:#111827;">{html.escape(tgrid["chandrashtama_nak_ta"])}</span><br/><small>({html.escape(tgrid["chandrashtama_rasi_ta"])})</small></td>'
+                '</tr>'
+                '<tr>'
+                f'<td colspan="2" style="text-align:left;"><strong>கரணம் :</strong> {html.escape(tgrid["karanam_summary_ta"])}</td>'
+                f'<td colspan="3" style="text-align:left;"><strong>சூரிய உதயம் :</strong> {html.escape(tgrid["sunrise"])} · <strong>அஸ்தமனம் :</strong> {html.escape(tgrid["sunset"])}</td>'
+                '</tr>'
+                '</tbody></table></div>'
+                f'<div><div class="np-tcal-kattam">{k_cells}</div></div>'
+                '</div>'
+                '<div class="np-tcal-foot">'
+                f'<span>இன்று {int(hero["day_of_year"]):03d}</span>'
+                '<span>நரசிம்மர் திருக்கணித பஞ்சாங்கம்</span>'
+                f'<span>இன்னும் {int(hero["days_remaining"]):03d}</span>'
+                '</div>'
+                '</div>'
+            )
+            st.markdown(sheet_html, unsafe_allow_html=True)
+
+        sel_d_obj = date.fromisoformat(cur_iso_dob)
+        with st.expander(f"📅 திருக்கணித மாதாந்திர நாட்காட்டி ({sel_d_obj.strftime('%B %Y')})", expanded=False):
+            m_cal = compute_monthly_thirukanitha_calendar(
+                sel_d_obj.year,
+                sel_d_obj.month,
+                place=active_cal_place.birthplace,
+                country=active_cal_place.country,
+                latitude=active_cal_place.latitude,
+                longitude=active_cal_place.longitude,
+                timezone_name=active_cal_place.timezone_name,
+                utc_offset_hours=c_std_off,
+                dst_hours=c_dst_off,
+            )
+            st.caption(f"{m_cal['tamil_months_ta']} · {m_cal['place']}")
+            st.dataframe(
+                [
+                    {
+                        "தேதி": d["date"],
+                        "கிழமை": d["thirukanitha"]["weekday_ta"],
+                        "திருக்கணிதம் (தமிழ் தேதி)": d["thirukanitha"]["tamil_date_ta"] if d["thirukanitha"]["available"] else "—",
+                        "திதி": d["thirukanitha"]["thithi_ta"] if d["thirukanitha"]["available"] else "—",
+                        "நட்சத்திரம்": f"{d['thirukanitha']['nakshatra_ta']} ({d['thirukanitha']['pada']})" if d["thirukanitha"]["available"] else "—",
+                        "ராகு காலம்": d["thirukanitha"]["rahukalam"] if d["thirukanitha"]["available"] else "—",
+                        "நல்ல நேரம்": d["thirukanitha"]["nalla_neram"] if d["thirukanitha"]["available"] else "—",
+                        "விசேஷம்": ", ".join(m["ta"] for m in d["thirukanitha"]["markers"]) or "—",
+                    }
+                    for d in m_cal["days"]
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+
+    elif cur_view == "panchangam":
         today_d = date.today()
         cc1, cc2 = st.columns(2)
-        c_year = int(cc1.number_input("வருடம் / Year", min_value=1900, max_value=2100, value=today_d.year, key="np_cal_yr"))
-        c_mon = int(cc2.number_input("மாதம் / Month", min_value=1, max_value=12, value=today_d.month, key="np_cal_mo"))
+        c_year = int(cc1.number_input("வருடம் / Year", min_value=1900, max_value=2100, value=today_d.year, key="np_pan_yr"))
+        c_mon = int(cc2.number_input("மாதம் / Month", min_value=1, max_value=12, value=today_d.month, key="np_pan_mo"))
         cal = compute_monthly_dual_calendar(c_year, c_mon)
-        st.subheader(f"தமிழ் கேலண்டர்: {cal['month_name_en']} {cal['year']} ({cal['tamil_months_ta']})")
+        st.subheader(f"தினசரி பஞ்சாங்கம் (இரு முறைகள்): {cal['month_name_en']} {cal['year']} ({cal['tamil_months_ta']})")
         st.dataframe(
             [
                 {

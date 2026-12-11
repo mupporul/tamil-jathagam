@@ -760,8 +760,20 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("canvasHasVisibleInk", comp_v)
         self.assertIn("trimCanvasBottomWhitespace", comp_v)
         self.assertIn('clone.style.position = "static"', comp_v)
-        self.assertIn('<div id="statusBanner"', comp_v)
-        self.assertLess(comp_v.index('id="statusBanner"'), comp_v.index('id="captureRoot"'))
+        self.assertNotIn('<div id="statusBanner"', comp_v)
+        self.assertNotIn("பீஜத் திருத்தம் நிலுவையில்", comp_v)
+        missing_chart = self._dummy_dummy_missing(SystemType.THIRUKANITHA) if hasattr(self, "_dummy_dummy_missing") else ChartResult(
+            system=SystemType.THIRUKANITHA,
+            system_label_ta="திருக்கணிதம் (Drik Ganita)",
+            system_label_en="Thirukanitha (Drik Ganita)",
+            ayanamsa_name="Lahiri",
+            ayanamsa_deg=None,
+            julian_day_ut=0.0,
+            verification_status=VerificationStatus.MISSING_DEPENDENCY,
+        )
+        comp_missing = render_patrika_screenshot_component_html(birth, missing_chart, lang="ta", compact=True)
+        self.assertIn('<div id="statusBanner"', comp_missing)
+        self.assertLess(comp_missing.index('id="statusBanner"'), comp_missing.index('id="captureRoot"'))
 
         dual_btn = render_dual_patrika_screenshot_button_html(birth, thiru, vakya, lang="ta")
         self.assertIn("நரசிம்மர் திருக்கணித vs வாக்கியம்", dual_btn)
@@ -798,10 +810,16 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 'id="view-panchangam"',
                 '"/api/gocharam"',
                 '"/api/calendar"',
+                '"/api/calendar/daily"',
                 '"/api/places/detect"',
                 'id="gocDay"',
                 'id="gocHour"',
                 'id="gocPlaceInput"',
+                'id="calDay"',
+                'id="calHour"',
+                'id="calPlaceInput"',
+                'id="calDailySheetContainer"',
+                "np-tcal-sheet",
                 "detectInitialGeoCity",
                 "இன்றைய கோச்சாரம்",
                 "கோச்சார கட்டம்",
@@ -814,6 +832,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 self.assertIn(token, srv_src)
             self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', srv_src)
             self.assertNotIn("Akshaya Lagna Paddati", srv_src)
+            for forbidden in ("இராசிபலன்", "mahacalendar", "பணம் பேசத்", "பாரதியார் பிறந்த"):
+                self.assertNotIn(forbidden, srv_src)
 
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
         self.assertIn("கோச்சார கட்டம்", app_src)
@@ -821,6 +841,10 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("goc_dob", app_src)
         self.assertIn("goc_tob", app_src)
         self.assertIn("goc_ampm", app_src)
+        self.assertIn("compute_thirukanitha_daily_sheet", app_src)
+        self.assertIn("cal_dob", app_src)
+        self.assertIn("cal_tob", app_src)
+        self.assertIn("cal_place_searchbox", app_src)
         self.assertIn("now_in_timezone", app_src)
         self.assertIn("_detect_default_place_for_request", app_src)
         self.assertIn("stToolbar", app_src)
@@ -829,13 +853,26 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("clamp(", app_src)
         self.assertIn('lang = "ta"', app_src)
         self.assertNotIn("np_lang_ctrl", app_src)
+        self.assertNotIn("சரிபார்க்கப்பட்ட கணக்கீடு", app_src)
+        self.assertNotIn("பீஜத் திருத்தம் நிலுவையில்", app_src)
         self.assertIn("#f42f7e", app_src)
+        for forbidden in ("இராசிபலன்", "mahacalendar", "பணம் பேசத்", "பாரதியார் பிறந்த"):
+            self.assertNotIn(forbidden, app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:
+        from datetime import date as _date
         from panchangam.calendar_builder import (
             _make_birth_for_place,
+            compute_chandrashtama,
             compute_gocharam_payload,
+            compute_gowri_day_timings,
             compute_monthly_dual_calendar,
+            compute_monthly_thirukanitha_calendar,
+            compute_saka_year,
+            compute_shoolam_pariharam,
+            compute_thirukanitha_daily_sheet,
+            compute_vara_yogam_ta,
+            compute_vedic_ritu_ta,
         )
 
         goc = compute_gocharam_payload(_make_birth_for_place("2026-12-09", "14:17:00"))
@@ -866,6 +903,33 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("pournami", all_marker_keys)
         self.assertIn("amavasai", all_marker_keys)
         self.assertIn("sankranti", all_marker_keys)
+
+        # Verify pure Thirukanitham daily calendar helper formulas
+        self.assertEqual(compute_saka_year(_date(2026, 12, 11)), 1948)
+        self.assertEqual(compute_saka_year(_date(2026, 1, 15)), 1947)
+        self.assertEqual(compute_vedic_ritu_ta(7), "சரத் ருது")  # Vrischikam
+        self.assertEqual(compute_shoolam_pariharam(4), ("மேற்கு", "வெல்லம்"))  # Friday
+        self.assertEqual(compute_chandrashtama(19, 8), ("மிருகசீரிஷம்", "ரிஷபம்"))  # Pooradam -> Mrigasirsham
+        self.assertEqual(compute_vara_yogam_ta(4, 19), "சித்த யோகம்")  # Fri + Pooradam
+        gm, ge = compute_gowri_day_timings(4, 6.3333, 17.75)
+        self.assertIn("-", gm)
+        self.assertIn("-", ge)
+
+        t_mcal = compute_monthly_thirukanitha_calendar(2026, 12)
+        self.assertEqual(t_mcal["num_days"], 31)
+        self.assertNotIn("vakya", t_mcal["days"][0])
+
+        sheet = compute_thirukanitha_daily_sheet(_make_birth_for_place("2026-12-11", "05:34:08"))
+        try:
+            import swisseph  # type: ignore # noqa: F401
+            self.assertTrue(sheet["available"])
+            self.assertEqual(sheet["hero"]["day_dd"], "11")
+            self.assertEqual(sheet["hero"]["month_mm"], "12")
+            self.assertEqual(sheet["hero"]["year_yy"], "26")
+            self.assertEqual(sheet["header_summary"]["saka_year"], 1948)
+        except ImportError:
+            self.assertFalse(sheet["available"])
+            self.assertEqual(sheet["verification_status"], "MISSING_DEPENDENCY")
 
     def test_patrika_pdf_generator_and_shared_data(self) -> None:
         from charts.patrika_view import build_patrika_data
