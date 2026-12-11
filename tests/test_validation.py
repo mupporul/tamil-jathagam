@@ -717,13 +717,15 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         ):
             self.assertNotIn(excluded, app_src)
 
-        from app import _format_tob_12h_parts, _normalize_dob_tob, _search_places_for_box
+        from app import _format_tob_12h_parts, _hms24_to_12h_ampm, _normalize_dob_tob, _search_places_for_box
 
         self.assertEqual(_search_places_for_box("Ti"), [])
         tirun_hits = _search_places_for_box("Tirun")
         self.assertTrue(any("Tirunelveli" in lbl and val["country"] == "India" for lbl, val in tirun_hits))
         self.assertEqual(_normalize_dob_tob("7/12/2026", "05:20:00", "PM"), ("2026-12-07", "17:20:00"))
         self.assertEqual(_normalize_dob_tob("7/12/2026", "12:15:00", "AM"), ("2026-12-07", "00:15:00"))
+        self.assertEqual(_hms24_to_12h_ampm("00:15:00"), ("12:15:00", "AM"))
+        self.assertEqual(_hms24_to_12h_ampm("12:15:00"), ("12:15:00", "PM"))
         with self.assertRaises(ValueError):
             _normalize_dob_tob("7/12/2026", "T", "AM")
         with self.assertRaises(ValueError):

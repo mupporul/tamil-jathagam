@@ -1656,6 +1656,8 @@ def main() -> None:
                 use_container_width=True,
                 key=f"np_btn_{vk}",
             ):
+                if vk != "gocharam":
+                    st.session_state.pop("goc_last_page_view", None)
                 st.session_state["np_view"] = vk
                 st.rerun()
 
@@ -2141,6 +2143,9 @@ def main() -> None:
 
         if "goc_place_rec" not in st.session_state:
             _set_goc_now_for_place(_detect_default_place_for_request(st), bump_sb=False)
+        elif st.session_state.get("goc_last_page_view") != "gocharam":
+            _set_goc_now_for_place(st.session_state["goc_place_rec"], bump_sb=False)
+        st.session_state["goc_last_page_view"] = "gocharam"
 
         def _active_goc_ampm() -> str:
             val = st.session_state.get("goc_ampm")
