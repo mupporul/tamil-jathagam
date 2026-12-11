@@ -820,6 +820,8 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 'id="calPlaceInput"',
                 'id="calDailySheetContainer"',
                 "np-tcal-sheet",
+                "np-tcal-dual-grid",
+                "compute_dual_daily_calendar_sheets",
                 "detectInitialGeoCity",
                 "இன்றைய கோச்சாரம்",
                 "கோச்சார கட்டம்",
@@ -832,7 +834,19 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
                 self.assertIn(token, srv_src)
             self.assertNotIn('ctx.textAlign = "right";\n      ctx.fillStyle = "#0d2b6b";', srv_src)
             self.assertNotIn("Akshaya Lagna Paddati", srv_src)
-            for forbidden in ("இராசிபலன்", "mahacalendar", "பணம் பேசத்", "பாரதியார் பிறந்த"):
+            for forbidden in (
+                "இராசிபலன்",
+                "mahacalendar",
+                "பணம் பேசத்",
+                "பாரதியார் பிறந்த",
+                "calPrevDayBtn",
+                "calTodayBtn",
+                "calNextDayBtn",
+                "calMonthlyDetails",
+                "மாதாந்திர நாட்காட்டி",
+                "◀ நேற்று",
+                "நாளை ▶",
+            ):
                 self.assertNotIn(forbidden, srv_src)
 
         app_src = (ROOT_DIR / "app.py").read_text(encoding="utf-8")
@@ -841,7 +855,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("goc_dob", app_src)
         self.assertIn("goc_tob", app_src)
         self.assertIn("goc_ampm", app_src)
-        self.assertIn("compute_thirukanitha_daily_sheet", app_src)
+        self.assertIn("compute_dual_daily_calendar_sheets", app_src)
         self.assertIn("cal_dob", app_src)
         self.assertIn("cal_tob", app_src)
         self.assertIn("cal_place_searchbox", app_src)
@@ -856,7 +870,18 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertNotIn("சரிபார்க்கப்பட்ட கணக்கீடு", app_src)
         self.assertNotIn("பீஜத் திருத்தம் நிலுவையில்", app_src)
         self.assertIn("#f42f7e", app_src)
-        for forbidden in ("இராசிபலன்", "mahacalendar", "பணம் பேசத்", "பாரதியார் பிறந்த"):
+        for forbidden in (
+            "இராசிபலன்",
+            "mahacalendar",
+            "பணம் பேசத்",
+            "பாரதியார் பிறந்த",
+            "cal_prev_day_btn",
+            "cal_today_btn",
+            "cal_next_day_btn",
+            "மாதாந்திர நாட்காட்டி",
+            "◀ நேற்று",
+            "நாளை ▶",
+        ):
             self.assertNotIn(forbidden, app_src)
 
     def test_gocharam_and_monthly_dual_tamil_calendar(self) -> None:
@@ -864,6 +889,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         from panchangam.calendar_builder import (
             _make_birth_for_place,
             compute_chandrashtama,
+            compute_dual_daily_calendar_sheets,
             compute_gocharam_payload,
             compute_gowri_day_timings,
             compute_monthly_dual_calendar,
@@ -871,6 +897,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
             compute_saka_year,
             compute_shoolam_pariharam,
             compute_thirukanitha_daily_sheet,
+            compute_vakya_daily_sheet,
             compute_vara_yogam_ta,
             compute_vedic_ritu_ta,
         )
@@ -904,7 +931,7 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertIn("amavasai", all_marker_keys)
         self.assertIn("sankranti", all_marker_keys)
 
-        # Verify pure Thirukanitham daily calendar helper formulas
+        # Verify pure Thirukanitham & Vakya daily calendar helper formulas
         self.assertEqual(compute_saka_year(_date(2026, 12, 11)), 1948)
         self.assertEqual(compute_saka_year(_date(2026, 1, 15)), 1947)
         self.assertEqual(compute_vedic_ritu_ta(7), "சரத் ருது")  # Vrischikam
@@ -919,7 +946,25 @@ class TestVakyakarana1962TablesAndUI(unittest.TestCase):
         self.assertEqual(t_mcal["num_days"], 31)
         self.assertNotIn("vakya", t_mcal["days"][0])
 
-        sheet = compute_thirukanitha_daily_sheet(_make_birth_for_place("2026-12-11", "05:34:08"))
+        cal_b = _make_birth_for_place("2026-12-11", "05:34:08")
+        v_sheet = compute_vakya_daily_sheet(cal_b)
+        self.assertTrue(v_sheet["available"])
+        self.assertEqual(v_sheet["engine_key"], "vakya")
+        self.assertEqual(v_sheet["system_label_ta"], "வாக்கியம்")
+        self.assertEqual(v_sheet["footer_title_ta"], "நரசிம்மர் வாக்கிய பஞ்சாங்கம்")
+        self.assertEqual(v_sheet["hero"]["day_dd"], "11")
+        self.assertEqual(v_sheet["hero"]["month_mm"], "12")
+        self.assertEqual(v_sheet["hero"]["year_yy"], "26")
+        self.assertEqual(v_sheet["header_summary"]["saka_year"], 1948)
+        self.assertEqual(v_sheet["timings_grid"]["shoolam_ta"], "மேற்கு")
+        self.assertEqual(len(v_sheet["mini_chart"]["rasi_boxes"]), 12)
+
+        dual = compute_dual_daily_calendar_sheets(cal_b)
+        self.assertTrue(dual["vakya"]["available"])
+        self.assertEqual(dual["thirukanitha"]["engine_key"], "thirukanitha")
+        self.assertEqual(dual["vakya"]["engine_key"], "vakya")
+
+        sheet = compute_thirukanitha_daily_sheet(cal_b)
         try:
             import swisseph  # type: ignore # noqa: F401
             self.assertTrue(sheet["available"])

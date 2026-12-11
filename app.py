@@ -43,10 +43,9 @@ from geo.places import (
 from models.types import BirthDetails, ChartResult, SystemType, VerificationStatus
 from panchangam.calendar_builder import (
     _make_birth_for_place,
+    compute_dual_daily_calendar_sheets,
     compute_gocharam_payload,
     compute_monthly_dual_calendar,
-    compute_monthly_thirukanitha_calendar,
-    compute_thirukanitha_daily_sheet,
 )
 from pdf.jathagam_pdf import (
     generate_comparison_pdf,
@@ -649,10 +648,24 @@ def main() -> None:
             border: 2px solid #374151;
             box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4.5px #991b1b, 0 6px 20px rgba(17,24,39,0.08);
             border-radius: 10px;
-            padding: 16px 16px 12px;
+            padding: 14px 14px 12px;
             color: #111827;
             margin-top: 8px;
             margin-bottom: 16px;
+        }
+        .np-tcal-engine-hdr {
+            background: #7c2d12;
+            color: #ffffff;
+            text-align: center;
+            font-weight: 800;
+            font-size: clamp(0.88rem, 2.5vw, 1.04rem);
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            letter-spacing: 0.02em;
+        }
+        .np-tcal-engine-hdr.vakya {
+            background: #1e3a8a;
         }
         .np-tcal-hero {
             display: flex;
@@ -805,6 +818,9 @@ def main() -> None:
             font-size: 0.78rem;
             font-weight: 700;
             color: #334155;
+        }
+        @media (max-width: 1280px) {
+            .np-tcal-bottom-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 760px) {
             .np-tcal-midstrip { grid-template-columns: 1fr; }
@@ -1247,7 +1263,7 @@ def main() -> None:
                 st.rerun()
         with g3, st.container(border=True):
             st.markdown("#### 📅 தமிழ் கேலண்டர்")
-            st.caption("திருக்கணிதம் & வாக்கியம் இரு பஞ்சாங்க மாதாந்திர நாட்காட்டி")
+            st.caption("திருக்கணிதம் & வாக்கியம் தினசரி தமிழ் கேலண்டர்")
             if st.button("கேலண்டர் திற" if lang == "ta" else "Open Calendar", use_container_width=True, key="tile_open_c"):
                 st.session_state["np_view"] = "calendar"
                 st.rerun()
@@ -1591,7 +1607,7 @@ def main() -> None:
             st.markdown(_render_gocharam_nak_table_html("vakya", v_lbl), unsafe_allow_html=True)
 
     elif cur_view == "calendar":
-        st.subheader("தமிழ் கேலண்டர் — திருக்கணிதம்")
+        st.subheader("தமிழ் கேலண்டர் (திருக்கணிதம் & வாக்கியம்)")
 
         def _set_cal_for_place(
             p_rec: PlaceRecord,
@@ -1742,19 +1758,7 @@ def main() -> None:
                     active_cal_place.std_offset_hours,
                 )
 
-            cb1, cb2, cb3, cb4, _cb_sp = st.columns([0.9, 1.05, 1.0, 1.05, 2.0])
-            cb1.button("புதுப்பி", type="primary", key="cal_update_btn")
-            if cb2.button("◀ நேற்று", key="cal_prev_day_btn"):
-                prev_d = (date.fromisoformat(cur_iso_dob) - timedelta(days=1)).isoformat()
-                _set_cal_for_place(active_cal_place, iso_date_val=prev_d, hms_time_val=cur_hms_tob, bump_sb=False)
-                st.rerun()
-            if cb3.button("🕒 இன்று", key="cal_today_btn"):
-                _set_cal_for_place(active_cal_place, bump_sb=True)
-                st.rerun()
-            if cb4.button("நாளை ▶", key="cal_next_day_btn"):
-                next_d = (date.fromisoformat(cur_iso_dob) + timedelta(days=1)).isoformat()
-                _set_cal_for_place(active_cal_place, iso_date_val=next_d, hms_time_val=cur_hms_tob, bump_sb=False)
-                st.rerun()
+            st.button("புதுப்பி", type="primary", key="cal_update_btn")
 
             st.components.v1.html(
                 """<script>
@@ -1831,21 +1835,17 @@ def main() -> None:
             f" | {active_cal_place.timezone_name or 'UTC'} ({format_ics_offset(c_std_off)}, DST {format_ics_offset(c_dst_off)})"
         )
 
-        daily_sheet = compute_thirukanitha_daily_sheet(cal_birth)
-        if not daily_sheet["available"]:
-            st.warning(
-                "திருக்கணித தமிழ் கேலண்டருக்கு pyswisseph தேவை. "
-                + (daily_sheet["flags"][0]["message_ta"] if daily_sheet.get("flags") else "")
-            )
-        else:
+        def _render_daily_sheet_html(daily_sheet: dict) -> str:
             hero = daily_sheet["hero"]
             tcard = daily_sheet["tamil_card"]
             hsum = daily_sheet["header_summary"]
             plines = daily_sheet["panchangam_lines"]
             tgrid = daily_sheet["timings_grid"]
             mchart = daily_sheet["mini_chart"]
+            eng_key = str(daily_sheet.get("engine_key") or "thirukanitha")
+            eng_label = str(daily_sheet.get("system_label_ta") or ("வாக்கியம்" if eng_key == "vakya" else "திருக்கணிதம்"))
+            foot_title = str(daily_sheet.get("footer_title_ta") or "நரசிம்மர் பஞ்சாங்கம்")
 
-            # Build mini 4x4 Thirukanitham Rasi Chart
             k_layout = [11, 0, 1, 2, 10, None, None, 3, 9, None, None, 4, 8, 7, 6, 5]
             k_boxes = mchart["rasi_boxes"]
             transits = mchart.get("month_transits", [])
@@ -1876,9 +1876,11 @@ def main() -> None:
                 else ""
             )
             vr_block = f'<div style="margin-top:4px;color:#b91c1c;">விசேஷம் : {vr_html}</div>' if vr_html else ""
+            hdr_cls = "np-tcal-engine-hdr vakya" if eng_key == "vakya" else "np-tcal-engine-hdr"
 
-            sheet_html = (
+            return (
                 '<div class="np-tcal-sheet">'
+                f'<div class="{hdr_cls}">{html.escape(eng_label)}</div>'
                 '<div class="np-tcal-hero">'
                 f'<span class="np-tcal-dd">{html.escape(hero["day_dd"])}</span>'
                 '<span class="np-tcal-sep"></span>'
@@ -1946,44 +1948,32 @@ def main() -> None:
                 '</div>'
                 '<div class="np-tcal-foot">'
                 f'<span>இன்று {int(hero["day_of_year"]):03d}</span>'
-                '<span>நரசிம்மர் திருக்கணித பஞ்சாங்கம்</span>'
+                f'<span>{html.escape(foot_title)}</span>'
                 f'<span>இன்னும் {int(hero["days_remaining"]):03d}</span>'
                 '</div>'
                 '</div>'
             )
-            st.markdown(sheet_html, unsafe_allow_html=True)
 
-        sel_d_obj = date.fromisoformat(cur_iso_dob)
-        with st.expander(f"📅 திருக்கணித மாதாந்திர நாட்காட்டி ({sel_d_obj.strftime('%B %Y')})", expanded=False):
-            m_cal = compute_monthly_thirukanitha_calendar(
-                sel_d_obj.year,
-                sel_d_obj.month,
-                place=active_cal_place.birthplace,
-                country=active_cal_place.country,
-                latitude=active_cal_place.latitude,
-                longitude=active_cal_place.longitude,
-                timezone_name=active_cal_place.timezone_name,
-                utc_offset_hours=c_std_off,
-                dst_hours=c_dst_off,
-            )
-            st.caption(f"{m_cal['tamil_months_ta']} · {m_cal['place']}")
-            st.dataframe(
-                [
-                    {
-                        "தேதி": d["date"],
-                        "கிழமை": d["thirukanitha"]["weekday_ta"],
-                        "திருக்கணிதம் (தமிழ் தேதி)": d["thirukanitha"]["tamil_date_ta"] if d["thirukanitha"]["available"] else "—",
-                        "திதி": d["thirukanitha"]["thithi_ta"] if d["thirukanitha"]["available"] else "—",
-                        "நட்சத்திரம்": f"{d['thirukanitha']['nakshatra_ta']} ({d['thirukanitha']['pada']})" if d["thirukanitha"]["available"] else "—",
-                        "ராகு காலம்": d["thirukanitha"]["rahukalam"] if d["thirukanitha"]["available"] else "—",
-                        "நல்ல நேரம்": d["thirukanitha"]["nalla_neram"] if d["thirukanitha"]["available"] else "—",
-                        "விசேஷம்": ", ".join(m["ta"] for m in d["thirukanitha"]["markers"]) or "—",
-                    }
-                    for d in m_cal["days"]
-                ],
-                use_container_width=True,
-                hide_index=True,
-            )
+        dual_sheets = compute_dual_daily_calendar_sheets(cal_birth)
+        c_tcal, c_vcal = st.columns(2)
+        with c_tcal:
+            t_sheet = dual_sheets["thirukanitha"]
+            if not t_sheet["available"]:
+                st.warning(
+                    "திருக்கணித தமிழ் கேலண்டருக்கு pyswisseph தேவை. "
+                    + (t_sheet["flags"][0]["message_ta"] if t_sheet.get("flags") else "")
+                )
+            else:
+                st.markdown(_render_daily_sheet_html(t_sheet), unsafe_allow_html=True)
+        with c_vcal:
+            v_sheet = dual_sheets["vakya"]
+            if not v_sheet["available"]:
+                st.warning(
+                    "வாக்கிய தமிழ் கேலண்டர் கிடைக்கவில்லை. "
+                    + (v_sheet["flags"][0]["message_ta"] if v_sheet.get("flags") else "")
+                )
+            else:
+                st.markdown(_render_daily_sheet_html(v_sheet), unsafe_allow_html=True)
 
     elif cur_view == "panchangam":
         today_d = date.today()

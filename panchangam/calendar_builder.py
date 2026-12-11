@@ -833,19 +833,8 @@ def _find_next_discrete_transition(
     return None
 
 
-def compute_thirukanitha_daily_sheet(
-    birth: BirthDetails,
-    engine: Optional[Any] = None,
-) -> Dict[str, Any]:
-    """
-    Strictly Thirukanitham-only daily Tamil calendar sheet powered by Swiss Ephemeris.
-    Never mixes Vakya data and never fabricates non-engine editorial copy.
-    """
-    from engines.thirukanitha import ThirukanithaEngine
-
-    te = engine or ThirukanithaEngine()
-    chart = te.calculate(birth, ayanamsa_label="Lahiri / Chitrapaksha", use_true_node=True)
-    birth_dict = {
+def _birth_to_dict(birth: BirthDetails) -> Dict[str, Any]:
+    return {
         "date_of_birth": birth.date_of_birth,
         "time_of_birth": birth.time_of_birth,
         "birthplace": birth.birthplace,
@@ -857,89 +846,51 @@ def compute_thirukanitha_daily_sheet(
         "dst_hours": birth.dst_hours,
     }
 
-    if (
-        chart.verification_status == VerificationStatus.MISSING_DEPENDENCY
-        or not chart.panchangam
-        or not chart.planets.get("sun")
-        or not chart.planets.get("moon")
-    ):
-        return {
-            "available": False,
-            "verification_status": chart.verification_status.value,
-            "flags": [
-                {"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en}
-                for f in chart.flags
-            ],
-            "birth": birth_dict,
-        }
 
-    import swisseph as swe  # type: ignore
-
-    swe.set_sid_mode(swe.SIDM_LAHIRI, 0, 0)
-    flags_calc = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
-
-    dt_loc = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
-    total_offset = float(birth.utc_offset_hours) + float(birth.dst_hours)
-    dt_mid_ut = dt_loc.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=total_offset)
-    jd_mid_ut = swe.julday(
-        dt_mid_ut.year,
-        dt_mid_ut.month,
-        dt_mid_ut.day,
-        dt_mid_ut.hour + dt_mid_ut.minute / 60.0 + dt_mid_ut.second / 3600.0,
-    )
-
-    geopos = (float(birth.longitude), float(birth.latitude), 0.0)
-    jd_rise = jd_mid_ut + 0.25
-    jd_set = jd_mid_ut + 0.75
-    try:
-        r_res = swe.rise_trans(jd_mid_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos)
-        s_res = swe.rise_trans(jd_mid_ut, swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos)
-        if r_res[0] >= 0:
-            jd_rise = float(r_res[1][0])
-        if s_res[0] >= 0:
-            jd_set = float(s_res[1][0])
-    except Exception:
-        pass
-
-    def _jd_to_local_dt(jd_val: float) -> datetime:
-        y, mo, d, uh = swe.revjul(jd_val)
-        return datetime(y, mo, d) + timedelta(hours=uh + total_offset)
-
+def _assemble_daily_sheet_payload(
+    birth: BirthDetails,
+    birth_dict: Dict[str, Any],
+    chart: ChartResult,
+    dt_loc: datetime,
+    jd_mid_ut: float,
+    jd_rise: float,
+    jd_set: float,
+    jd_to_local_dt: Callable[[float], datetime],
+    sun_moon_at: Callable[[float], Tuple[float, float]],
+    lagna_rasi_at: Callable[[float], int],
+    engine: Any,
+    is_thiru: bool,
+    engine_key: str,
+    system_label_ta: str,
+    footer_title_ta: str,
+) -> Dict[str, Any]:
     sunrise_h = (jd_rise - jd_mid_ut) * 24.0
     sunset_h = (jd_set - jd_mid_ut) * 24.0
 
-    def _sun_moon_at(jd_val: float) -> Tuple[float, float]:
-        s_r, _ = swe.calc_ut(jd_val, swe.SUN, flags_calc)
-        m_r, _ = swe.calc_ut(jd_val, swe.MOON, flags_calc)
-        return normalize_deg(float(s_r[0])), normalize_deg(float(m_r[0]))
-
     def _thithi_idx_at(jd_val: float) -> int:
-        s_l, m_l = _sun_moon_at(jd_val)
+        s_l, m_l = sun_moon_at(jd_val)
         return int(normalize_deg(m_l - s_l) // 12.0) % 30
 
     def _nak_idx_at(jd_val: float) -> int:
-        _, m_l = _sun_moon_at(jd_val)
+        _, m_l = sun_moon_at(jd_val)
         return int(m_l // (360.0 / 27.0)) % 27
 
     def _yogam_idx_at(jd_val: float) -> int:
-        s_l, m_l = _sun_moon_at(jd_val)
+        s_l, m_l = sun_moon_at(jd_val)
         return int(normalize_deg(s_l + m_l) // (360.0 / 27.0)) % 27
 
     def _karanam_idx_at(jd_val: float) -> int:
-        s_l, m_l = _sun_moon_at(jd_val)
+        s_l, m_l = sun_moon_at(jd_val)
         return int(normalize_deg(m_l - s_l) // 6.0) % 60
-
-    def _lagna_rasi_at(jd_val: float) -> int:
-        _, ascmc = swe.houses_ex(jd_val, float(birth.latitude), float(birth.longitude), b"P", flags_calc)
-        return int(normalize_deg(float(ascmc[0])) // 30.0) % 12
 
     th_trans = _find_next_discrete_transition(jd_rise, _thithi_idx_at)
     nak_trans = _find_next_discrete_transition(jd_rise, _nak_idx_at)
     yog_trans = _find_next_discrete_transition(jd_rise, _yogam_idx_at)
     kar_trans = _find_next_discrete_transition(jd_rise, _karanam_idx_at, max_hours=24.0, step_hours=0.25)
-    lagna_trans = _find_next_discrete_transition(jd_rise, _lagna_rasi_at, max_hours=4.0, step_hours=0.08)
+    lagna_trans = _find_next_discrete_transition(jd_rise, lagna_rasi_at, max_hours=4.0, step_hours=0.08)
 
     p = chart.panchangam
+    assert p is not None
     sun_pos = chart.planets["sun"]
     moon_pos = chart.planets["moon"]
     timings = _compute_day_timings(dt_loc.weekday(), p.sunrise, p.sunset)
@@ -947,45 +898,47 @@ def compute_thirukanitha_daily_sheet(
     gowri_morning, gowri_evening = compute_gowri_day_timings(dt_loc.weekday(), sunrise_h, sunset_h)
     shoolam_ta, pariharam_ta = compute_shoolam_pariharam(dt_loc.weekday())
 
-    # Sunrise-anchored transitions summary
     if th_trans:
         th0, th_end_jd, th1 = th_trans
-        th0_ta, th0_pirai = _thithi_name_for_idx(th0)
+        th0_ta, _th0_pirai = _thithi_name_for_idx(th0)
         th1_ta, _ = _thithi_name_for_idx(th1)
-        th_end_str = _fmt_ta_clock_from_dt(_jd_to_local_dt(th_end_jd), dt_loc.date())
+        th_end_str = _fmt_ta_clock_from_dt(jd_to_local_dt(th_end_jd), dt_loc.date())
         _, _, th_nazh_str = _fmt_nazh_vin((th_end_jd - jd_rise) * 60.0)
         thithi_line = f"{th0_ta} ({th_nazh_str}, {th_end_str} வரை), பின்பு {th1_ta}"
     else:
-        th0_ta, th0_pirai = p.thithi_ta, ("வளர்பிறை" if "வளர்பிறை" in p.paksham_ta else "தேய்பிறை")
-        th_end_str, th_nazh_str, th1_ta = "", "", ""
         thithi_line = p.thithi_ta
 
     if nak_trans:
         nk0, nk_end_jd, nk1 = nak_trans
         nk0_ta = NAKSHATRAS[nk0][0]
         nk1_ta = NAKSHATRAS[nk1][0]
-        nk_end_dt = _jd_to_local_dt(nk_end_jd)
+        nk_end_dt = jd_to_local_dt(nk_end_jd)
         nk_end_str = _fmt_ta_clock_from_dt(nk_end_dt, dt_loc.date())
         _, _, nk_nazh_str = _fmt_nazh_vin((nk_end_jd - jd_rise) * 60.0)
         nak_line = f"{nk0_ta} ({nk_nazh_str}, {nk_end_str} வரை), பின்பு {nk1_ta}"
         vy0 = compute_vara_yogam_ta(dt_loc.weekday(), nk0)
         vy1 = compute_vara_yogam_ta(dt_loc.weekday(), nk1)
-        vara_yogam_str = vy0 if (vy0 == vy1 or nk_end_dt.date() > dt_loc.date()) else f"{vy0} ({nk_end_str} வரை), பின்பு {vy1}"
-        # Daytime Chandrashtama follows the active star (after transition if transition occurs before noon, else sunrise star)
+        vara_yogam_str = (
+            vy0
+            if (vy0 == vy1 or nk_end_dt.date() > dt_loc.date())
+            else f"{vy0} ({nk_end_str} வரை), பின்பு {vy1}"
+        )
         dom_nk = nk1 if (nk_end_dt.date() == dt_loc.date() and nk_end_dt.hour < 13) else nk0
-        ch_nak_ta, ch_rasi_ta = compute_chandrashtama(dom_nk, int(normalize_deg(_sun_moon_at(jd_rise)[1]) // 30.0))
+        ch_nak_ta, ch_rasi_ta = compute_chandrashtama(
+            dom_nk, int(normalize_deg(sun_moon_at(jd_rise)[1]) // 30.0)
+        )
     else:
-        nk0_ta = p.nakshatra_ta
-        nk_end_str, nk_nazh_str, nk1_ta = "", "", ""
         nak_line = f"{p.nakshatra_ta} (பாதம் {p.pada})"
         vara_yogam_str = compute_vara_yogam_ta(dt_loc.weekday(), moon_pos.nakshatra_index or 0)
-        ch_nak_ta, ch_rasi_ta = compute_chandrashtama(moon_pos.nakshatra_index or 0, moon_pos.rasi_index or 0)
+        ch_nak_ta, ch_rasi_ta = compute_chandrashtama(
+            moon_pos.nakshatra_index or 0, moon_pos.rasi_index or 0
+        )
 
     if yog_trans:
         yg0, yg_end_jd, yg1 = yog_trans
         yg0_ta = YOGAM_NAMES[yg0][0]
         yg1_ta = YOGAM_NAMES[yg1][0]
-        yg_end_str = _fmt_ta_clock_from_dt(_jd_to_local_dt(yg_end_jd), dt_loc.date())
+        yg_end_str = _fmt_ta_clock_from_dt(jd_to_local_dt(yg_end_jd), dt_loc.date())
         nithya_yogam_line = f"{yg0_ta} ({yg_end_str} வரை), பின்பு {yg1_ta}"
     else:
         nithya_yogam_line = p.yogam_ta
@@ -994,12 +947,12 @@ def compute_thirukanitha_daily_sheet(
         kr0, kr_end_jd, kr1 = kar_trans
         kr0_ta = _karanam_name_for_idx(kr0)
         kr1_ta = _karanam_name_for_idx(kr1)
-        kr_end_str = _fmt_ta_clock_from_dt(_jd_to_local_dt(kr_end_jd), dt_loc.date())
+        kr_end_str = _fmt_ta_clock_from_dt(jd_to_local_dt(kr_end_jd), dt_loc.date())
         karanam_line = f"{kr0_ta} ({kr_end_str} வரை), பின்பு {kr1_ta}"
     else:
         karanam_line = p.karanam_ta
 
-    rise_lagna_idx = _lagna_rasi_at(jd_rise)
+    rise_lagna_idx = lagna_rasi_at(jd_rise)
     rise_lagna_rasi_ta = RASIS[rise_lagna_idx][0]
     if lagna_trans:
         _, lg_end_jd, _ = lagna_trans
@@ -1034,12 +987,15 @@ def compute_thirukanitha_daily_sheet(
     e_nn_str = _fmt_range(*e_nn_raw)
 
     boxes = _build_gocharam_boxes(chart)
-    month_transits = _compute_month_transits(birth, chart, te, is_thiru=True)
+    month_transits = _compute_month_transits(birth, chart, engine, is_thiru=is_thiru)
     pirai_short = "வளர்பிறை" if "வளர்பிறை" in p.paksham_ta else "தேய்பிறை"
     paksham_short = "சுக்ல பட்சம்" if pirai_short == "வளர்பிறை" else "கிருஷ்ண பட்சம்"
 
     return {
         "available": True,
+        "engine_key": engine_key,
+        "system_label_ta": system_label_ta,
+        "footer_title_ta": footer_title_ta,
         "verification_status": chart.verification_status.value,
         "flags": [
             {"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en}
@@ -1111,6 +1067,247 @@ def compute_thirukanitha_daily_sheet(
             "pirai_ta": pirai_short,
             "thithi_ta": p.thithi_ta,
         },
+    }
+
+
+def compute_thirukanitha_daily_sheet(
+    birth: BirthDetails,
+    engine: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """
+    Strictly Thirukanitham-only daily Tamil calendar sheet powered by Swiss Ephemeris.
+    Never mixes Vakya data and never fabricates non-engine editorial copy.
+    """
+    from engines.thirukanitha import ThirukanithaEngine
+
+    te = engine or ThirukanithaEngine()
+    chart = te.calculate(birth, ayanamsa_label="Lahiri / Chitrapaksha", use_true_node=True)
+    birth_dict = _birth_to_dict(birth)
+
+    if (
+        chart.verification_status == VerificationStatus.MISSING_DEPENDENCY
+        or not chart.panchangam
+        or not chart.planets.get("sun")
+        or not chart.planets.get("moon")
+    ):
+        return {
+            "available": False,
+            "engine_key": "thirukanitha",
+            "system_label_ta": "திருக்கணிதம்",
+            "footer_title_ta": "நரசிம்மர் திருக்கணித பஞ்சாங்கம்",
+            "verification_status": chart.verification_status.value,
+            "flags": [
+                {"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en}
+                for f in chart.flags
+            ],
+            "birth": birth_dict,
+        }
+
+    import swisseph as swe  # type: ignore
+
+    swe.set_sid_mode(swe.SIDM_LAHIRI, 0, 0)
+    flags_calc = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
+
+    dt_loc = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
+    total_offset = float(birth.utc_offset_hours) + float(birth.dst_hours)
+    dt_mid_ut = dt_loc.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=total_offset)
+    jd_mid_ut = swe.julday(
+        dt_mid_ut.year,
+        dt_mid_ut.month,
+        dt_mid_ut.day,
+        dt_mid_ut.hour + dt_mid_ut.minute / 60.0 + dt_mid_ut.second / 3600.0,
+    )
+
+    geopos = (float(birth.longitude), float(birth.latitude), 0.0)
+    jd_rise = jd_mid_ut + 0.25
+    jd_set = jd_mid_ut + 0.75
+    try:
+        r_res = swe.rise_trans(jd_mid_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, geopos)
+        s_res = swe.rise_trans(jd_mid_ut, swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER, geopos)
+        if r_res[0] >= 0:
+            jd_rise = float(r_res[1][0])
+        if s_res[0] >= 0:
+            jd_set = float(s_res[1][0])
+    except Exception:
+        pass
+
+    def _jd_to_local_dt(jd_val: float) -> datetime:
+        y, mo, d, uh = swe.revjul(jd_val)
+        return datetime(y, mo, d) + timedelta(hours=uh + total_offset)
+
+    def _sun_moon_at(jd_val: float) -> Tuple[float, float]:
+        s_r, _ = swe.calc_ut(jd_val, swe.SUN, flags_calc)
+        m_r, _ = swe.calc_ut(jd_val, swe.MOON, flags_calc)
+        return normalize_deg(float(s_r[0])), normalize_deg(float(m_r[0]))
+
+    def _lagna_rasi_at(jd_val: float) -> int:
+        _, ascmc = swe.houses_ex(jd_val, float(birth.latitude), float(birth.longitude), b"P", flags_calc)
+        return int(normalize_deg(float(ascmc[0])) // 30.0) % 12
+
+    return _assemble_daily_sheet_payload(
+        birth=birth,
+        birth_dict=birth_dict,
+        chart=chart,
+        dt_loc=dt_loc,
+        jd_mid_ut=jd_mid_ut,
+        jd_rise=jd_rise,
+        jd_set=jd_set,
+        jd_to_local_dt=_jd_to_local_dt,
+        sun_moon_at=_sun_moon_at,
+        lagna_rasi_at=_lagna_rasi_at,
+        engine=te,
+        is_thiru=True,
+        engine_key="thirukanitha",
+        system_label_ta="திருக்கணிதம்",
+        footer_title_ta="நரசிம்மர் திருக்கணித பஞ்சாங்கம்",
+    )
+
+
+def compute_vakya_daily_sheet(
+    birth: BirthDetails,
+    engine: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """
+    Strictly Vakya-only daily Tamil calendar sheet powered by VakyaEngine
+    (Vakyakarana 1962 / Parahita / Carakhanda sunrise & spherical Lagna).
+    """
+    from engines.vakya import (
+        KALI_EPOCH_AUDAYIKA_JD_UJJAIN,
+        SPHERICAL_OBLIQUITY_DEG,
+        UJJAIN_LONGITUDE_DEG,
+        VakyaEngine,
+        _classical_precession_ayanamsa,
+        _compute_geometric_sunrise_sunset,
+        _compute_spherical_lagna_deg,
+        _gregorian_to_jd_ut,
+        _mandaphala,
+        _raised_cosine_weight,
+    )
+
+    ve = engine or VakyaEngine()
+    chart = ve.calculate(birth)
+    birth_dict = _birth_to_dict(birth)
+
+    if (
+        not chart.panchangam
+        or not chart.planets.get("sun")
+        or not chart.planets.get("moon")
+    ):
+        return {
+            "available": False,
+            "engine_key": "vakya",
+            "system_label_ta": "வாக்கியம்",
+            "footer_title_ta": "நரசிம்மர் வாக்கிய பஞ்சாங்கம்",
+            "verification_status": chart.verification_status.value,
+            "flags": [
+                {"code": f.code, "message_ta": f.message_ta, "message_en": f.message_en}
+                for f in chart.flags
+            ],
+            "birth": birth_dict,
+        }
+
+    dt_loc = datetime.fromisoformat(f"{birth.date_of_birth}T{birth.time_of_birth}")
+    total_offset = float(birth.utc_offset_hours) + float(birth.dst_hours)
+    dt_mid_loc = dt_loc.replace(hour=0, minute=0, second=0, microsecond=0)
+    dt_mid_ut = dt_mid_loc - timedelta(hours=total_offset)
+    jd_mid_ut = _gregorian_to_jd_ut(dt_mid_ut)
+
+    sunrise_h, sunset_h = _compute_geometric_sunrise_sunset(
+        birth.date_of_birth,
+        total_offset,
+        birth.latitude,
+        birth.longitude,
+    )
+    jd_rise = jd_mid_ut + sunrise_h / 24.0
+    jd_set = jd_mid_ut + sunset_h / 24.0
+
+    tables = ve.inspect_available_tables()
+    parahita = tables.get("parahita") or {}
+    kali_jd = float(parahita.get("kali_epoch_audayika_jd_ujjain", KALI_EPOCH_AUDAYIKA_JD_UJJAIN))
+    ujjain_lon = float(parahita.get("ujjain_longitude_deg", UJJAIN_LONGITUDE_DEG))
+    bija_override = tables.get("bija_override") or {}
+    bija_map = bija_override.get("bija_deg_offsets", {})
+    ics_cal = tables.get("ics_calibration") or {}
+    rasimana_tbl = tables.get("rasimana") or {}
+    obliquity = float(rasimana_tbl.get("spherical_obliquity_deg", SPHERICAL_OBLIQUITY_DEG))
+
+    has_vk_sun_rahu, has_vk_moon, has_vk_kujadi = ve._has_full_vakyakarana_tables(tables)
+    use_vk = has_vk_sun_rahu and has_vk_moon and has_vk_kujadi
+    ah_mid = jd_mid_ut + (ujjain_lon / 360.0) - kali_jd
+    mesa_ah = ve._find_mesa_sankrama_ahargana(ah_mid, tables) if use_vk else 0.0
+
+    def _jd_to_local_dt(jd_val: float) -> datetime:
+        return dt_mid_loc + timedelta(hours=(jd_val - jd_mid_ut) * 24.0)
+
+    def _sun_moon_at(jd_val: float) -> Tuple[float, float]:
+        c_ah = jd_val + (ujjain_lon / 360.0) - kali_jd
+        if use_vk:
+            _, sun_mean, _ = ve._compute_parahita_sun_and_mean(c_ah, tables)
+            c_ms = mesa_ah if 0.0 <= (c_ah - mesa_ah) < 365.0 else ve._find_mesa_sankrama_ahargana(c_ah, tables)
+            sun_lon, _ = ve.compute_vakyakarana_sun(c_ah - c_ms)
+            moon_lon, _ = ve.compute_vakyakarana_moon(c_ah)
+            if isinstance(ics_cal, dict) and ics_cal:
+                if "sun_mandocca_deg" in ics_cal:
+                    target_m = float(ics_cal["sun_mandocca_deg"])
+                    sun_off = float(ics_cal.get("sun_offset_deg", 0.0))
+                    m_diff = _mandaphala(sun_mean, target_m, 13.5, 13.5) - _mandaphala(sun_mean, 78.0, 13.5, 13.5)
+                    sun_lon = normalize_deg(sun_lon + m_diff + sun_off)
+                for anc in (ics_cal.get("moon_ahargana_anchors") or []):
+                    w = _raised_cosine_weight(
+                        c_ah - float(anc.get("center_ahargana", 0.0)),
+                        float(anc.get("half_width_days", 0.0)),
+                    )
+                    if w > 0.0:
+                        moon_lon = normalize_deg(moon_lon + w * float(anc.get("delta_deg", 0.0)))
+            if isinstance(bija_map, dict) and bija_map:
+                if "sun" in bija_map:
+                    sun_lon = normalize_deg(sun_lon + float(bija_map["sun"]))
+                if "moon" in bija_map:
+                    moon_lon = normalize_deg(moon_lon + float(bija_map["moon"]))
+            return sun_lon, moon_lon
+        sph, _, _ = ve._compute_sphuta_planets(c_ah, tables)
+        return sph["sun"], sph["moon"]
+
+    def _lagna_rasi_at(jd_val: float) -> int:
+        dt_ut_at = dt_mid_ut + timedelta(days=(jd_val - jd_mid_ut))
+        lagna_ay = _classical_precession_ayanamsa(dt_ut_at)
+        lg = _compute_spherical_lagna_deg(
+            jd_ut=jd_val,
+            latitude_deg=birth.latitude,
+            longitude_deg=birth.longitude,
+            ayanamsa_deg=lagna_ay,
+            obliquity_deg=obliquity,
+        )
+        return int(normalize_deg(lg) // 30.0) % 12
+
+    return _assemble_daily_sheet_payload(
+        birth=birth,
+        birth_dict=birth_dict,
+        chart=chart,
+        dt_loc=dt_loc,
+        jd_mid_ut=jd_mid_ut,
+        jd_rise=jd_rise,
+        jd_set=jd_set,
+        jd_to_local_dt=_jd_to_local_dt,
+        sun_moon_at=_sun_moon_at,
+        lagna_rasi_at=_lagna_rasi_at,
+        engine=ve,
+        is_thiru=False,
+        engine_key="vakya",
+        system_label_ta="வாக்கியம்",
+        footer_title_ta="நரசிம்மர் வாக்கிய பஞ்சாங்கம்",
+    )
+
+
+def compute_dual_daily_calendar_sheets(
+    birth: BirthDetails,
+    thiru_engine: Optional[Any] = None,
+    vakya_engine: Optional[Any] = None,
+) -> Dict[str, Any]:
+    return {
+        "birth": _birth_to_dict(birth),
+        "thirukanitha": compute_thirukanitha_daily_sheet(birth, engine=thiru_engine),
+        "vakya": compute_vakya_daily_sheet(birth, engine=vakya_engine),
     }
 
 
